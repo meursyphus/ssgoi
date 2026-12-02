@@ -7,6 +7,7 @@ import {
   type TransitionDoc,
   type TransitionGif,
   type TransitionIdentitySpec,
+  type TransitionPageChromeSpec,
   type TransitionSetting,
   type TransitionVariant,
 } from "@/page/docs/transitions-data";
@@ -98,6 +99,7 @@ const config = {
       </Section>
 
       {doc.identity && <IdentitySection identity={doc.identity} />}
+      {doc.pageChrome && <PageChromeSection chrome={doc.pageChrome} />}
 
       <Section
         title={doc.variants.length > 1 ? "Configurations" : "Behavior"}
@@ -203,6 +205,44 @@ function IdentitySection({ identity }: { identity: TransitionIdentitySpec }) {
       </div>
 
       <CodeBlock className="mt-6" language="tsx" code={identity.code} />
+    </Section>
+  );
+}
+
+const list = `list-disc space-y-2 pl-5 marker:text-ink-faint ${measure} ${prose}`;
+
+function PageChromeSection({ chrome }: { chrome: TransitionPageChromeSpec }) {
+  return (
+    <Section
+      title="Keep page chrome out of the tile"
+      id="page-chrome-heading"
+      lead={
+        <>
+          <code className={inlineCode}>{chrome.attribute}</code> is optional.{" "}
+          {chrome.lead}
+        </>
+      }
+    >
+      <ul className={`mt-6 ${list}`}>
+        {chrome.rules.map((rule) => (
+          <li key={rule}>{rule}</li>
+        ))}
+      </ul>
+
+      <CodeBlock className="mt-6" language="tsx" code={chrome.code} />
+
+      <div className="mt-10">
+        <Heading3>{chrome.constraint.title}</Heading3>
+      </div>
+      <p className={`mt-2 ${measure} ${prose}`}>{chrome.constraint.body}</p>
+      <ul className={`mt-4 ${list}`}>
+        {chrome.constraint.structures.map((structure) => (
+          <li key={structure}>{structure}</li>
+        ))}
+      </ul>
+      <div className="mt-6">
+        <Note>{chrome.constraint.note}</Note>
+      </div>
     </Section>
   );
 }

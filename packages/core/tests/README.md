@@ -99,6 +99,40 @@ above the list's chrome too, so the copies must ride above that layer.
 For manual testing, run `pnpm --filter @ssgoi/core dev`, open
 `/tests/zoom-chrome.html`, and drive `window.zoomChrome` from the console.
 
+## Zoom over a positioned detail, sticky bars (`zoom-positioned-root`, #405)
+
+A product tile zooms open into a detail that is an overlay portaled into a
+persistent host: positioned and scrollable from its own CSS, with a sticky
+header, the keyed media, a long body and a `position: sticky; bottom: 0`
+action bar (pure magenta, so screenshots can count its pixels). The fixture
+drives the real transition context and samples the detail root, its media and
+the bar on every frame; `hold` / `seek` park the real WAAPI keyframes at a
+given progress.
+
+- The detail root keeps the `position` its CSS gives it (`absolute`, `fixed`)
+  for the whole run: no inline `position` write, the same layout box at rest,
+  mid-run and after cleanup, and the first frame on the card it opens from.
+- An unmarked bar rides inside the tile. The suite pins down what each engine
+  then does, because zoom does not rewrite the app's sticky layout: Chromium
+  keeps the bar on the page's bottom edge, where the tile window reaches it
+  only near full size; WebKit resolves `sticky` against the scaled box of the
+  scroller and paints the bar over the media for the whole run; and on a tall
+  normal-flow detail (`?layout=flow`) the window passes the viewport-bottom
+  bar mid-run in both. With the bar as a normal element after the page's
+  inner scroller (`?layout=column`) both engines keep it on the edge.
+- A bar marked `data-zoom-chrome` (`?chrome=1`) is not painted while its page
+  is the tile: zero bar pixels at 15 / 30 / 50 / 70 % in both directions and
+  both structures; on open, while its opacity is above 0.05 it is within 3 px
+  of its resting box; on back it is at opacity 0 from the first frame; at
+  rest it is opaque on the viewport's bottom edge with nothing left inline
+  (its own inline `opacity` is given back as it was). Interrupted runs (open
+  then back, back then open) never show it in the tile, and a marked bar
+  inserted mid-run is left alone until the next run.
+
+For manual testing, run `pnpm --filter @ssgoi/core dev`, open
+`/tests/zoom-positioned-root.html?chrome=1`, and drive
+`window.zoomPositionedRoot` from the console.
+
 ## In-place hero (`hero-in-place`)
 
 Hero enter animates the real destination image in its own parent without a

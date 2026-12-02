@@ -83,6 +83,24 @@
     .detail.positioned.fixed {
       position: fixed;
     }
+    /*
+     * The same overlay as a flex column: an inner scroller, then the bar as a
+     * normal element. Nothing is sticky inside the page that scales.
+     */
+    .detail.column {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .detail.column .scroller {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+    }
+    .detail.column .actions {
+      position: static;
+    }
     .header {
       position: sticky;
       top: 0;

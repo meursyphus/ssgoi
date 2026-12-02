@@ -95,6 +95,21 @@ export function buildSearchIndex(): SearchDoc[] {
               ]),
             });
           }
+          if (transition.pageChrome) {
+            docs.push({
+              group,
+              kind: "section",
+              title: "Keep page chrome out of the tile",
+              parent: title,
+              href: `${href}#page-chrome-heading`,
+              text: snippet(transition.pageChrome.lead),
+              terms: joinTerms([
+                transition.pageChrome.attribute,
+                transition.pageChrome.constraint.title,
+                "sticky fixed bottom bar footer safari ios",
+              ]),
+            });
+          }
         } else if (framework) {
           docs.push({
             group,

@@ -8,8 +8,12 @@
 // bottom: 0` action bar. The fixture drives the REAL transition context and
 // samples the detail root, its media and the bar on every frame.
 //
-//   ?layout=positioned|flow   detail root positioned in #host (default) or a
-//                             normal-flow page in the list's slot
+//   ?layout=positioned|flow|column
+//                             detail root positioned in #host and its own
+//                             scroller (default), a normal-flow page in the
+//                             list's slot, or positioned in #host as a flex
+//                             column: an inner scroller, then the bar as a
+//                             normal element
 //   ?host=shell|overlay       the host sits in the shell (default), or is a
 //                             fixed overlay outside the scroll container
 //   ?position=absolute|fixed  how the positioned root is positioned
@@ -18,6 +22,10 @@
 //                             pushed down by that much
 //   ?footer=initial|late      bar present from first render, or inserted 100ms
 //                             after the detail mounts
+//   ?chrome=1                 the bar carries `data-zoom-chrome`: zoom keeps it
+//                             out of the tile and fades it in once the tile
+//                             has settled
+//   ?barOpacity=0.8           the bar's own inline opacity
 //   ?mode=unmount|activity    the list is removed, or hidden like <Activity>
 //   ?type=expand|static|blur  zoom tone (default expand)
 //   ?variant=default|fade
@@ -29,6 +37,8 @@ import { zoom } from "../src/lib/transitions";
 const params = new URLSearchParams(location.search);
 const layout = params.get("layout") ?? "positioned";
 const footerTiming = params.get("footer") ?? "initial";
+const chrome = params.has("chrome");
+const barOpacity = params.get("barOpacity");
 const mode = params.get("mode") ?? "unmount";
 const type = (params.get("type") ?? "expand") as "expand" | "static" | "blur";
 const variant = (params.get("variant") ?? "default") as "default" | "fade";
@@ -40,7 +50,7 @@ const detailScroll = Number(params.get("detailScroll") ?? 0);
 const shell = document.querySelector<HTMLElement>("#shell")!;
 const slot = document.querySelector<HTMLElement>("#slot")!;
 const hostElement = document.querySelector<HTMLElement>("#host")!;
-const detailParent = layout === "positioned" ? hostElement : slot;
+const detailParent = layout === "flow" ? slot : hostElement;
 hostElement.querySelector<HTMLElement>(".spacer")!.style.height = `${spacer}px`;
 hostElement.classList.toggle("overlay", params.get("host") === "overlay");
 
@@ -82,6 +92,8 @@ function makeFooter(): HTMLElement {
   const footer = document.createElement("footer");
   footer.className = "actions";
   footer.innerHTML = "<button>Add to cart</button>";
+  if (chrome) footer.setAttribute("data-zoom-chrome", "");
+  if (barOpacity) footer.style.opacity = barOpacity;
   return footer;
 }
 
@@ -89,10 +101,12 @@ function makeDetail(): HTMLElement {
   const page = document.createElement("section");
   page.className = `detail ${layout} ${position}`;
   page.setAttribute("data-ssgoi-transition", "/products/one");
-  page.innerHTML = `
+  const body = `
     <header class="header">Product detail</header>
     <div class="media" data-zoom-enter-key="product-one"><img alt="" src="${picture}" /></div>
     <article class="information">Long product information</article>`;
+  page.innerHTML =
+    layout === "column" ? `<div class="scroller">${body}</div>` : body;
   if (footerTiming === "initial") page.append(makeFooter());
   else setTimeout(() => page.append(makeFooter()), 100);
   return page;
@@ -193,6 +207,8 @@ function measure() {
       ? {
           rect: box(footerRect!),
           opacity: effectiveOpacity(footer),
+          /** What the run has left on the bar's `style` attribute. */
+          inline: footer.getAttribute("style"),
           visibility: getComputedStyle(footer).visibility,
           /** The part of the bar inside the tile window and the viewport. */
           painted: painted ? box(painted) : null,
@@ -292,6 +308,15 @@ async function navigate(to: "list" | "detail") {
   return sample();
 }
 
+/** Scroll the open detail by `?detailScroll`, in whichever box scrolls it. */
+function scrollDetail(root: HTMLElement) {
+  if (layout === "flow")
+    shell.scrollTo({ top: detailScroll, behavior: "instant" });
+  else
+    (root.querySelector<HTMLElement>(".scroller") ?? root).scrollTop =
+      detailScroll;
+}
+
 /** Open the detail and sample every frame until the run ends. */
 async function open() {
   shell.scrollTo({ top: listScroll, behavior: "instant" });
@@ -314,8 +339,7 @@ async function open() {
 /** Scroll the open detail, go back and sample until the run ends. */
 async function back() {
   const root = detail!;
-  if (layout === "positioned") root.scrollTop = detailScroll;
-  else shell.scrollTo({ top: detailScroll, behavior: "instant" });
+  scrollDetail(root);
   await frames(4);
   t0 = performance.now();
   positionWrites.length = 0;
@@ -340,8 +364,7 @@ async function back() {
 async function hold(to: "list" | "detail") {
   if (to === "detail") {
     shell.scrollTo({ top: listScroll, behavior: "instant" });
-  } else if (layout === "positioned") detail!.scrollTop = detailScroll;
-  else shell.scrollTo({ top: detailScroll, behavior: "instant" });
+  } else scrollDetail(detail!);
   await frames(4);
   // The card the tile leaves from or lands on, as the list shows it.
   const card = box(
@@ -358,6 +381,9 @@ async function hold(to: "list" | "detail") {
 function seek(progress: number) {
   for (const track of host.activeChild!.getMotionTracks()) {
     const timeline = track.getTimeline()[0]!.frames;
+    // A track that waits for another one (the bar's reveal) has no keyframes
+    // yet and paints nothing.
+    if (timeline.length === 0) continue;
     const frame =
       timeline.find((frame) => frame.value >= progress) ??
       timeline[timeline.length - 1]!;
@@ -373,7 +399,35 @@ async function release() {
   return sample();
 }
 
-const harness = { open, back, hold, seek, release, sample, frames };
+/**
+ * Start one navigation and replace it with the opposite one `delay` ms in:
+ * open then back (the same detail, still entering, leaves), or back then
+ * open (a new detail enters while the old one is still leaving).
+ */
+async function interrupt(first: "list" | "detail", delay: number) {
+  if (first === "detail")
+    shell.scrollTo({ top: listScroll, behavior: "instant" });
+  await frames(4);
+  t0 = performance.now();
+  const recording = record();
+  await navigate(first);
+  await new Promise((resolve) => setTimeout(resolve, delay));
+  // The bar of the detail the first run was moving.
+  const bar = detail?.querySelector<HTMLElement>(".actions") ?? null;
+  await navigate(first === "detail" ? "list" : "detail");
+  await idle();
+  recording.stop();
+  return {
+    samples: recording.samples,
+    settled: sample(),
+    interruptedBar: bar && {
+      connected: bar.isConnected,
+      inline: bar.getAttribute("style"),
+    },
+  };
+}
+
+const harness = { open, back, hold, seek, release, interrupt, sample, frames };
 declare global {
   interface Window {
     zoomPositionedRoot: typeof harness;

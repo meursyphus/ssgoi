@@ -11,6 +11,7 @@ import { buildTileGeometry, createZoomIn, createZoomOut } from "./zoom-element";
 import { crossfadeZoomVisuals } from "./crossfade";
 import { ChromeStrategy } from "./chrome";
 import { collectOverlappingContent, fadeContent } from "./content-fade";
+import { collectPageChrome, hidePageChrome, isPageChrome } from "./page-chrome";
 import { collectContentTargets } from "../content-targets";
 import { Z_BACKGROUND, Z_FOREGROUND } from "../stacking";
 import {
@@ -235,20 +236,29 @@ class TileStrategy implements ZoomStrategy {
       }
     });
 
+    const tile = new WebAnimation({
+      element: tileEl,
+      integrator: IntegratorProvider.from(physics),
+      // Enter: tile expands as `t` (0 → 1). Exit: tile shrinks as `u`.
+      // Either way, feed the progress that matches the tileConfig's
+      // authored direction.
+      style:
+        feedDir === "t"
+          ? (t) => tileConfig.animate(t) as Record<string, string | number>
+          : (_t, u) => tileConfig.animate(u) as Record<string, string | number>,
+    });
+
     return [
       ...crossfade,
-      new WebAnimation({
-        element: tileEl,
-        integrator: IntegratorProvider.from(physics),
-        // Enter: tile expands as `t` (0 → 1). Exit: tile shrinks as `u`.
-        // Either way, feed the progress that matches the tileConfig's
-        // authored direction.
-        style:
-          feedDir === "t"
-            ? (t) => tileConfig.animate(t) as Record<string, string | number>
-            : (_t, u) =>
-                tileConfig.animate(u) as Record<string, string | number>,
-      }),
+      tile,
+      // Chrome the page marked with `data-zoom-chrome` stays out of the tile
+      // and fades back in as the tile comes to rest (see `./page-chrome`).
+      ...hidePageChrome(
+        collectPageChrome(tileEl, resolved.enterEl),
+        resolved.mode,
+        tile,
+        onDispose,
+      ),
     ];
   }
 }
@@ -284,7 +294,8 @@ class FadeStrategy implements ZoomStrategy {
       ? (input.enterMedia?.mediaElement ?? resolved.enterEl)
       : resolved.enterEl;
     return fadeContent(
-      this.select(page, visual),
+      // Marked chrome is hidden for the run on its own terms.
+      this.select(page, visual).filter((element) => !isPageChrome(element)),
       resolved.mode,
       physics,
       onDispose,
