@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SSGOI nested scroll regression</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      font: 16px system-ui;
+      background: #eee;
+    }
+    #root,
+    .scene {
+      position: relative;
+    }
+    .layout {
+      width: 100%;
+      background: #eee;
+    }
+    .scene.custom {
+      height: 420px;
+      overflow-y: auto;
+      border: 2px solid;
+    }
+    .page {
+      width: 100%;
+      min-height: 1600px;
+      padding: 16px;
+      background: #c8e8ff;
+    }
+    .page.b {
+      background: #ffe3a1;
+    }
+    /* A page that is its own scroller, the scroll container inside it. */
+    .page.self {
+      min-height: 0;
+      height: 360px;
+      overflow-y: auto;
+    }
+    .x,
+    .y {
+      margin: 0 0 12px;
+      border: 1px solid #333;
+      background: white;
+    }
+    .x {
+      width: 320px;
+      overflow-x: scroll;
+      white-space: nowrap;
+    }
+    .x > span {
+      display: inline-block;
+      width: 1600px;
+      height: 40px;
+      background: linear-gradient(90deg, #fff, #375cff);
+    }
+    .y {
+      width: 320px;
+      height: 120px;
+      overflow-y: scroll;
+    }
+    .y > p {
+      height: 900px;
+      margin: 0;
+      background: linear-gradient(#fff, #f18342);
+    }
+    .smooth {
+      scroll-behavior: smooth;
+    }
+    .filler {
+      height: 900px;
+    }
+    nav {
+      position: fixed;
+      z-index: 100;
+      top: 8px;
+      right: 8px;
+      padding: 8px;
+      background: white;
+    }
+    button {
+      padding: 8px;
+    }
+  </style>
+  <nav>
+    <button id="go">Navigate</button>
+    <output id="log"></output>
+  </nav>
+  <div id="root"></div>
+  <script type="module" src="./nested-scroll.ts"></script>
+</html>

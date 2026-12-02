@@ -143,6 +143,10 @@ class FakeElement {
   contains(element: FakeElement): boolean {
     return element === this;
   }
+
+  addEventListener(): void {}
+
+  removeEventListener(): void {}
 }
 
 function reactHide(element: FakeElement): void {

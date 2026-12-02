@@ -118,6 +118,39 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+/**
+ * A scroller inside a page, as a browser keeps it (jsdom lays nothing out):
+ * `scroll()` moves it and fires the event, and its offset is gone whenever
+ * the node is out of the DOM.
+ */
+function scrollerIn(page: HTMLElement) {
+  const element = document.createElement("div");
+  page.append(element);
+  let offset = { left: 0, top: 0 };
+  const read = (axis: "left" | "top") => () => {
+    if (!element.isConnected) offset = { left: 0, top: 0 };
+    return offset[axis];
+  };
+  Object.defineProperties(element, {
+    scrollLeft: { get: read("left") },
+    scrollTop: { get: read("top") },
+    scrollTo: {
+      value: (to: { left: number; top: number }) => {
+        offset = { left: to.left, top: to.top };
+      },
+    },
+  });
+  return {
+    get offset() {
+      return { left: element.scrollLeft, top: element.scrollTop };
+    },
+    scroll(left: number, top: number) {
+      offset = { left, top };
+      element.dispatchEvent(new Event("scroll"));
+    },
+  };
+}
+
 const expectPresented = (el: HTMLElement) => {
   expect(el.style.position).toBe("absolute");
   expect(el.style.top).toBe("-850px");
@@ -258,6 +291,46 @@ describe("a removed page whose successor is still loading", () => {
     await flush();
     expect(lounge.parentNode).toBe(root);
     expectPresented(lounge);
+
+    host.complete();
+    await flush();
+    expect(lounge.parentNode).toBeNull();
+
+    stop();
+  });
+
+  // A node that returns to the DOM has every scroller inside it at the
+  // start (#467): the carousel the user had scrolled jumped back as the
+  // transition began.
+  it("comes back with the scroll of the scrollers inside it", async () => {
+    const { root, host, stop } = setup();
+    const lounge = boundary("/lounge");
+    const carousel = scrollerIn(lounge);
+    const list = scrollerIn(lounge);
+    root.append(lounge);
+    await flush();
+    carousel.scroll(300, 0);
+    list.scroll(0, 240);
+
+    lounge.remove();
+    expect(carousel.offset).toEqual({ left: 0, top: 0 });
+    await flush();
+    expect(lounge.parentNode).toBe(root);
+    expect(carousel.offset).toEqual({ left: 300, top: 0 });
+    expect(list.offset).toEqual({ left: 0, top: 240 });
+
+    // Withdrawn while no successor comes, it loses them again; the late
+    // pair that reinserts it puts them back once more.
+    await vi.advanceTimersByTimeAsync(PRESENCE_TIMEOUT_MS);
+    await flush();
+    expect(lounge.parentNode).toBeNull();
+    expect(carousel.offset).toEqual({ left: 0, top: 0 });
+
+    root.append(boundary("/blog/x"));
+    await flush();
+    expect(lounge.parentNode).toBe(root);
+    expect(carousel.offset).toEqual({ left: 300, top: 0 });
+    expect(list.offset).toEqual({ left: 0, top: 240 });
 
     host.complete();
     await flush();

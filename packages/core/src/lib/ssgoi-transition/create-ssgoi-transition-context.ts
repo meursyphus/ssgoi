@@ -13,6 +13,10 @@ import type {
 } from "@types";
 import { prepareOutgoing, promiseAll } from "@utils";
 import {
+  rememberNestedScroll,
+  type NestedScroll,
+} from "../utils/nested-scroll";
+import {
   createContextManager,
   type ScrollPolicy,
 } from "./create-context-manager";
@@ -245,6 +249,9 @@ export function createSggoiTransitionContext(
   let releasePreparation: (() => void) | null = null;
   let disconnected = false;
   const restingStyles = new WeakMap<HTMLElement, string>();
+  // Where the scrollers inside each registered page rest. A page the
+  // framework removed comes back from the DOM with all of them at the start.
+  const nestedScroll = new WeakMap<HTMLElement, NestedScroll>();
 
   // ── Lifecycle snapshot ──────────────────────────────────────────────────────
   //
@@ -412,8 +419,14 @@ export function createSggoiTransitionContext(
     element: HTMLElement,
     path: string,
   ): OutgoingPresence => {
+    // A removed node lost the scroll of everything inside it; put that back
+    // each time the node returns to the DOM, before it is painted.
+    const present = () => {
+      presence.present();
+      nestedScroll.get(element)?.restore();
+    };
     placeDeparting(element, path);
-    presence.present();
+    present();
     let timer: ReturnType<typeof setTimeout> | null = setTimeout(() => {
       timer = null;
       presence.withdraw();
@@ -429,7 +442,7 @@ export function createSggoiTransitionContext(
       },
       present() {
         claim();
-        presence.present();
+        present();
       },
       withdraw() {
         claim();
@@ -1100,6 +1113,8 @@ export function createSggoiTransitionContext(
     }
     registered.add(element);
     const registeredGeneration = connectionGeneration;
+    nestedScroll.get(element)?.stop();
+    nestedScroll.set(element, rememberNestedScroll(element));
 
     captureAnchor(element);
 
@@ -1196,7 +1211,10 @@ export function createSggoiTransitionContext(
         publishTransitionState(IDLE_TRANSITION_STATE);
         for (const visibility of visibilityHandles) visibility.stop();
         visibilityHandles.clear();
-        for (const stopUnmount of unmountHandles.values()) stopUnmount();
+        for (const [element, stopUnmount] of unmountHandles) {
+          stopUnmount();
+          nestedScroll.get(element)?.stop();
+        }
         unmountHandles.clear();
         registered = new WeakSet();
         disconnectScroll();

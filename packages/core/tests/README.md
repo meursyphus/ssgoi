@@ -176,6 +176,26 @@ For manual testing, run `pnpm --filter @ssgoi/core dev` and open
 `/tests/sheet-sticky.html` (`?type=blur|scale|static`, `?scroll=500`,
 `?slow=20` to slow the exit, `?auto=1` to open and close without tapping).
 
+## Scrollers inside a page (`nested-scroll`, #467)
+
+A page the framework removed is put back in the DOM for its out-animation, and
+a node that returns to the DOM has every scroller inside it at the start: a
+carousel or a list in the leaving page jumped to its beginning as the
+transition began. The fixture wraps the pages in a layout with a tab strip and
+a list, gives every page a horizontal, a vertical, a `scroll-behavior: smooth`
+and a nested scroller, scrolls all of them and navigates there and back. It
+samples every offset after the commit, on each frame and after settling, and
+the suite asserts the leaving page keeps all of them from before the first
+frame, the arriving page keeps what its mount hook scrolled, and the layout is
+never touched. It covers a document and a custom scroll container, a page that
+scrolls itself, a layout boundary that stays or is replaced with its page,
+Activity pages (a control: a hidden node keeps its offsets) and several
+presets, in Chromium and WebKit.
+
+For manual testing, run `pnpm --filter @ssgoi/core dev`, open
+`/tests/nested-scroll.html` (`?custom`, `?self`, `?layout`, `?remount`,
+`?hidden`, `?preset=slide`), scroll the boxes and press **Navigate**.
+
 ## Scroll lock (`scroll-lock`)
 
 The suite tests native wheel and keyboard scrolling in Chromium and WebKit,
