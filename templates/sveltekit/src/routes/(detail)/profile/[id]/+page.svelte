@@ -1,8 +1,8 @@
 <script lang="ts">
   import { getPost, getRelatedPosts } from "$lib/data/profile";
-  import { page } from "$app/stores";
+  import { page } from "$app/state";
 
-  const postId = $page.params.id!;
+  const postId = page.params.id!;
   const post = getPost(postId);
   const relatedPosts = post ? getRelatedPosts(postId, 3) : [];
 </script>

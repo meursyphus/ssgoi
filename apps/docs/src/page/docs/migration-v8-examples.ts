@@ -154,7 +154,7 @@ const framework: SsgoiFramework = {
   {
     id: "sveltekit",
     title: "SvelteKit",
-    note: "Pass a route getter and SvelteKit's onNavigate. SvelteKit before 2.12 reads get(page).url from $app/stores instead of $app/state.",
+    note: "Pass a route getter and SvelteKit's onNavigate. SvelteKit 2 before 2.12 reads get(page).url from $app/stores instead of $app/state; SvelteKit 3 removed $app/stores.",
     language: "html",
     before: `<!-- src/routes/+layout.svelte -->
 <script>

@@ -46,9 +46,11 @@ classes, and the boundary component:
 </main>
 ```
 
-SvelteKit before 2.12 has no `$app/state`; use the store instead:
+SvelteKit 2 before 2.12 has no `$app/state`; use the store instead:
 `import { page } from "$app/stores"`, `import { get } from "svelte/store"`, and
-`getRoute: () => ({ pathname: get(page).url.pathname })`. On navigation the
+`getRoute: () => ({ pathname: get(page).url.pathname })`. SvelteKit 3 removed
+`$app/stores` (`app_stores_removed`) and `$lib` (import `#lib/ssgoi-config`
+there), so keep `$app/state` on 2.12 and later. On navigation the
 provider derives the next route from the target URL before Kit swaps the
 children. `SsgoiLayoutBoundary` throws if `<Ssgoi>` has no `framework`.
 
@@ -70,8 +72,8 @@ component detaches the old routed region in `onNavigate` first, then remounts
 under the new id:
 
 Import `SsgoiLayoutBoundary` from `@ssgoi/svelte`; the package owns this
-lifecycle and calls the `onNavigate` you passed. Svelte 5 and SvelteKit 2 are
-supported. The root `@ssgoi/svelte` entry never imports Kit.
+lifecycle and calls the `onNavigate` you passed. Svelte 5 with SvelteKit 2 or 3
+is supported. The root `@ssgoi/svelte` entry never imports Kit.
 
 Verify: navigate `/` → any page slides in from the right; back slides out.
 

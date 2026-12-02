@@ -6,9 +6,9 @@ export * from "@ssgoi/core/types";
 /**
  * Router members `<Ssgoi>` reads for `SsgoiLayoutBoundary`.
  *
- * SvelteKit 2.12+: `{ getRoute: () => ({ pathname: page.url.pathname }),
+ * SvelteKit 2.12+ and 3: `{ getRoute: () => ({ pathname: page.url.pathname }),
  * onNavigate }` from `$app/state` and `$app/navigation`. Earlier SvelteKit 2:
- * read `get(page).url` with `page` from `$app/stores`.
+ * read `get(page).url` with `page` from `$app/stores` (removed in SvelteKit 3).
  */
 export interface SsgoiFramework {
   /** The route a boundary mounts on. */

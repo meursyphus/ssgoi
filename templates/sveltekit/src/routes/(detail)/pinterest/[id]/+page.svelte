@@ -1,8 +1,8 @@
 <script lang="ts">
   import { getPinterestItem, getRelatedPins } from "$lib/data/pinterest";
-  import { page } from "$app/stores";
+  import { page } from "$app/state";
 
-  const pinId = $page.params.id!;
+  const pinId = page.params.id!;
   const item = getPinterestItem(pinId);
   const relatedPins = item ? getRelatedPins(pinId, 6) : [];
 </script>
