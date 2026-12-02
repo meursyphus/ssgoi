@@ -132,6 +132,19 @@ that media geometry resolves them (and a legacy `9999px` pill) to the circle or
 pill they paint, and seeks hero and zoom between a circular avatar and a square
 photo: the avatar end must not paint its bbox corners and the photo end must.
 
+## Per-corner radii (`corner-radii`, #423)
+
+A card image with a rounded top and square bottom flies to a full-bleed square
+photo, with hero and zoom, in both directions. The rounded top comes either
+from the image's own `border-radius: 40px 40px 0 0` or from the
+`overflow: hidden` card it is the top of. The suite seeks the real WAAPI
+keyframes and reads the computed `clip-path` of every layer that animates one:
+the top corners morph 40px → 0 as circles on screen, the bottom corners stay
+`0` at the card end, mid-flight and the detail end, and no CSS `border-radius`
+rounds the bottom of a moving layer. Mid-flight screenshots confirm it in
+pixels: 3px inside a top corner shows what lies behind the layer, 3px inside a
+bottom corner shows the layer.
+
 ## Interrupted entry (`interrupt-reentry`)
 
 A page that is still entering when the user navigates away must keep moving

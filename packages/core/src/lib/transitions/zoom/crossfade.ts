@@ -188,7 +188,7 @@ export function crossfadeZoomVisuals(ctx: ZoomContributeCtx): WebAnimation[] {
       : input.enterRect;
     const corners = geometry.contentAware
       ? (detailGeometry.cornerRadii ?? [detailGeometry.radius])
-      : [detailGeometry.bboxRadius];
+      : (detailGeometry.bboxCornerRadii ?? [detailGeometry.bboxRadius]);
     clone.style.borderRadius = "0";
     clone.style.clipPath = insetClipPath(
       geometry.enterContent,

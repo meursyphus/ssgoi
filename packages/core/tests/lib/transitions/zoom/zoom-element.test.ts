@@ -193,3 +193,135 @@ describe("zoom-element", () => {
     );
   });
 });
+
+describe("zoom tile corner radii", () => {
+  const tall = {
+    pageRect: rect(0, 0, 400, 900),
+    enterRect: rect(0, 0, 400, 400),
+    exitRect: rect(20, 30, 144, 144),
+  };
+
+  /** On-screen radius of each corner at `progress`. */
+  function shownCorners(
+    animate: ReturnType<typeof createZoomIn>["animate"],
+    progress: number,
+    scale: number,
+  ): number[] {
+    const [x, y] = animate(progress)
+      .clipPath!.split(" round ")[1]!
+      .slice(0, -1)
+      .split(" / ")
+      .map((axis) => axis.split(" ").map((value) => Number.parseFloat(value)));
+    return x!.map((percent, i) => {
+      const radius = (percent / 100) * 400 * scale;
+      expect((y![i]! / 100) * 900 * scale).toBeCloseTo(radius, 6);
+      return radius;
+    });
+  }
+
+  it("keeps a uniform radius tile byte for byte", () => {
+    const uniform = input({ ...tall, exitRadius: 16, enterRadius: 4 });
+
+    expect(
+      [0, 0.25, 0.5, 1].map((progress) =>
+        createZoomIn(uniform).animate(progress),
+      ),
+    ).toEqual([
+      {
+        clipPath:
+          "inset(0% 0% 55.55555555555556% 0% round 11.11111111111111% / 4.938271604938271%)",
+        transform: "translate(-108px, -98px) scale(0.36, 0.36)",
+      },
+      {
+        clipPath:
+          "inset(0% 0% 41.66666666666667% 0% round 6.25% / 2.7777777777777777%)",
+        transform: "translate(-81px, -73.5px) scale(0.52, 0.52)",
+      },
+      {
+        clipPath:
+          "inset(0% 0% 27.77777777777778% 0% round 3.6764705882352944% / 1.6339869281045754%)",
+        transform:
+          "translate(-54px, -49px) scale(0.6799999999999999, 0.6799999999999999)",
+      },
+      {
+        clipPath: "inset(0% 0% 0% 0% round 1% / 0.4444444444444444%)",
+        transform: "translate(0px, 0px) scale(1, 1)",
+      },
+    ]);
+    expect(
+      [0, 0.5, 1].map((progress) => createZoomOut(uniform).animate(progress)),
+    ).toEqual([
+      {
+        clipPath:
+          "inset(0% 0% 55.55555555555556% 0% round 11.11111111111111% / 4.938271604938271%)",
+        transform: "translate(-108px, -98px) scale(0.36, 0.36)",
+      },
+      {
+        clipPath:
+          "inset(0% 0% 32.6797385620915% 0% round 4.0657439446366785% / 1.806997308727413%)",
+        transform:
+          "translate(-54px, -49px) scale(0.6799999999999999, 0.6799999999999999)",
+      },
+      {
+        clipPath: "inset(0% 0% 0% 0% round 1% / 0.4444444444444444%)",
+        transform: "translate(0px, 0px) scale(1, 1)",
+      },
+    ]);
+  });
+
+  it.each([createZoomIn, createZoomOut])(
+    "keeps the square bottom corners of a rounded-top card square",
+    (createAnimation) => {
+      const { animate } = createAnimation(
+        input({ ...tall, exitRadius: 16, exitCornerRadii: [16, 16, 0, 0] }),
+      );
+
+      for (const progress of [0, 0.25, 0.5, 1]) {
+        const closing =
+          createAnimation === createZoomOut
+            ? Math.min(1, (1 - progress) / 0.85)
+            : 1 - progress;
+        const corners = shownCorners(animate, progress, 0.36 + 0.64 * progress);
+        expect(corners[0]).toBeCloseTo(16 * closing, 6);
+        expect(corners[1]).toBeCloseTo(16 * closing, 6);
+        expect(corners[2]).toBe(0);
+        expect(corners[3]).toBe(0);
+      }
+    },
+  );
+
+  it("morphs between a uniform card radius and unequal page corners", () => {
+    const { animate } = createZoomIn(
+      input({
+        ...tall,
+        exitRadius: 12,
+        enterRadius: 24,
+        enterCornerRadii: [24, 24, 0, 0],
+      }),
+    );
+
+    for (const progress of [0, 0.5, 1]) {
+      const u = 1 - progress;
+      shownCorners(animate, progress, 0.36 + 0.64 * progress).forEach(
+        (corner, i) =>
+          expect(corner).toBeCloseTo(12 * u + [24, 24, 0, 0][i]! * progress, 6),
+      );
+    }
+  });
+
+  it("morphs every corner between two different sets", () => {
+    const { animate } = createZoomIn(
+      input({
+        ...tall,
+        exitRadius: 16,
+        exitCornerRadii: [16, 16, 0, 0],
+        enterRadius: 32,
+        enterCornerRadii: [0, 32, 8, 0],
+      }),
+    );
+
+    shownCorners(animate, 0.5, 0.68).forEach((corner, i) =>
+      expect(corner).toBeCloseTo([8, 24, 4, 0][i]!, 6),
+    );
+  });
+});

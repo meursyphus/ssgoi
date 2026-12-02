@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <title>SSGOI per-corner radii</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #fff;
+    }
+    img {
+      display: block;
+      object-fit: cover;
+    }
+    #scene {
+      position: relative;
+      width: 400px;
+      height: 600px;
+      overflow: clip;
+    }
+    .page {
+      position: relative;
+      width: 400px;
+      height: 600px;
+      background: #fff;
+    }
+    /* Zoom reveals the detail page around the photo: tell it from the list. */
+    .detail {
+      background: #f2c14e;
+    }
+    /* A full-bleed photo with square corners. */
+    .photo {
+      width: 400px;
+      height: 300px;
+    }
+    .card,
+    .thumb {
+      position: absolute;
+      left: 40px;
+      top: 330px;
+      width: 160px;
+    }
+    /* Tailwind `rounded-t-[40px]` on the image itself. */
+    .thumb {
+      height: 120px;
+      border-radius: 40px 40px 0 0;
+    }
+    /* Tailwind `overflow-hidden rounded-[40px]`: the image is the card's top. */
+    .card {
+      height: 200px;
+      overflow: hidden;
+      border-radius: 40px;
+      background: #dde5ec;
+    }
+    .card img {
+      width: 160px;
+      height: 120px;
+    }
+  </style>
+  <main id="scene"></main>
+  <script type="module" src="./corner-radii.ts"></script>
+</html>

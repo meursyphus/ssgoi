@@ -257,6 +257,78 @@ describe("zoom transition media inference", () => {
       );
     },
   );
+  it.each(["enter", "exit"] as const)(
+    "carries a rounded-top card image's own corners into the tile on %s",
+    (mode) => {
+      const enterEl = image({ box: rect(0, 0, 400, 400), fit: "cover" });
+      const exitEl = image({ box: rect(20, 30, 144, 144), fit: "cover" });
+      Object.assign(exitEl.style, {
+        borderTopLeftRadius: "16px",
+        borderTopRightRadius: "16px",
+        borderBottomRightRadius: "0px",
+        borderBottomLeftRadius: "0px",
+      });
+      const input = buildInput({ mode, enterEl, exitEl }, page(), page(), {
+        x: 0,
+        y: 0,
+      });
+
+      expect(input.exitMedia?.contentAware).toBe(true);
+      expect(input.exitRadius).toBe(16);
+      expect(input.exitCornerRadii).toEqual([16, 16, 0, 0]);
+      expect(input).not.toHaveProperty("enterCornerRadii");
+      const { animate } =
+        mode === "enter" ? createZoomIn(input) : createZoomOut(input);
+      // 16px on a 400x800 page scaled to 0.36: 16 / 0.36 / 400 and / 800.
+      expect(animate(0).clipPath).toContain(
+        "round 11.11111111111111% 11.11111111111111% 0% 0% / 5.555555555555555% 5.555555555555555% 0% 0%)",
+      );
+      const midway = animate(0.5).clipPath!;
+      expect(midway).toMatch(/round \S+% \S+% 0% 0% \/ \S+% \S+% 0% 0%\)$/);
+      expect(midway).not.toContain("round 0%");
+    },
+  );
+
+  it("carries unequal corners of a card that is not an image into the tile", () => {
+    const enterEl = image({ box: rect(0, 0, 400, 400), fit: "cover" });
+    // No image child: the pair falls back to bboxes.
+    const exitEl = withDOM({
+      tagName: "DIV",
+      children: [],
+      offsetWidth: 144,
+      offsetHeight: 144,
+      style: style({ overflow: "hidden" }),
+      getBoundingClientRect: () => rect(20, 30, 144, 144),
+      getAttribute: () => null,
+    } as unknown as HTMLElement);
+    Object.assign(exitEl.style, {
+      borderTopLeftRadius: "16px",
+      borderTopRightRadius: "16px",
+    });
+    const input = buildInput(
+      { mode: "enter", enterEl, exitEl },
+      page(),
+      page(),
+      { x: 0, y: 0 },
+    );
+
+    expect(input.exitMedia).toBeUndefined();
+    expect(input.exitCornerRadii).toEqual([16, 16, 0, 0]);
+    expect(createZoomIn(input).animate(0).clipPath).toMatch(
+      /round \S+% \S+% 0% 0% \/ \S+% \S+% 0% 0%\)$/,
+    );
+  });
+
+  it("leaves a uniform radius input without per-corner values", () => {
+    const input = buildInput(resolvedPair(), page(), page(), { x: 0, y: 0 });
+
+    expect(input).not.toHaveProperty("enterCornerRadii");
+    expect(input).not.toHaveProperty("exitCornerRadii");
+    expect(createZoomIn(input).animate(0).clipPath).toMatch(
+      /round [^ ]+% \/ [^ ]+%\)$/,
+    );
+  });
+
   it("connects inferred image geometry and wrapper radius to zoom input", () => {
     const input = buildInput(resolvedPair(), page(), page(), { x: 0, y: 0 });
 

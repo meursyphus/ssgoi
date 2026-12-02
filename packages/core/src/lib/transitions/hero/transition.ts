@@ -55,7 +55,7 @@ const DEFAULT_MAX_DISTANCE = 700;
  * Content/window rect resolution
  *
  * A direct image or one unambiguous direct image child auto-resolves intrinsic
- * ratio, computed object-fit, clipping window, and simple uniform CSS radius.
+ * ratio, computed object-fit, clipping window, and per-corner CSS pixel radii.
  * Ambiguous structures retain bbox geometry.
  * ──────────────────────────────────────────────────────────────────────────── */
 

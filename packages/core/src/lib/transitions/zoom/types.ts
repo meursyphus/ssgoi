@@ -1,7 +1,7 @@
 import type { AnimationDisposal } from "../../animation/animation";
 import type { PhysicsOptions, SsgoiTransitionContext } from "@types";
 import type { Animation } from "../../animation";
-import type { MediaGeometry } from "../media-geometry";
+import type { MediaCornerRadii, MediaGeometry } from "../media-geometry";
 
 /* ────────────────────────────────────────────────────────────────────────────
  * Public option surface (v6 unified `{type?, variant?, options?}` shape)
@@ -49,6 +49,10 @@ export interface ZoomAnimationInput {
   scrollOffset: { x: number; y: number };
   enterRadius: number;
   exitRadius: number;
+  /** Clockwise from top left; set only when that end's corners differ. */
+  enterCornerRadii?: MediaCornerRadii;
+  /** Clockwise from top left; set only when that end's corners differ. */
+  exitCornerRadii?: MediaCornerRadii;
 }
 
 export interface ZoomOverlayConfig {

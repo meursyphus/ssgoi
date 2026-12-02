@@ -436,9 +436,11 @@ export function MigrationV8Body() {
           direct {c("<img>")} child. The ratio comes from the image&apos;s
           natural size, or from its {c("width")} and {c("height")} attributes
           before it loads; the fit comes from a centered {c("object-fit:")}{" "}
-          {c("cover")} or {c("contain")}. Corners come from a uniform CSS{" "}
+          {c("cover")} or {c("contain")}. Corners come from the CSS{" "}
           {c("border-radius")} on the keyed element or a clipping ancestor
-          inside the page.
+          inside the page. Each corner is read separately, so{" "}
+          {c("border-radius: 16px 16px 0 0")} keeps its square bottom corners
+          through the transition.
         </p>
         <BeforeAfter before={MEDIA_HINTS_BEFORE} after={MEDIA_HINTS_AFTER} />
       </Section>

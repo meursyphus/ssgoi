@@ -125,9 +125,12 @@ export function buildInput(
     width: pageRect.width,
     height: pageRect.height,
   };
-  const enterRadius = sameRect(normalizedEnterMedia.window, pageBounds)
-    ? normalizedEnterMedia.radius
-    : 0;
+  const enterFillsPage = sameRect(normalizedEnterMedia.window, pageBounds);
+  const enterRadius = enterFillsPage ? normalizedEnterMedia.radius : 0;
+  const enterCornerRadii = enterFillsPage
+    ? normalizedEnterMedia.cornerRadii
+    : undefined;
+  const exitCornerRadii = normalizedExitMedia.cornerRadii;
 
   return {
     enterRect,
@@ -142,6 +145,8 @@ export function buildInput(
     scrollOffset,
     enterRadius,
     exitRadius: normalizedExitMedia.radius,
+    ...(enterCornerRadii ? { enterCornerRadii } : {}),
+    ...(exitCornerRadii ? { exitCornerRadii } : {}),
   };
 }
 

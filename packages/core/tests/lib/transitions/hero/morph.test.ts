@@ -317,3 +317,185 @@ describe("hero clipped media morph", () => {
     },
   );
 });
+
+/** `border-radius` shorthand order: top left, top right, bottom right, bottom left. */
+function setCorners(el: HTMLElement, corners: readonly string[]): HTMLElement {
+  Object.assign(el.style, {
+    borderTopLeftRadius: corners[0],
+    borderTopRightRadius: corners[1],
+    borderBottomRightRadius: corners[2],
+    borderBottomLeftRadius: corners[3],
+  });
+  return el;
+}
+
+/** On-screen radius of each corner of a copy placed at `plan.toContent`. */
+function shownCorners(
+  plan: NonNullable<ReturnType<typeof buildHeroMorphPlan>>,
+  t: number,
+): number[] {
+  const style = plan.styleFor(t, 1 - t);
+  const [sx, sy] = /scale\((.+), (.+)\)/
+    .exec(style.transform)!
+    .slice(1)
+    .map(Number);
+  const [x, y] = style.clipPath
+    .split(" round ")[1]!
+    .slice(0, -1)
+    .split(" / ")
+    .map((axis) => axis.split(" ").map((value) => Number.parseFloat(value)));
+  expect(x).toHaveLength(4);
+  return x!.map((percent, i) => {
+    const radius = (percent / 100) * plan.toContent.width * sx!;
+    // Each corner stays circular on screen.
+    expect((y![i]! / 100) * plan.toContent.height * sy!).toBeCloseTo(radius, 6);
+    return radius;
+  });
+}
+
+function morph(from: HTMLElement, to: HTMLElement) {
+  const fromPage = element(new Rect(0, 0, 800, 800), [from]);
+  const toPage = element(new Rect(0, 0, 800, 800), [to]);
+  const root = element(new Rect(0, 0, 800, 800), [fromPage, toPage]);
+  return buildHeroMorphPlan(
+    root,
+    { key: "photo", fromEl: from, toEl: to },
+    700,
+    fromPage,
+    toPage,
+  )!;
+}
+
+describe("hero corner radii", () => {
+  const cardBox = new Rect(30, 500, 160, 160);
+  const detailBox = new Rect(0, 0, 400, 400);
+
+  it("keeps a uniform radius morph byte for byte", () => {
+    vi.stubGlobal("DOMRect", Rect);
+    const plan = morph(
+      element(cardBox, [], "visible", "16px"),
+      element(detailBox, [], "visible", "4px"),
+    );
+
+    expect([0, 0.25, 0.5, 1].map((t) => plan.styleFor(t, 1 - t))).toEqual([
+      {
+        transform: "translate(-90px, 380px) scale(0.4, 0.4)",
+        clipPath: "inset(0% 0% 0% 0% round 10% 10% 10% 10% / 10% 10% 10% 10%)",
+      },
+      {
+        transform: "translate(-67.5px, 285px) scale(0.55, 0.55)",
+        clipPath:
+          "inset(0% 0% 0% 0% round 5.909090909090908% 5.909090909090908% 5.909090909090908% 5.909090909090908% / 5.909090909090908% 5.909090909090908% 5.909090909090908% 5.909090909090908%)",
+      },
+      {
+        transform: "translate(-45px, 190px) scale(0.7, 0.7)",
+        clipPath:
+          "inset(0% 0% 0% 0% round 3.571428571428572% 3.571428571428572% 3.571428571428572% 3.571428571428572% / 3.571428571428572% 3.571428571428572% 3.571428571428572% 3.571428571428572%)",
+      },
+      {
+        transform: "translate(0px, 0px) scale(1, 1)",
+        clipPath: "inset(0% 0% 0% 0% round 1% 1% 1% 1% / 1% 1% 1% 1%)",
+      },
+    ]);
+  });
+
+  it.each([false, true])(
+    "keeps the square bottom corners of a rounded-top card image square (reverse: %s)",
+    (reverse) => {
+      vi.stubGlobal("DOMRect", Rect);
+      const card = setCorners(element(cardBox), ["16px", "16px", "0px", "0px"]);
+      const detail = element(detailBox);
+      const plan = reverse ? morph(detail, card) : morph(card, detail);
+      // Both the copies and the real image drop their CSS radius for the clip.
+      expect(plan.resetRadius).toBe(true);
+
+      const at = (cardShare: number) =>
+        shownCorners(plan, reverse ? cardShare : 1 - cardShare);
+      for (const [cardShare, top] of [
+        [1, 16],
+        [0.75, 12],
+        [0.5, 8],
+        [0, 0],
+      ] as const) {
+        const corners = at(cardShare);
+        expect(corners[0]).toBeCloseTo(top, 6);
+        expect(corners[1]).toBeCloseTo(top, 6);
+        expect(corners[2]).toBe(0);
+        expect(corners[3]).toBe(0);
+      }
+    },
+  );
+
+  it("morphs between a uniform radius and unequal corners", () => {
+    vi.stubGlobal("DOMRect", Rect);
+    const plan = morph(
+      element(cardBox, [], "visible", "12px"),
+      setCorners(element(detailBox), ["0px", "0px", "24px", "24px"]),
+    );
+
+    const expected = (t: number) => [
+      12 * (1 - t),
+      12 * (1 - t),
+      12 * (1 - t) + 24 * t,
+      12 * (1 - t) + 24 * t,
+    ];
+    for (const t of [0, 0.5, 1]) {
+      shownCorners(plan, t).forEach((corner, i) =>
+        expect(corner).toBeCloseTo(expected(t)[i]!, 6),
+      );
+    }
+  });
+
+  it("morphs every corner between two different sets", () => {
+    vi.stubGlobal("DOMRect", Rect);
+    const plan = morph(
+      setCorners(element(cardBox), ["16px", "16px", "0px", "0px"]),
+      setCorners(element(detailBox), ["0px", "32px", "8px", "0px"]),
+    );
+
+    shownCorners(plan, 0.5).forEach((corner, i) =>
+      expect(corner).toBeCloseTo([8, 24, 4, 0][i]!, 6),
+    );
+  });
+
+  it("clamps rounded-t-full to the pill top the card paints", () => {
+    vi.stubGlobal("DOMRect", Rect);
+    const plan = morph(
+      setCorners(element(cardBox), [
+        "3.35544e+07px",
+        "3.35544e+07px",
+        "0px",
+        "0px",
+      ]),
+      element(detailBox),
+    );
+
+    shownCorners(plan, 0).forEach((corner, i) =>
+      expect(corner).toBeCloseTo([80, 80, 0, 0][i]!, 6),
+    );
+    shownCorners(plan, 0.5).forEach((corner, i) =>
+      expect(corner).toBeCloseTo([40, 40, 0, 0][i]!, 6),
+    );
+  });
+
+  it("keeps unequal corners of clipping panels that are not images", () => {
+    vi.stubGlobal("DOMRect", Rect);
+    const label = () => element(new Rect(0, 0, 10, 10), [], "visible", "0px");
+    // Two children: no unambiguous image, so the pair uses its bboxes.
+    const card = setCorners(element(cardBox, [label(), label()], "hidden"), [
+      "16px",
+      "16px",
+      "0px",
+      "0px",
+    ]);
+    const sheet = element(detailBox, [label(), label()], "hidden");
+    const plan = morph(card, sheet);
+
+    shownCorners(plan, 0).forEach((corner, i) =>
+      expect(corner).toBeCloseTo([16, 16, 0, 0][i]!, 6),
+    );
+    shownCorners(plan, 0.5).forEach((corner, i) =>
+      expect(corner).toBeCloseTo([8, 8, 0, 0][i]!, 6),
+    );
+  });
+});

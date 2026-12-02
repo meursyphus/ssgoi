@@ -16,7 +16,10 @@ export interface MediaInsets {
 
 type RadiusSource = "computed" | "none" | "unsupported";
 
-/** Clockwise from top left. Only present when clipping removes some corners. */
+/**
+ * Clockwise from top left. Only present when the corners differ: the element
+ * rounds some of them (`rounded-t-*`), or clipping removes some.
+ */
 export type MediaCornerRadii = [number, number, number, number];
 
 export interface MediaGeometry {
@@ -33,6 +36,8 @@ export interface MediaGeometry {
   contentAware: boolean;
   mediaElement: HTMLElement | null;
   cornerRadii?: MediaCornerRadii;
+  /** The keyed box's own corners, used when the pair falls back to bboxes. */
+  bboxCornerRadii?: MediaCornerRadii;
 }
 
 export interface ElementMediaGeometryOptions {
@@ -149,30 +154,80 @@ export function parsePixelRadius(value: string | undefined): number | null {
   return Number.isFinite(radius) && radius >= 0 ? radius : null;
 }
 
-type RadiusReading = { radius: number; supported: boolean };
+/** `radius` is the largest corner; `corners` is present only when they differ. */
+type RadiusReading = {
+  radius: number;
+  corners?: MediaCornerRadii;
+  supported: boolean;
+};
 
 /**
+ * Read the four circular corner radii. Elliptical (`10px 20px`) and
+ * percentage corners are not supported.
+ *
  * CSS scales overlapping corner curves down until they fit, so a uniform
  * radius never paints larger than half of `box`'s smaller side. Clamp to that
  * so a pill or circle interpolates from the corner it shows, not from 9999px.
+ * Unequal corners are all scaled by one factor, the smallest ratio of a side
+ * to the two radii on it (css-backgrounds-3, "corner overlap").
  */
-function readUniformRadius(el: HTMLElement, box: MediaRect): RadiusReading {
+function readCornerRadius(el: HTMLElement, box: MediaRect): RadiusReading {
   const style = styleFor(el);
-  const radii = [
+  const parsed = [
     style.borderTopLeftRadius,
     style.borderTopRightRadius,
     style.borderBottomRightRadius,
     style.borderBottomLeftRadius,
   ].map(parsePixelRadius);
-  const first = radii[0];
-  if (first === null || first === undefined) {
+  if (!parsed.every((radius): radius is number => radius !== null)) {
     return { radius: 0, supported: false };
   }
-  const supported = radii.every(
-    (radius) => radius !== null && Math.abs(radius - first) < 0.001,
+  const [topLeft, topRight, bottomRight, bottomLeft] =
+    parsed as MediaCornerRadii;
+  const uniform = [topRight, bottomRight, bottomLeft].every(
+    (radius) => Math.abs(radius - topLeft) < 0.001,
   );
-  const limit = Math.min(box.width, box.height) / 2;
-  return { radius: supported ? Math.min(first, limit) : 0, supported };
+  if (uniform) {
+    const limit = Math.min(box.width, box.height) / 2;
+    return { radius: Math.min(topLeft, limit), supported: true };
+  }
+  const fit = (side: number, sum: number): number =>
+    sum > side ? side / sum : 1;
+  const factor = Math.min(
+    fit(box.width, topLeft + topRight),
+    fit(box.height, topRight + bottomRight),
+    fit(box.width, bottomRight + bottomLeft),
+    fit(box.height, bottomLeft + topLeft),
+  );
+  const corners: MediaCornerRadii = [
+    topLeft * factor,
+    topRight * factor,
+    bottomRight * factor,
+    bottomLeft * factor,
+  ];
+  return { radius: Math.max(...corners), corners, supported: true };
+}
+
+function cornersOf(reading: RadiusReading): MediaCornerRadii {
+  const { radius } = reading;
+  return reading.corners ?? [radius, radius, radius, radius];
+}
+
+/**
+ * Boxes that share one rect clip each other, so every corner shows the larger
+ * radius. Undefined while the result is uniform.
+ */
+function largestCorners(
+  readings: readonly RadiusReading[],
+): MediaCornerRadii | undefined {
+  if (!readings.some((reading) => reading.corners)) return undefined;
+  const corners: MediaCornerRadii = [0, 0, 0, 0];
+  for (const reading of readings) {
+    cornersOf(reading).forEach((corner, i) => {
+      corners[i] = Math.max(corners[i]!, corner);
+    });
+  }
+  return corners.every((corner) => corner === corners[0]) ? undefined : corners;
 }
 
 function hasSimpleImageBox(el: HTMLElement): boolean {
@@ -301,6 +356,7 @@ function bboxGeometry(
   bbox: MediaRect,
   radius: number,
   radiusSource: MediaGeometry["radiusSource"],
+  corners?: MediaCornerRadii,
 ): MediaGeometry {
   return {
     ...createMediaGeometry(bbox, null, null),
@@ -308,6 +364,7 @@ function bboxGeometry(
     radiusSource,
     bboxRadius: radius,
     bboxRadiusSource: radiusSource,
+    ...(corners ? { cornerRadii: corners, bboxCornerRadii: corners } : {}),
   };
 }
 
@@ -331,6 +388,7 @@ function collapseMediaGeometryToBbox(geometry: MediaGeometry): MediaGeometry {
     geometry.bbox,
     geometry.bboxRadius,
     geometry.bboxRadiusSource,
+    geometry.bboxCornerRadii,
   );
 }
 
@@ -366,10 +424,11 @@ function resolveLocalMediaGeometry(
     ? intersection(base.window, keyedBox)
     : base.window;
   const keyedDefinesBboxShape = mediaEl === keyedEl || keyedClips;
-  const keyedRadius = keyedDefinesBboxShape
-    ? readUniformRadius(keyedEl, keyedBox)
+  const keyedRadius: RadiusReading = keyedDefinesBboxShape
+    ? readCornerRadius(keyedEl, keyedBox)
     : { radius: 0, supported: true };
   const bboxRadius = keyedRadius.radius;
+  const bboxCornerRadii = keyedRadius.corners;
   const bboxRadiusSource: RadiusSource = !keyedRadius.supported
     ? "unsupported"
     : keyedRadius.radius > 0
@@ -384,7 +443,7 @@ function resolveLocalMediaGeometry(
     radiusReadings.push(keyedRadius);
   }
   if (clippedWindow && mediaEl && sameRect(clippedWindow, mediaBox)) {
-    radiusReadings.push(readUniformRadius(mediaEl, mediaBox));
+    radiusReadings.push(readCornerRadius(mediaEl, mediaBox));
   }
   const radiusSupported = radiusReadings.every((reading) => reading.supported);
   const inferredRadius = Math.max(
@@ -392,18 +451,20 @@ function resolveLocalMediaGeometry(
     ...radiusReadings.map((reading) => reading.radius),
   );
   const radius = inferredRadius;
+  const cornerRadii = largestCorners(radiusReadings);
   const radiusSource: MediaGeometry["radiusSource"] = !radiusSupported
     ? "unsupported"
     : inferredRadius > 0
       ? "computed"
       : "none";
 
-  if (!clippedWindow) {
-    return bboxGeometry(keyedBox, bboxRadius, bboxRadiusSource);
-  }
-
-  if (radiusSource === "unsupported") {
-    return bboxGeometry(keyedBox, bboxRadius, bboxRadiusSource);
+  if (!clippedWindow || radiusSource === "unsupported") {
+    return bboxGeometry(
+      keyedBox,
+      bboxRadius,
+      bboxRadiusSource,
+      bboxCornerRadii,
+    );
   }
 
   return {
@@ -416,6 +477,8 @@ function resolveLocalMediaGeometry(
     bboxRadius,
     bboxRadiusSource,
     mediaElement: base.contentAware ? mediaEl : null,
+    ...(cornerRadii ? { cornerRadii } : {}),
+    ...(bboxCornerRadii ? { bboxCornerRadii } : {}),
   };
 }
 
@@ -436,7 +499,9 @@ export function resolveElementMediaGeometry(
 
   let window = geometry.window;
   let radius = geometry.radius;
-  const corners: MediaCornerRadii = [radius, radius, radius, radius];
+  const corners: MediaCornerRadii = geometry.cornerRadii
+    ? [...geometry.cornerRadii]
+    : [radius, radius, radius, radius];
   let radiusSource = geometry.radiusSource;
   let ancestor = keyedEl.parentElement;
   while (ancestor && ancestor !== options.clipRoot) {
@@ -476,7 +541,7 @@ export function resolveElementMediaGeometry(
       };
       const clipped = intersection(window, clipBox);
       if (!clipped) return geometry;
-      const ancestorRadius = readUniformRadius(ancestor, box);
+      const ancestorRadius = readCornerRadius(ancestor, box);
       if (!ancestorRadius.supported) return geometry;
       // The clip first cuts the window's own corners.
       const cuts = insetWithin(window, clipped);
@@ -501,7 +566,7 @@ export function resolveElementMediaGeometry(
       // way). A window that only reaches into a corner arc without owning
       // that corner would be cut mid-arc; do not invent a new shape.
       if (ancestorRadius.radius > 0) {
-        const arc = ancestorRadius.radius;
+        const arcs = cornersOf(ancestorRadius);
         const boxRight = box.left + box.width;
         const boxBottom = box.top + box.height;
         const clippedRight = clipped.left + clipped.width;
@@ -513,10 +578,10 @@ export function resolveElementMediaGeometry(
           bottom: Math.abs(clippedBottom - boxBottom) < 0.01,
         };
         const reaches = {
-          left: clipped.left < box.left + arc,
-          top: clipped.top < box.top + arc,
-          right: clippedRight > boxRight - arc,
-          bottom: clippedBottom > boxBottom - arc,
+          left: (arc: number) => clipped.left < box.left + arc,
+          top: (arc: number) => clipped.top < box.top + arc,
+          right: (arc: number) => clippedRight > boxRight - arc,
+          bottom: (arc: number) => clippedBottom > boxBottom - arc,
         };
         const owns = [
           touches.top && touches.left,
@@ -525,16 +590,18 @@ export function resolveElementMediaGeometry(
           touches.bottom && touches.left,
         ];
         const inArc = [
-          reaches.top && reaches.left,
-          reaches.top && reaches.right,
-          reaches.bottom && reaches.right,
-          reaches.bottom && reaches.left,
+          reaches.top(arcs[0]) && reaches.left(arcs[0]),
+          reaches.top(arcs[1]) && reaches.right(arcs[1]),
+          reaches.bottom(arcs[2]) && reaches.right(arcs[2]),
+          reaches.bottom(arcs[3]) && reaches.left(arcs[3]),
         ];
         for (let i = 0; i < 4; i++) {
-          if (owns[i]) corners[i] = Math.max(corners[i]!, arc);
+          if (owns[i]) corners[i] = Math.max(corners[i]!, arcs[i]!);
           else if (inArc[i]) return geometry;
         }
-        if (owns.some(Boolean)) radiusSource = "computed";
+        if (owns.some((own, i) => own && arcs[i]! > 0)) {
+          radiusSource = "computed";
+        }
       }
       // A very narrow remainder can also slice through the opposite arc.
       const largestCorner = Math.max(...corners);
@@ -545,20 +612,25 @@ export function resolveElementMediaGeometry(
     ancestor = ancestor.parentElement;
   }
   radius = Math.max(radius, ...corners);
-  const bboxMatchesWindow = sameRect(geometry.bbox, window);
-  return {
+  const cornerRadii = corners.some((corner) => corner !== radius)
+    ? corners
+    : undefined;
+  const resolved: MediaGeometry = {
     ...geometry,
     window,
     clipInset: insetWithin(geometry.content, window),
     radius,
     radiusSource,
-    ...(corners.some((corner) => corner !== radius)
-      ? { cornerRadii: corners }
-      : {}),
-    ...(bboxMatchesWindow
-      ? { bboxRadius: radius, bboxRadiusSource: radiusSource }
-      : {}),
   };
+  if (cornerRadii) resolved.cornerRadii = cornerRadii;
+  else delete resolved.cornerRadii;
+  if (sameRect(geometry.bbox, window)) {
+    resolved.bboxRadius = radius;
+    resolved.bboxRadiusSource = radiusSource;
+    if (cornerRadii) resolved.bboxCornerRadii = cornerRadii;
+    else delete resolved.bboxCornerRadii;
+  }
+  return resolved;
 }
 
 /** Inverse-project `targetWindow` into `baseContent` before its transform. */
