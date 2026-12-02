@@ -1,4 +1,5 @@
 export { prepareOutgoing } from "./prepare-outgoing";
+export { placeIncoming } from "./place-incoming";
 export { getScrollingElement } from "./get-scrolling-element";
 export { getPositionedParent } from "./get-positioned-parent";
 export { sleep } from "./sleep";

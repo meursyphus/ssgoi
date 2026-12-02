@@ -33,7 +33,7 @@ export interface HandoffEvent {
 export interface HostAttachOptions {
   /** Presence is independent of tracks: blind/static hero can leave pages unanimated. */
   targets?: readonly HTMLElement[];
-  /** Where the scroll container rests for this run; boxes are read before it gets there. */
+  /** Where the scroll container is while this run plays; boxes are normalised to it. */
   scroll?: ViewportHint;
 }
 

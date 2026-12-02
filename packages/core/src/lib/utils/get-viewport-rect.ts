@@ -35,17 +35,15 @@ export function getViewportRect(
  *
  * Unlike {@link getViewportRect} — which sizes a page element's own clipped
  * slice in its own box — the overlay is a separate layer whose absolute
- * coordinates are relative to `positionedParent`. During a transition the
- * container is scrolled to the chosen side's position, so an `inset: 0` overlay
- * would ride that scroll and leave the bottom `scroll.y` px unblurred. To land
- * the overlay at the live viewport top instead, its content-space `top` backs
- * out both the scroll (`scroll.y`) and `positionedParent`'s own offset within
- * the scroller (`offsetTop`); its height is the full viewport (`clientHeight`).
+ * coordinates are relative to `positionedParent`. An `inset: 0` overlay would
+ * ride the container's scroll and leave the bottom `scroll.y` px unblurred. To
+ * land the overlay at the viewport top instead, its content-space `top` backs
+ * out both the container's scroll for the run (`containerScroll`, which is the
+ * incoming page's scroll only when the container was moved there up front)
+ * and `positionedParent`'s own offset within the scroller (`offsetTop`); its
+ * height is the full viewport (`clientHeight`).
  */
-export function getOverlayRect(
-  context: SsgoiTransitionContext,
-  side: "from" | "to",
-) {
+export function getOverlayRect(context: SsgoiTransitionContext) {
   const { scrollingElement, positionedParent } = context;
   const offsetTop =
     scrollingElement !== positionedParent &&
@@ -53,7 +51,7 @@ export function getOverlayRect(
       ? getRect(scrollingElement, positionedParent).top
       : 0;
   return {
-    top: context[side].scroll.y - offsetTop,
+    top: (context.containerScroll ?? context.to.scroll).y - offsetTop,
     height: scrollingElement.clientHeight,
   };
 }

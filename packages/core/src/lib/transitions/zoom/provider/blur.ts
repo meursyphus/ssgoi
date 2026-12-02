@@ -188,11 +188,11 @@ export class OverlayStrategy implements ZoomStrategy {
     // the scroll container, and absolute children of a scroll container
     // translate with the content. A plain inset:0 would ride the scroll and
     // leave the bottom `scroll.y` px of the viewport unblurred (visible on
-    // exit, e.g. zooming back into a scrolled grid). The container is restored
-    // to the incoming page's scroll (context.to.scroll.y) for the whole run, so
-    // anchor the overlay to that live viewport slice instead (getOverlayRect
-    // backs out both the scroll and positionedParent's own offset).
-    const overlayRect = getOverlayRect(ctx.context, "to");
+    // exit, e.g. zooming back into a scrolled grid). The container stays at one
+    // position for the whole run, so anchor the overlay to that viewport slice
+    // instead (getOverlayRect backs out both the scroll and positionedParent's
+    // own offset).
+    const overlayRect = getOverlayRect(ctx.context);
     overlayEl.style.top = `${overlayRect.top}px`;
     overlayEl.style.height = `${overlayRect.height}px`;
     return [

@@ -14,8 +14,17 @@ type Edge<T> = {
 export function createNavigationTransitionResolver<T>() {
   const tracker = createNavigationDirectionTracker();
   const arrivals = new Map<string, Edge<T>>();
+  let traversal = false;
   return {
     connect: tracker.connect,
+    /**
+     * Whether the navigation last resolved moved through history (back or
+     * forward) instead of committing a new entry: the kind the browser
+     * restores the scroll position of.
+     */
+    get traversal() {
+      return traversal;
+    },
     resolve(
       from: string,
       to: string,
@@ -24,6 +33,7 @@ export function createNavigationTransitionResolver<T>() {
       ) => ResolvedTransitionRule<T> | null,
     ): ResolvedTransitionRule<T> | null {
       const navigation = tracker.resolve(from, to);
+      traversal = navigation.kind === "back" || navigation.kind === "forward";
       const source = navigation.from?.key;
       const destination = navigation.to?.key;
       if (navigation.kind === "back" && source && destination) {

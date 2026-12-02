@@ -11,10 +11,12 @@ import type {
   CreateElement,
   SsgoiTransitionState,
 } from "@types";
-import { prepareOutgoing, promiseAll } from "@utils";
+import { placeIncoming, prepareOutgoing, promiseAll } from "@utils";
+import { getReachableScrollTop } from "../utils/reachable-scroll";
 import {
   createContextManager,
   type ScrollPolicy,
+  type ScrollRun,
 } from "./create-context-manager";
 import { createSwipeBackDetector } from "./create-swipe-back-detector";
 import { resolveTransitionRule } from "./resolve-transition-rule";
@@ -72,12 +74,16 @@ type PendingSide = {
    * Applies the scroll policy selected by the rule that brings this side IN.
    * OUT payloads do not need it.
    */
-  applyScrollPolicy?: (policy: ScrollPolicy, leavingPath?: string) => void;
+  applyScrollPolicy?: (
+    policy: ScrollPolicy,
+    leavingPath?: string,
+    run?: ScrollRun,
+  ) => void;
   /**
    * Ends the scroll-capture hold taken when this OUT left the screen. Called
-   * once its arrival is paired, superseded or cancelled.
+   * once its arrival is paired (`true`), superseded or cancelled.
    */
-  releaseLeaving?: () => void;
+  releaseLeaving?: (paired?: boolean) => void;
   /** This IN is a kept-alive page React revealed again, not a fresh mount. */
   revealed?: boolean;
   /** OUT side only: how this departing page is kept on screen. */
@@ -159,8 +165,10 @@ export function createSggoiTransitionContext(
     initializeContext,
     beginTransition,
     beginLeaving,
+    holdScroll,
+    holdForRun,
+    getHeldScroll,
     disconnect: disconnectScroll,
-    calculateScrollOffset,
     evictScrollPosition,
     getScrollContainer,
     getPositionedParentElement,
@@ -394,13 +402,18 @@ export function createSggoiTransitionContext(
     };
   };
 
-  // Place a departing node out of flow where the user left it: the position
-  // filed for its path, against a container scrolled to the top (the router
-  // or the browser scrolls the emptied container there anyway). The run
-  // re-expresses the same offset against the incoming page's scroll.
-  const placeDeparting = (element: HTMLElement, path: string): void => {
-    prepareOutgoing(element, { scrollOffset: getScrollPosition(path) });
-    getScrollContainer()?.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  // Place a departing node out of flow where the user left it. The container
+  // is not moved: it is held where it rests, which is the position filed for
+  // this path unless a run was already in flight, so the node goes back where
+  // it sat in flow, offset by whatever separates the two. The run re-expresses
+  // the same offset against the position it plays at. Returns the held
+  // position the node was placed against.
+  const placeDeparting = (element: HTMLElement, path: string) => {
+    const held = getHeldScroll();
+    prepareOutgoing(element, {
+      scrollOffset: { x: 0, y: getScrollPosition(path).y - held.y },
+    });
+    return held;
   };
 
   // Present a departing node now and bound how long it may wait for a run:
@@ -412,8 +425,15 @@ export function createSggoiTransitionContext(
     element: HTMLElement,
     path: string,
   ): OutgoingPresence => {
-    placeDeparting(element, path);
+    const placed = placeDeparting(element, path);
     presence.present();
+    // The node gives the document its extent back; undo whatever moved the
+    // container while it was gone. If the position can no longer be held,
+    // follow the one that can.
+    const held = holdScroll();
+    if (held.x !== placed.x || held.y !== placed.y) {
+      placeDeparting(element, path);
+    }
     let timer: ReturnType<typeof setTimeout> | null = setTimeout(() => {
       timer = null;
       presence.withdraw();
@@ -526,19 +546,40 @@ export function createSggoiTransitionContext(
       );
     }
 
-    const scrollOffset = calculateScrollOffset(
-      fromPath,
-      toPath,
-      preserveScroll.to,
-    );
+    // The leaving page goes back on screen before the container is read: its
+    // presence put it there when it departed, but withdrawn while waiting for
+    // this pair it no longer gives the document the extent a held position
+    // needs.
+    outSide.presence?.present();
+    const fromScroll = { ...getScrollPosition(fromPath) };
+    const toScroll = { ...getScrollPosition(toPath, preserveScroll.to) };
+    // Where the container is for the whole run. A held container stays where
+    // the leaving page left it and both pages are laid out against that; one
+    // that was moved up front is at the incoming page's scroll.
+    const held = holdForRun();
+    if (held && toScroll.y > 0) {
+      // A position the incoming page cannot be scrolled to yet (its content
+      // is still growing) is shown the way the container would clamp it.
+      toScroll.y = Math.min(
+        toScroll.y,
+        getReachableScrollTop(
+          getScrollContainer() || document.documentElement,
+          toElement,
+          fromOriginal,
+        ),
+      );
+    }
+    const containerScroll = held ? { ...held } : toScroll;
 
     const ssgoiContext: SsgoiTransitionContext = {
       direction,
-      scrollOffset,
-      from: { scroll: getScrollPosition(fromPath) },
-      to: {
-        scroll: getScrollPosition(toPath, preserveScroll.to),
+      scrollOffset: {
+        x: fromScroll.x - toScroll.x,
+        y: fromScroll.y - toScroll.y,
       },
+      from: { scroll: fromScroll },
+      to: { scroll: toScroll },
+      containerScroll,
       get scrollingElement() {
         return getScrollContainer() || document.documentElement;
       },
@@ -550,13 +591,17 @@ export function createSggoiTransitionContext(
     // The element handed to the animation as `from` is the REAL outgoing node,
     // so DOM state (input values, canvas contents, media state) survives the
     // out-animation and a follow-up navigation can hand its motion back
-    // continuously (matchInto keys on element identity). Its presence put it
-    // on screen when it departed; re-express its offset against the incoming
-    // page's scroll and make sure it is on screen again in case it was
-    // withdrawn while waiting for this pair.
+    // continuously (matchInto keys on element identity). Re-express its offset
+    // against the position the container has for this run.
     const fromElement: HTMLElement = fromOriginal;
-    prepareOutgoing(fromElement, ssgoiContext);
-    outSide.presence?.present();
+    prepareOutgoing(fromElement, {
+      scrollOffset: { x: 0, y: fromScroll.y - containerScroll.y },
+    });
+    // Horizontally the leaving page sits where the incoming one rests; the
+    // effects that care (zoom) carry the difference themselves.
+    if (containerScroll.x !== toScroll.x) {
+      fromElement.style.left = `${containerScroll.x - toScroll.x}px`;
+    }
     // Snapshot a kept-alive incoming node's clean inline styles BEFORE
     // `prepare` paints starting styles onto it, so settle can wipe transition
     // leakage off this reused real node.
@@ -564,6 +609,13 @@ export function createSggoiTransitionContext(
     if (toState && toState.savedCss === null) {
       toState.savedCss = toElement.style.cssText;
     }
+    // The incoming page is laid out the same distance from where it rests, so
+    // the viewport shows the slice its own scroll selects. Settle restores
+    // its resting styles and moves the container in one commit.
+    placeIncoming(toElement, {
+      x: containerScroll.x - toScroll.x,
+      y: containerScroll.y - toScroll.y,
+    });
 
     // The OUT page has already contributed its original position to the
     // transition context. Only now is it safe to discard a non-preserved
@@ -766,18 +818,16 @@ export function createSggoiTransitionContext(
           }
         };
 
-        // The incoming page's scroll was restored synchronously when its
-        // policy was applied, before `prepare` ran, so the container already
-        // rests where this run rests. The hint still names that position:
+        // The container is where this run plays, and both pages were laid
+        // out against that position before `prepare` ran. The hint names it:
         // boxes read now, and by the runs before and after, are expressed in
-        // the same resting frame even if the container is briefly elsewhere
-        // (a target that only becomes reachable as content grows).
+        // the same frame even if the container is briefly elsewhere (a
+        // position applied up front that only becomes reachable as content
+        // grows, something scrolling the scene mid-run).
         const container = getScrollContainer();
         host.attach(animation, {
           targets: [fromOriginal, toElement],
-          scroll: container
-            ? { container, ...ssgoiContext.to.scroll }
-            : undefined,
+          scroll: container ? { container, ...containerScroll } : undefined,
         });
       })
       .catch(fail);
@@ -796,7 +846,7 @@ export function createSggoiTransitionContext(
     detector.arrive(path, side, pendingSide).then((pair) => {
       // The OUT's hold ends here whatever happened to it; a paired run holds
       // the container itself from this same microtask on.
-      if (side === "out") pendingSide.releaseLeaving?.();
+      if (side === "out") pendingSide.releaseLeaving?.(!!pair);
       if (disconnected || generation !== connectionGeneration) return;
       if (side === "in") swipeDetector.onPageEnter();
       if (!pair) {
@@ -857,9 +907,12 @@ export function createSggoiTransitionContext(
         return;
       }
 
+      // A run decides when the container moves to this position; native
+      // swipe-back runs none, so the position applies at once.
       pair.in.applyScrollPolicy?.(
         resolved.shareScroll ? "shared" : resolved.preserveScroll.to,
         pair.from,
+        isSwipeBack ? undefined : { traversal: navigationResolver.traversal },
       );
 
       // Native swipe-back owns playback, but the same resolved rule still owns

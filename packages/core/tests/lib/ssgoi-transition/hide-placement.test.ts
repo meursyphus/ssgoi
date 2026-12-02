@@ -7,28 +7,37 @@ import type { SsgoiContext } from "@types";
 
 /**
  * A page the framework takes off screen (React hides it, or removes it from
- * the DOM) is put back on screen at once, out of flow at the offset the user
- * left it, and waits there for its successor: a slow route paints neither a
- * blank nor the page from its top. How it is kept on screen is a strategy
- * chosen at that edge; the run only re-expresses the offset and settles it.
+ * the DOM) is put back on screen at once, out of flow where the user left it,
+ * and waits there for its successor: a slow route paints neither a blank nor
+ * the page from its top. The container is not scrolled for it: it is held
+ * where the page rested, and the run lays the incoming page out against that
+ * position until it settles (#382). How the leaving page is kept on screen is
+ * a strategy chosen at that edge; the run only re-expresses the offset and
+ * settles it.
  */
 
 const container = document.createElement("main");
 const scrollTo = vi.fn();
 (container as unknown as { scrollTo: typeof scrollTo }).scrollTo = scrollTo;
-const calculateScrollOffset = vi.fn(() => ({ x: 0, y: 850 }));
+// The lounge was scrolled to 850 when it left; the container is held there.
+const held = { x: 0, y: 850 };
 
 vi.mock("../../../src/lib/ssgoi-transition/create-context-manager", () => ({
   createContextManager: () => ({
     initializeContext: () => () => {},
     beginTransition: () => () => {},
     beginLeaving: () => () => {},
+    holdScroll: () => held,
+    holdForRun: () => held,
+    getHeldScroll: () => held,
     disconnect: () => {},
-    calculateScrollOffset,
     evictScrollPosition: () => {},
     getScrollContainer: () => container,
     getPositionedParentElement: () => null,
-    getScrollPosition: () => ({ x: 0, y: 850 }),
+    getScrollPosition: (path: string) => ({
+      x: 0,
+      y: path === "/lounge" ? 850 : 0,
+    }),
     getIsMobile: () => false,
   }),
 }));
@@ -118,9 +127,17 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+// Out of flow at the box it had in flow: the held container still shows the
+// slice the user was reading.
 const expectPresented = (el: HTMLElement) => {
   expect(el.style.position).toBe("absolute");
-  expect(el.style.top).toBe("-850px");
+  expect(el.style.top).toBe("0px");
+};
+// Laid out the held distance below where it rests, so the held container
+// shows it from its own scroll position (the top).
+const expectOffset = (el: HTMLElement) => {
+  expect(el.style.position).toBe("relative");
+  expect(el.style.top).toBe("850px");
 };
 
 describe("a hidden page whose successor is still loading", () => {
@@ -130,27 +147,25 @@ describe("a hidden page whose successor is still loading", () => {
     root.appendChild(lounge);
     await flush();
 
-    // The router hides the lounge and scrolls the emptied container to the
-    // top; no incoming page exists yet. The lounge is put back on screen
-    // where the user left it, over React's hide.
+    // The router hides the lounge; no incoming page exists yet. The lounge
+    // is put back on screen where the user left it, over React's hide, and
+    // the container is left alone.
     reactHide(lounge);
     await flush();
     expect(lounge.style.getPropertyValue("display")).toBe("block");
     expect(lounge.style.getPropertyPriority("display")).toBe("important");
     expectPresented(lounge);
-    expect(scrollTo).toHaveBeenCalledWith({
-      top: 0,
-      left: 0,
-      behavior: "instant",
-    });
+    expect(scrollTo).not.toHaveBeenCalled();
 
     // A round trip later the detail mounts: the pair resolves and the run
-    // starts from the same placement.
+    // starts from the same placement, with the detail offset to match.
     const detail = boundary("/blog/x");
     root.appendChild(detail);
     await flush();
     expect(lounge.style.getPropertyValue("display")).toBe("block");
     expectPresented(lounge);
+    expectOffset(detail);
+    expect(scrollTo).not.toHaveBeenCalled();
 
     // A duplicate React hide while the run plays keeps it on screen.
     reactHide(lounge);
@@ -160,6 +175,8 @@ describe("a hidden page whose successor is still loading", () => {
     host.complete();
     await flush();
     // Settled back to React's intent, with no placement left behind.
+    expect(detail.style.top).toBe("");
+    expect(detail.style.position).toBe("");
     expect(lounge.style.top).toBe("");
     expect(lounge.style.position).toBe("");
     expect(lounge.style.getPropertyValue("display")).toBe("none");
@@ -219,22 +236,22 @@ describe("a removed page whose successor is still loading", () => {
     expect(lounge.parentNode).toBe(root);
     expect(lounge.nextSibling).toBe(after);
     expectPresented(lounge);
-    expect(scrollTo).toHaveBeenCalledWith({
-      top: 0,
-      left: 0,
-      behavior: "instant",
-    });
+    expect(scrollTo).not.toHaveBeenCalled();
 
     const detail = boundary("/blog/x");
     root.insertBefore(detail, after);
     await flush();
     expect(lounge.parentNode).toBe(root);
     expectPresented(lounge);
+    expectOffset(detail);
+    expect(scrollTo).not.toHaveBeenCalled();
 
     host.complete();
     await flush();
     expect(lounge.parentNode).toBeNull();
     expect(detail.parentNode).toBe(root);
+    expect(detail.style.top).toBe("");
+    expect(detail.style.position).toBe("");
 
     stop();
   });

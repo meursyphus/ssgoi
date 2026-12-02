@@ -14,9 +14,13 @@ for (const custom of [false, true]) {
       await page.waitForFunction(() => document.title.includes("ready"));
       const before = await page.evaluate(() => window.harness.state());
       const during = await page.evaluate(() => window.harness.navigate());
+      // A container below the document moves to the incoming page's position
+      // with the first frame. The document itself stays where the leaving
+      // page left it until the run settles (#382).
+      const held = custom ? 0 : before.y;
       expect(during).toMatchObject({
         locked: true,
-        y: 0,
+        y: held,
         active: true,
         width: before.width,
         scrollStyles: before.scrollStyles,
@@ -38,7 +42,7 @@ for (const custom of [false, true]) {
         await window.harness.frames(20);
         return window.harness.state();
       });
-      expect(afterInput.y).toBe(0);
+      expect(afterInput.y).toBe(held);
       expect(afterInput.scrollStyles).toEqual(before.scrollStyles);
       expect(
         await page.evaluate(() => {
@@ -62,10 +66,13 @@ for (const custom of [false, true]) {
         .poll(() => page.evaluate(() => window.harness.state().y))
         .toBeGreaterThan(0);
       // Let wheel scrolling finish before recording the returning navigation.
-      await page.evaluate(() => window.harness.frames(20));
+      const scrolled = await page.evaluate(async () => {
+        await window.harness.frames(20);
+        return window.harness.state().y;
+      });
       expect(
         await page.evaluate(() => window.harness.navigate()),
-      ).toMatchObject({ locked: true, y: 600 });
+      ).toMatchObject({ locked: true, y: custom ? 600 : scrolled });
       expect(await page.evaluate(() => window.harness.finish())).toMatchObject({
         locked: false,
         y: 600,
@@ -139,11 +146,14 @@ test("suppresses a mobile touch scroll without modifying CSS", async ({
       await page.evaluate(() => window.harness.frames(20));
     };
     await swipe();
+    // The document is held where the leaving page left it, and stays there.
     expect(await page.evaluate(() => window.harness.state())).toMatchObject({
-      y: 0,
+      y: before.y,
       scrollStyles: before.scrollStyles,
     });
-    await page.evaluate(() => window.harness.finish());
+    expect(await page.evaluate(() => window.harness.finish())).toMatchObject({
+      y: 0,
+    });
     await swipe();
     expect(await page.evaluate(() => window.harness.state().y)).toBeGreaterThan(
       0,

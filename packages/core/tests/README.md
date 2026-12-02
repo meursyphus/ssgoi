@@ -192,3 +192,36 @@ For manual testing, run `pnpm --filter @ssgoi/core dev` and open
 for the corresponding scenario. The fixture starts 600px down the long page and
 pauses the next transition so there is time to try scrolling. Use **Finish
 transition** to check that scrolling resumes and **Disconnect** to test cleanup.
+With the document as the scroller, the position stays where the leaving page
+left it until the transition finishes; a custom container moves with the first
+frame.
+
+## Document scroll held through a run (`document-scroll`, #382)
+
+On iOS, scrolling the document in the commit that puts two freshly composited
+pages over it paints two or three blank frames: the scroll position belongs to
+the UI process, which for a few frames still tiles those layers for the area
+that was on screen before the jump. Headless Chromium and WebKit never show it
+(the DOM is right in every frame), so the suite holds the invariant that
+prevents it. A list is scrolled, a detail page enters and leaves, and every
+painted frame of the run must find the document where the leaving page left
+it, both pages at the slice their own scroll selects (the incoming page laid
+out the held distance away, sticky bars inside it on the viewport edges), and
+the first frame at rest with the document at the incoming page's scroll and no
+placement left on the page. It covers drill, sheet, fade, zoom and hero, a
+router that scrolls to the top itself (in the same task, a later task, a frame
+later), going back with `history.scrollRestoration = "manual"`, interrupted
+and rapid navigations, kept-alive pages, pages that position themselves
+(`relative` with an offset, `absolute`), and preserved and shared positions.
+One test pins the exception: a history traversal the browser restores itself
+still moves with the first frame.
+
+The blank frames themselves were measured in the iOS Simulator (screen
+recordings of a React Router app, white frames counted per recorded frame);
+that is not part of this suite and no physical device was tested.
+
+For manual testing, run `pnpm --filter @ssgoi/core dev` and open
+`/tests/document-scroll.html` (`?fx=drill|sheet|sheetblur|fade|zoom|hero`,
+`?hidden`, `?manual`, `?placed`, `?absolute`, `?preserve=both|shared`), then
+drive `window.documentScroll.scrollTo(1500)` and
+`window.documentScroll.run("/item/1")` from the console.

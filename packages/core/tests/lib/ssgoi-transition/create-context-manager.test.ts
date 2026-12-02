@@ -732,4 +732,266 @@ describe("createContextManager", () => {
     flushAnimationFrames(2);
     expect(documentElement.scrollTop).toBe(620);
   });
+
+  // #382: a run on a document-level scroller does not move the document.
+  // The policy decides where the incoming page rests; the container stays
+  // where the leaving page left it until the run ends.
+  describe("a run on a document-level scroller", () => {
+    // The list is scrolled to 850 and leaves; the detail arrives and pairs.
+    const leaveList = (manager: ReturnType<typeof createContextManager>) => {
+      const list = createFakeElement({ parentElement: body });
+      const detail = createFakeElement({ parentElement: body });
+      manager.initializeContext(list, "/list", true);
+      flushAnimationFrames(11);
+      documentElement.scrollTop = 850;
+      emitWindowScroll();
+      const releaseLeaving = manager.beginLeaving("/list");
+      const applyDetail = manager.initializeContext(detail, "/detail");
+      releaseLeaving(true);
+      documentElement.scrollTo.mockClear();
+      return { list, detail, applyDetail };
+    };
+
+    it("holds the container where the page left it and moves it when the run ends", () => {
+      const manager = createContextManager();
+      const { applyDetail } = leaveList(manager);
+
+      applyDetail(false, "/list", { traversal: false });
+      const finish = manager.beginTransition(false);
+      expect(manager.holdForRun()).toEqual({ x: 0, y: 850 });
+      flushAnimationFrames(12);
+      expect(documentElement.scrollTo).not.toHaveBeenCalled();
+      expect(documentElement.scrollTop).toBe(850);
+      // The page's own position is decided all the same.
+      expect(manager.getScrollPosition("/detail")).toEqual({ x: 0, y: 0 });
+      expect(manager.getScrollPosition("/list")).toEqual({ x: 0, y: 850 });
+
+      finish();
+      expect(documentElement.scrollTop).toBe(0);
+      expect(manager.holdForRun()).toBeNull();
+      // At rest again: scrolling is the detail's.
+      documentElement.scrollTop = 40;
+      emitWindowScroll();
+      expect(manager.getScrollPosition("/detail")).toEqual({ x: 0, y: 40 });
+    });
+
+    it("undoes the browser's clamp and a router's own scroll before the run reads the container", () => {
+      const manager = createContextManager();
+      const { applyDetail } = leaveList(manager);
+      // The router scrolled to the top as it committed the new page.
+      documentElement.scrollTop = 0;
+
+      applyDetail(false, "/list", { traversal: false });
+      const finish = manager.beginTransition(false);
+      expect(manager.holdForRun()).toEqual({ x: 0, y: 850 });
+      expect(documentElement.scrollTop).toBe(850);
+      finish();
+      expect(documentElement.scrollTop).toBe(0);
+    });
+
+    it("lays the pages out against the position the document can still hold", () => {
+      const manager = createContextManager();
+      const { applyDetail } = leaveList(manager);
+      // A clipping ancestor cut the leaving page off: the document is short.
+      documentElement.scrollHeight = 1000;
+      documentElement.scrollTop = 400;
+
+      applyDetail(false, "/list", { traversal: false });
+      const finish = manager.beginTransition(false);
+      expect(manager.holdForRun()).toEqual({ x: 0, y: 400 });
+      finish();
+      expect(documentElement.scrollTop).toBe(0);
+    });
+
+    it("undoes the incoming position applied early, with or without a scroll event", () => {
+      const manager = createContextManager();
+      const { applyDetail } = leaveList(manager);
+      applyDetail(false, "/list", { traversal: false });
+      const finish = manager.beginTransition(false);
+      manager.holdForRun();
+
+      // A router scrolls to the top in a later task: the event reports it.
+      documentElement.scrollTop = 0;
+      emitWindowScroll();
+      expect(documentElement.scrollTop).toBe(850);
+
+      // A router scrolls inside an animation frame: no event before the
+      // paint, the frame check finds it.
+      documentElement.scrollTop = 0;
+      flushAnimationFrames(1);
+      expect(documentElement.scrollTop).toBe(850);
+
+      finish();
+      expect(documentElement.scrollTop).toBe(0);
+    });
+
+    it("lets any other scroll move the scene and rests that much further on", () => {
+      const manager = createContextManager();
+      const { applyDetail } = leaveList(manager);
+      applyDetail(false, "/list", { traversal: false });
+      const finish = manager.beginTransition(false);
+      manager.holdForRun();
+
+      // A scrollbar drag, focus bringing a field into view: 50px further.
+      documentElement.scrollTop = 900;
+      emitWindowScroll();
+      expect(documentElement.scrollTop).toBe(900);
+      expect(manager.holdForRun()).toEqual({ x: 0, y: 900 });
+
+      finish();
+      expect(documentElement.scrollTop).toBe(50);
+    });
+
+    it("undoes anything that scrolls the emptied container before the next page arrives", () => {
+      const manager = createContextManager();
+      const list = createFakeElement({ parentElement: body });
+      manager.initializeContext(list, "/list", true);
+      flushAnimationFrames(11);
+      documentElement.scrollTop = 850;
+      emitWindowScroll();
+
+      manager.beginLeaving("/list");
+      documentElement.scrollTop = 0;
+      emitWindowScroll();
+      expect(documentElement.scrollTop).toBe(850);
+      expect(manager.holdScroll()).toEqual({ x: 0, y: 850 });
+    });
+
+    it("moves with the first frame on a history traversal the browser restores itself", () => {
+      vi.stubGlobal("history", { scrollRestoration: "auto" });
+      const manager = createContextManager();
+      const { list, applyDetail } = leaveList(manager);
+      applyDetail(false, "/list", { traversal: false });
+      manager.beginTransition(false)();
+      flushAnimationFrames(12);
+
+      // Back: the detail leaves, the list returns.
+      const releaseLeaving = manager.beginLeaving("/detail");
+      const applyList = manager.initializeContext(list, "/list");
+      releaseLeaving(true);
+      applyList(true, "/detail", { traversal: true });
+      expect(documentElement.scrollTop).toBe(850);
+      const finish = manager.beginTransition(false);
+      expect(manager.holdForRun()).toBeNull();
+      finish();
+      expect(documentElement.scrollTop).toBe(850);
+    });
+
+    it("holds through a traversal when the application owns restoration", () => {
+      vi.stubGlobal("history", { scrollRestoration: "manual" });
+      const manager = createContextManager();
+      const { list, applyDetail } = leaveList(manager);
+      applyDetail(false, "/list", { traversal: false });
+      manager.beginTransition(false)();
+      flushAnimationFrames(12);
+
+      const releaseLeaving = manager.beginLeaving("/detail");
+      const applyList = manager.initializeContext(list, "/list");
+      releaseLeaving(true);
+      // The router restored the list's position as it committed.
+      documentElement.scrollTop = 850;
+      applyList(true, "/detail", { traversal: true });
+      const finish = manager.beginTransition(false);
+      expect(manager.holdForRun()).toEqual({ x: 0, y: 0 });
+      expect(documentElement.scrollTop).toBe(0);
+      finish();
+      expect(documentElement.scrollTop).toBe(850);
+    });
+
+    it("leaves the move to the newest run when one is superseded or retired", () => {
+      const manager = createContextManager();
+      const { applyDetail } = leaveList(manager);
+      applyDetail(false, "/list", { traversal: false });
+      const finishFirst = manager.beginTransition(false);
+      manager.holdForRun();
+
+      // The detail leaves before its run settles; another page comes.
+      const tab = createFakeElement({ parentElement: body });
+      const releaseLeaving = manager.beginLeaving("/detail");
+      // It leaves from its own position, not from where the container is held.
+      expect(manager.getScrollPosition("/detail")).toEqual({ x: 0, y: 0 });
+      const applyTab = manager.initializeContext(tab, "/tab");
+      releaseLeaving(true);
+      applyTab(false, "/detail", { traversal: false });
+      const finishSecond = manager.beginTransition(false);
+      expect(manager.holdForRun()).toEqual({ x: 0, y: 850 });
+
+      finishFirst();
+      expect(documentElement.scrollTop).toBe(850);
+      finishSecond();
+      expect(documentElement.scrollTop).toBe(0);
+    });
+
+    it("settles a position decided without a run of its own with the run in flight", () => {
+      const manager = createContextManager();
+      const { applyDetail } = leaveList(manager);
+      applyDetail(false, "/list", { traversal: false });
+      const finish = manager.beginTransition(false);
+      manager.holdForRun();
+
+      // No rule owns the navigation that interrupts it.
+      const other = createFakeElement({ parentElement: body });
+      const releaseLeaving = manager.beginLeaving("/detail");
+      const applyOther = manager.initializeContext(other, "/other");
+      releaseLeaving(true);
+      applyOther(false);
+      expect(documentElement.scrollTo).not.toHaveBeenCalled();
+      expect(documentElement.scrollTop).toBe(850);
+      finish();
+      expect(documentElement.scrollTop).toBe(0);
+      expect(manager.holdForRun()).toBeNull();
+    });
+
+    it("lets go of the container when the leaving page is never replaced", () => {
+      const manager = createContextManager();
+      const list = createFakeElement({ parentElement: body });
+      manager.initializeContext(list, "/list", true);
+      flushAnimationFrames(11);
+      documentElement.scrollTop = 850;
+      emitWindowScroll();
+
+      const releaseLeaving = manager.beginLeaving("/list");
+      releaseLeaving();
+      documentElement.scrollTop = 120;
+      emitWindowScroll();
+      expect(documentElement.scrollTop).toBe(120);
+      expect(manager.getScrollPosition("/list")).toEqual({ x: 0, y: 120 });
+    });
+  });
+
+  it("still moves a container below the document with the first frame", () => {
+    const listeners: Array<() => void> = [];
+    const scroller = createFakeElement({
+      parentElement: body,
+      addEventListener: vi.fn((_type: string, listener: () => void) => {
+        listeners.push(listener);
+      }),
+      removeEventListener: vi.fn(),
+    } as unknown as Partial<FakeElement>);
+    (
+      window.getComputedStyle as unknown as ReturnType<typeof vi.fn>
+    ).mockImplementation((element: unknown) => ({
+      overflow: "visible",
+      overflowX: "visible",
+      overflowY: element === scroller ? "auto" : "visible",
+    }));
+    const manager = createContextManager();
+    const list = createFakeElement({ parentElement: scroller });
+    const detail = createFakeElement({ parentElement: scroller });
+    manager.initializeContext(list, "/list", true);
+    flushAnimationFrames(11);
+    scroller.scrollTop = 850;
+    for (const listener of listeners) listener();
+    expect(manager.getScrollPosition("/list")).toEqual({ x: 0, y: 850 });
+
+    const releaseLeaving = manager.beginLeaving("/list");
+    const applyDetail = manager.initializeContext(detail, "/detail");
+    releaseLeaving(true);
+    applyDetail(false, "/list", { traversal: false });
+    expect(scroller.scrollTop).toBe(0);
+    const finish = manager.beginTransition(false);
+    expect(manager.holdForRun()).toBeNull();
+    finish();
+    expect(scroller.scrollTop).toBe(0);
+  });
 });

@@ -232,11 +232,11 @@ export const sheet = (options: SheetOptions = {}) => {
           // translate with the content — a plain inset:0 would ride the scroll
           // and leave the bottom `scroll.y` px of the viewport unblurred (a
           // missing strip, seen on exit once the sheet drops past it). The
-          // container is restored to the INCOMING page's scroll
-          // (context.to.scroll.y) for the whole run, so anchor the overlay to
-          // that live viewport slice instead (getOverlayRect backs out both the
-          // scroll and positionedParent's own offset so it covers [0, viewport]).
-          const overlayRect = getOverlayRect(context, "to");
+          // container stays at one position for the whole run, so anchor the
+          // overlay to that viewport slice instead (getOverlayRect backs out
+          // both the scroll and positionedParent's own offset so it covers
+          // [0, viewport]).
+          const overlayRect = getOverlayRect(context);
           overlay.style.top = `${overlayRect.top}px`;
           overlay.style.height = `${overlayRect.height}px`;
           anims.overlay = new WebAnimation({

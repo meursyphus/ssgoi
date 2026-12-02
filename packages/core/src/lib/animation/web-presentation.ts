@@ -2,12 +2,13 @@ import type { StyleObject } from "../runtime/motion-state";
 import type { MotionChannel } from "../runtime/motion-matching";
 
 /**
- * Where the scroll container rests once the run being measured has applied
- * its scroll policy. The incoming page's scroll is restored before the run
- * prepares, but the container can still sit elsewhere while a box is read
- * (a saved offset that only becomes reachable as content grows, a router
- * scrolling after us), so the live offset is normalised to this resting
- * position. Expressing every frame at its own run's resting scroll keeps
+ * Where the scroll container is while the run being measured plays: held
+ * where the leaving page left it, or already at the incoming page's scroll.
+ * Both pages are laid out against that position before the run prepares, but
+ * the container can still sit elsewhere while a box is read (a position
+ * applied up front that only becomes reachable as content grows, something
+ * scrolling the scene, the next run's move), so the live offset is normalised
+ * to it. Expressing every frame at its own run's container position keeps
  * successive runs in one viewport space, which is what a handoff compares.
  */
 export interface ViewportHint {

@@ -57,6 +57,10 @@ export type { NavigationDirection } from "../runtime/types";
  *
  * Has `from`/`to` views split so a transition can read each side independently
  * — `from.scroll` is the outgoing page's scroll, `to.scroll` the incoming page.
+ *
+ * Both pages are on screen at those positions for the whole run, but the
+ * scroll container itself is not necessarily at `to.scroll`: see
+ * `containerScroll`.
  */
 export type SsgoiTransitionContext = {
   /**
@@ -71,6 +75,18 @@ export type SsgoiTransitionContext = {
   to: {
     scroll: ScrollPosition;
   };
+  /**
+   * Where the scroll container is while the run plays.
+   *
+   * A document-level scroller is not moved to `to.scroll` until the run
+   * settles. It stays where the outgoing page left it, and the incoming page
+   * is laid out `containerScroll − to.scroll` away from where it rests, so on
+   * screen each page shows exactly the slice its own scroll position selects
+   * and geometry measured between elements is unaffected. Only a box placed
+   * in the container's own content space (an overlay that has to cover what is
+   * on screen) needs this offset. Absent means `to.scroll`.
+   */
+  containerScroll?: ScrollPosition;
   scrollingElement: HTMLElement;
   positionedParent: HTMLElement;
 };
