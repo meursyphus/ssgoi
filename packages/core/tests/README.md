@@ -159,6 +159,35 @@ covers unmount and Activity (`?hidden`) routes in Chromium and WebKit.
 For manual testing, run `pnpm --filter @ssgoi/core dev`, open
 `/tests/nested-boundary.html`, and press **Next step** four times.
 
+## A page after other content (`boundary-offset`, #460)
+
+A leaving page is taken out of flow for its out-animation. It used to be put at
+the top-left corner of its containing block at full width, so a page that does
+not start there jumped by whatever comes first, and hero and zoom measured the
+shifted page. The fixture puts a page boundary after a sticky header inside a
+static outer boundary (`?layout=header`, the reported layout), beside a sidebar
+in a padded shell (`row`), and in plain block flow after a banner, centred with
+auto margins, with a heading whose margin collapses through its top edge
+(`block`); `first` is the control with nothing before the page. Routes are
+committed like React commits them, through unmount and Activity (`?hidden`)
+pages, with the document or the shell (`?main`) as the scroller, and with the
+next route arriving in the same commit or a few frames later (`?late`).
+
+The suite holds each run on its first frame and compares where the page, its
+heading and its image are painted with where they were before the page left, at
+scroll 0 and 200, going forward and back (with Activity the revealed page
+precedes the leaving one in the DOM). It also asserts the exact placement of
+the control, that hero and zoom start on the shared image, that a page
+interrupted while still entering and a page whose header changed height are
+placed from where they are, and that every page-level preset starts with the
+leaving page untouched. jsdom has no layout; `tests/lib/utils/flow-box.test.ts`
+and `tests/lib/ssgoi-transition/flow-placement.test.ts` cover the offset math
+and the wiring with stubbed boxes.
+
+For manual testing, run `pnpm --filter @ssgoi/core dev`, open
+`/tests/boundary-offset.html?layout=header`, and call
+`window.boundaryOffset.leave("detail")` from the console.
+
 ## Sheet over a sticky bar (`sheet-sticky`)
 
 A `sheet` rises over, then leaves over, a scrolled list page whose sticky

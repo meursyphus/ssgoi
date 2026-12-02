@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SSGOI boundary offset regression</title>
+  <style>
+    html,
+    body {
+      margin: 0;
+    }
+    body {
+      font: 16px system-ui;
+      background: #eee;
+    }
+    #bar {
+      height: 40px;
+      background: #223;
+    }
+    /* The containing block of every page: the README's `relative` shell. */
+    #scene {
+      position: relative;
+      z-index: 0;
+    }
+    /* ?main: the shell is the scroller instead of the document. */
+    body.main-scroller {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+    body.main-scroller #scene {
+      flex: 1 1 0%;
+      min-height: 0;
+      overflow-y: auto;
+    }
+    #outer {
+      min-height: 100%;
+    }
+    .page {
+      min-height: 2400px;
+      background: #fff;
+    }
+    .page.detail {
+      background: #f3f6ff;
+    }
+    h1 {
+      margin: 0;
+      font-size: 24px;
+      line-height: 40px;
+    }
+    img {
+      display: block;
+    }
+    .thumb {
+      width: 160px;
+      height: 160px;
+      margin: 300px 0 0 80px;
+    }
+    .photo {
+      width: 320px;
+      height: 320px;
+      margin: 40px 0 0 40px;
+    }
+
+    /* header (the issue) / first (control): a static flex column boundary. */
+    .layout-header #outer,
+    .layout-first #outer {
+      display: flex;
+      flex-direction: column;
+    }
+    .sticky {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      flex: none;
+      height: 64px;
+      background: rgba(20, 30, 60, 0.85);
+    }
+
+    /* row: a padded shell and a sidebar before the pages. */
+    .layout-row #scene {
+      padding: 24px 32px;
+    }
+    .layout-row #outer {
+      display: flex;
+    }
+    .layout-row aside {
+      flex: none;
+      width: 200px;
+      background: #dde;
+    }
+    .layout-row .slot {
+      flex: 1 1 0%;
+      min-width: 0;
+    }
+
+    /* block: plain block flow. The page is centred with auto margins and its
+       heading's top margin collapses through the page's own top edge. */
+    .layout-block .banner {
+      height: 64px;
+      background: #dde;
+    }
+    .layout-block .page {
+      max-width: 640px;
+      margin: 12px auto 0;
+    }
+    .layout-block h1 {
+      margin-top: 40px;
+    }
+  </style>
+  <div id="bar"></div>
+  <main id="scene"></main>
+  <script type="module" src="./boundary-offset.ts"></script>
+</html>

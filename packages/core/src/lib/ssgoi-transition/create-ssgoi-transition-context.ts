@@ -22,6 +22,12 @@ import { createNavigationTransitionResolver } from "./navigation-transition";
 import { createNavigationDetector } from "./navigation-detector-strategy";
 import { watchUnmount, type UnmountAnchor } from "./unmount-observer";
 import { watchVisibility, type VisibilityHandle } from "./visibility-observer";
+import { watchFlowBox, type FlowBoxHandle } from "./flow-box-observer";
+import {
+  resolveFlowOrigin,
+  type FlowBox,
+  type FlowOrigin,
+} from "../utils/flow-box";
 import { HostAnimation } from "../animation/host-animation";
 import {
   finishedDisposal,
@@ -64,6 +70,17 @@ type OutgoingPresence = {
   settle(epoch: number): void;
 };
 
+type ScrollOffset = SsgoiTransitionContext["scrollOffset"];
+
+/** A departing page's presence, placed out of flow where the user left it. */
+type PlacedPresence = Omit<OutgoingPresence, "present"> & {
+  /**
+   * Place the node `scrollOffset` above where it rested in flow and put it on
+   * screen: as it departs, and again when a run claims it. Idempotent.
+   */
+  present(scrollOffset: ScrollOffset): void;
+};
+
 type PendingSide = {
   element: HTMLElement;
   parent: Node | null;
@@ -81,7 +98,7 @@ type PendingSide = {
   /** This IN is a kept-alive page React revealed again, not a fresh mount. */
   revealed?: boolean;
   /** OUT side only: how this departing page is kept on screen. */
-  presence?: OutgoingPresence;
+  presence?: PlacedPresence;
 };
 
 type ElementAnchor = {
@@ -236,6 +253,8 @@ export function createSggoiTransitionContext(
     pathRevision: number;
     /** A run has revealed this React-hidden node for its out-animation. */
     revealed: boolean;
+    /** Where the node sits in flow while it is on screen. */
+    flow: FlowBoxHandle;
   };
   const hiddenState = new WeakMap<HTMLElement, HiddenState>();
   const owner = new WeakMap<HTMLElement, number>();
@@ -394,13 +413,29 @@ export function createSggoiTransitionContext(
     };
   };
 
-  // Place a departing node out of flow where the user left it: the position
-  // filed for its path, against a container scrolled to the top (the router
-  // or the browser scrolls the emptied container there anyway). The run
-  // re-expresses the same offset against the incoming page's scroll.
-  const placeDeparting = (element: HTMLElement, path: string): void => {
-    prepareOutgoing(element, { scrollOffset: getScrollPosition(path) });
-    getScrollContainer()?.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  // Place a departing node out of flow where the user left it and put it on
+  // screen. `flow` is where it sat in flow, read while it was still laid out;
+  // its out-of-flow origin is measured against that once, on the first
+  // placement that has a layout box, and every later placement of this
+  // departure re-expresses the same origin against another scroll.
+  const placeOutgoing = (
+    presence: OutgoingPresence,
+    element: HTMLElement,
+    flow: FlowBox | null,
+  ): ((scrollOffset: ScrollOffset) => void) => {
+    let origin: FlowOrigin | undefined;
+    return (scrollOffset) => {
+      prepareOutgoing(element, { scrollOffset }, origin);
+      presence.present();
+      if (origin || !flow) return;
+      const resolved = resolveFlowOrigin(element, flow, {
+        top: -scrollOffset.y,
+        left: 0,
+      });
+      if (!resolved) return;
+      origin = resolved;
+      prepareOutgoing(element, { scrollOffset }, origin);
+    };
   };
 
   // Present a departing node now and bound how long it may wait for a run:
@@ -411,9 +446,15 @@ export function createSggoiTransitionContext(
     presence: OutgoingPresence,
     element: HTMLElement,
     path: string,
-  ): OutgoingPresence => {
-    placeDeparting(element, path);
-    presence.present();
+    flow: FlowBox | null,
+  ): PlacedPresence => {
+    const place = placeOutgoing(presence, element, flow);
+    // The position filed for its path, against a container scrolled to the
+    // top (the router or the browser scrolls the emptied container there
+    // anyway). The run re-expresses the same offset against the incoming
+    // page's scroll.
+    place(getScrollPosition(path));
+    getScrollContainer()?.scrollTo({ top: 0, left: 0, behavior: "instant" });
     let timer: ReturnType<typeof setTimeout> | null = setTimeout(() => {
       timer = null;
       presence.withdraw();
@@ -427,9 +468,9 @@ export function createSggoiTransitionContext(
       get restingCss() {
         return presence.restingCss;
       },
-      present() {
+      present(scrollOffset) {
         claim();
-        presence.present();
+        place(scrollOffset);
       },
       withdraw() {
         claim();
@@ -555,8 +596,8 @@ export function createSggoiTransitionContext(
     // page's scroll and make sure it is on screen again in case it was
     // withdrawn while waiting for this pair.
     const fromElement: HTMLElement = fromOriginal;
-    prepareOutgoing(fromElement, ssgoiContext);
-    outSide.presence?.present();
+    if (outSide.presence) outSide.presence.present(scrollOffset);
+    else prepareOutgoing(fromElement, ssgoiContext);
     // Snapshot a kept-alive incoming node's clean inline styles BEFORE
     // `prepare` paints starting styles onto it, so settle can wipe transition
     // leakage off this reused real node.
@@ -622,6 +663,9 @@ export function createSggoiTransitionContext(
       // Remove the outgoing scroll extent BEFORE unlocking. Never restore
       // the departure position over the incoming page's scroll policy.
       finishScroll();
+      // The incoming page is back in its own styles: whatever the run did to
+      // it, read where it rests.
+      hiddenState.get(toElement)?.flow.refresh();
       // Only the latest run speaks for the provider; a retired predecessor
       // releasing late must not report idle under its successor.
       if (transitionStateEpoch === epoch)
@@ -947,6 +991,7 @@ export function createSggoiTransitionContext(
       hiddenPresence(element, state),
       element,
       currentPath,
+      state.flow.read(),
     );
     handleArrival(currentPath, "out", pendingSide);
   };
@@ -1029,6 +1074,8 @@ export function createSggoiTransitionContext(
     if (state) {
       state.vis.stop();
       visibilityHandles.delete(state.vis);
+      state.flow.stop();
+      flowHandles.delete(state.flow);
       hiddenState.delete(element);
       owner.delete(element);
       // An Activity page evicted WHILE hidden (e.g. dropped from Next's bfcache)
@@ -1059,6 +1106,7 @@ export function createSggoiTransitionContext(
       unmountPresence(element, anchor),
       element,
       removalPath,
+      state?.flow.read() ?? null,
     );
     handleArrival(removalPath, "out", pendingSide);
   };
@@ -1068,6 +1116,7 @@ export function createSggoiTransitionContext(
   // strict-mode double-mount.
   let registered = new WeakSet<HTMLElement>();
   const visibilityHandles = new Set<VisibilityHandle>();
+  const flowHandles = new Set<FlowBoxHandle>();
   const unmountHandles = new Map<HTMLElement, () => void>();
 
   const register: SsgoiContext["register"] = (
@@ -1111,6 +1160,8 @@ export function createSggoiTransitionContext(
       onShow: (edge) => handleShow(element, path, edge?.nested),
     });
     visibilityHandles.add(vis);
+    const flow = watchFlowBox(element);
+    flowHandles.add(flow);
     const state: HiddenState = {
       vis,
       savedCss: null,
@@ -1121,6 +1172,7 @@ export function createSggoiTransitionContext(
       pendingOutPath: null,
       pathRevision: 0,
       revealed: false,
+      flow,
     };
     hiddenState.set(element, state);
 
@@ -1196,6 +1248,8 @@ export function createSggoiTransitionContext(
         publishTransitionState(IDLE_TRANSITION_STATE);
         for (const visibility of visibilityHandles) visibility.stop();
         visibilityHandles.clear();
+        for (const flow of flowHandles) flow.stop();
+        flowHandles.clear();
         for (const stopUnmount of unmountHandles.values()) stopUnmount();
         unmountHandles.clear();
         registered = new WeakSet();
