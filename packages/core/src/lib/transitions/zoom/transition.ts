@@ -200,12 +200,17 @@ class TileStrategy implements ZoomStrategy {
     const toZ = isEnter ? Z_FOREGROUND : Z_BACKGROUND;
     const previousFromZIndex = from.style.zIndex;
     from.style.zIndex = fromZ;
-    // `to` is the surviving incoming page; raise/lower it and promote it to
-    // position:relative (it is in normal flow) so the z-index takes effect.
+    // `to` is the surviving incoming page; raise/lower it. A z-index only
+    // applies to a positioned box, so a page in normal flow is promoted to
+    // position:relative. A page the app positions itself (an absolute or
+    // fixed overlay, a sticky panel) keeps its own value: its geometry was
+    // measured in that layout, and `relative` would drop it back into flow
+    // for the run.
     const previousToZIndex = to.style.zIndex;
     const previousToPosition = to.style.position;
+    const promoted = getComputedStyle(to).position === "static";
     to.style.zIndex = toZ;
-    to.style.position = "relative";
+    if (promoted) to.style.position = "relative";
 
     onDispose((disposal) => {
       if (disposal.owns(tileEl)) {
@@ -225,7 +230,7 @@ class TileStrategy implements ZoomStrategy {
       }
       if (disposal.owns(to)) {
         to.style.zIndex = previousToZIndex;
-        to.style.position = previousToPosition;
+        if (promoted) to.style.position = previousToPosition;
         to.style.transformOrigin = "";
       }
     });

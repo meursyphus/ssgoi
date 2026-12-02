@@ -402,6 +402,61 @@ describe.each<ZoomType>(["static", "expand", "blur"])(
   },
 );
 
+describe("zoom incoming page positioning", () => {
+  // The page doubles report their inline style as computed; give the incoming
+  // detail a stylesheet position on top of it.
+  function withComputedPosition(target: HTMLElement, position: string) {
+    vi.stubGlobal("getComputedStyle", (element: HTMLElement) =>
+      element === target
+        ? Object.assign(Object.create(element.style), {
+            position: element.style.position || position,
+          })
+        : element.style,
+    );
+    return () =>
+      vi.stubGlobal(
+        "getComputedStyle",
+        (element: HTMLElement) => element.style,
+      );
+  }
+
+  it.each(["absolute", "fixed", "sticky", "relative"])(
+    "does not override the position of a page the app positions as %s",
+    (position) => {
+      const { detail, create } = previewTransition("expand");
+      detail.style.position = "";
+      detail.style.zIndex = "";
+      const restore = withComputedPosition(detail, position);
+      try {
+        const animation = create("forward");
+        // Still raised above the outgoing page, in its own layout.
+        expect(detail.style.zIndex).toBe("2");
+        expect(detail.style.position).toBe("");
+        animation.complete();
+        expect(detail.style.zIndex).toBe("");
+        expect(detail.style.position).toBe("");
+      } finally {
+        restore();
+      }
+    },
+  );
+
+  it("promotes a page in normal flow so its z-index applies, and restores it", () => {
+    const { detail, create } = previewTransition("expand");
+    detail.style.position = "";
+    const restore = withComputedPosition(detail, "static");
+    try {
+      const animation = create("forward");
+      expect(detail.style.zIndex).toBe("2");
+      expect(detail.style.position).toBe("relative");
+      animation.complete();
+      expect(detail.style.position).toBe("");
+    } finally {
+      restore();
+    }
+  });
+});
+
 describe("zoom per-mode physics", () => {
   it("plays the blur exit with its own faster spring and the enter with the reference spring", () => {
     const blur = createBackgroundStrategy("blur");

@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1, viewport-fit=cover"
+  />
+  <title>SSGOI zoom × positioned detail root (#405)</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    html,
+    body {
+      margin: 0;
+      height: 100%;
+      font: 16px system-ui;
+      background: #fff;
+      overflow: hidden;
+    }
+    /* Persistent shell: the list's scroller. */
+    #shell {
+      position: relative;
+      height: 100dvh;
+      overflow-y: auto;
+      overflow-x: clip;
+      z-index: 0;
+    }
+    /*
+     * Persistent positioned host the detail is portaled into. `?spacer` gives
+     * it in-flow content ahead of the detail.
+     */
+    #host {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #host.overlay {
+      position: fixed;
+    }
+    .list {
+      background: #fff;
+      padding: 16px;
+    }
+    .list h1 {
+      margin: 0 0 16px;
+      height: 40px;
+      font-size: 24px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .tile {
+      display: block;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .tile img,
+    .filler {
+      display: block;
+      width: 100%;
+      aspect-ratio: 1;
+      object-fit: cover;
+    }
+    .filler {
+      background: #e3e4ea;
+      border-radius: 12px;
+    }
+    .detail {
+      background: #fff;
+      pointer-events: auto;
+    }
+    /* The issue's detail: boundary AND scroller, positioned from CSS. */
+    .detail.positioned {
+      position: absolute;
+      inset: 0;
+      height: 100%;
+      max-height: 100%;
+      overflow-y: auto;
+    }
+    .detail.positioned.fixed {
+      position: fixed;
+    }
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      height: 64px;
+      background: #fff;
+      border-bottom: 1px solid #ddd;
+      line-height: 64px;
+      padding: 0 20px;
+    }
+    .detail img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 1;
+      object-fit: cover;
+    }
+    .information {
+      min-height: 1000px;
+      padding: 20px;
+      background: repeating-linear-gradient(#fff 0 40px, #f4f4f4 40px 80px);
+    }
+    /* Pure magenta so screenshots can count the bar's painted pixels. */
+    .actions {
+      position: sticky;
+      bottom: 0;
+      z-index: 10;
+      background: #ff00ff;
+      padding: 12px 20px 16px;
+    }
+    .actions button {
+      display: block;
+      width: 100%;
+      height: 44px;
+      border: 0;
+      border-radius: 10px;
+      background: #ff00ff;
+      color: #ff00ff;
+    }
+  </style>
+  <div id="shell">
+    <div id="slot"></div>
+    <div id="host"><div class="spacer"></div></div>
+  </div>
+  <script type="module" src="./zoom-positioned-root.ts"></script>
+</html>
