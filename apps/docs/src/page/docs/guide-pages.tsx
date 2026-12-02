@@ -855,6 +855,69 @@ export function ScrollRestorationBody() {
       </Section>
 
       <Section
+        title="When the scroll container moves"
+        lead="Both pages are on screen at their own scroll position for the whole transition. When the container itself moves depends on what scrolls."
+      >
+        <ul className={`mt-6 flex list-disc flex-col gap-3 pl-5 ${body}`}>
+          <li>
+            <strong>The document scrolls.</strong> It stays where the leaving
+            page left it while the transition plays, and moves to the arriving
+            page&apos;s position in the same frame that ends the transition.
+            Until then the arriving page is laid out that distance away with an
+            inline <code className={inlineCode}>position: relative</code> and{" "}
+            <code className={inlineCode}>top</code> (margins, if the page is
+            absolutely positioned), removed in that same frame. It is real
+            layout, so <code className={inlineCode}>position: sticky</code>{" "}
+            inside the page and{" "}
+            <code className={inlineCode}>getBoundingClientRect()</code> already
+            give their resting values. iOS paints blank frames when the document
+            is scrolled under freshly composited pages, which is why it is not
+            moved earlier.
+          </li>
+          <li>
+            <strong>An element scrolls</strong> (
+            <code className={inlineCode}>overflow-y: auto</code> on a container
+            of your own), or the navigation is Back/Forward and the browser
+            restores the position itself (
+            <code className={inlineCode}>history.scrollRestoration</code> left
+            at <code className={inlineCode}>&quot;auto&quot;</code>): the
+            container moves with the first frame.
+          </li>
+        </ul>
+        <p className={`mt-6 ${body}`}>On a document scroller this means:</p>
+        <ul className={`mt-4 flex list-disc flex-col gap-3 pl-5 ${body}`}>
+          <li>
+            <code className={inlineCode}>window.scrollY</code> and{" "}
+            <code className={inlineCode}>scroll</code> events report the leaving
+            page&apos;s position until the transition ends. Code in the arriving
+            page that reads the scroll offset while it mounts, such as a header
+            that changes past a threshold or a window virtualizer, sees that
+            value. Measure the element instead, or wait for the transition state
+            to be idle (below).
+          </li>
+          <li>
+            A scroll to the top, or to the arriving page&apos;s position, made
+            while the transition plays is undone; SSGOI applies that position
+            itself at the end. A router that scrolls on navigation needs no
+            change. Any other scroll, such as a scrollbar drag or{" "}
+            <code className={inlineCode}>focus()</code> bringing a field into
+            view, moves both pages and is kept.
+          </li>
+          <li>
+            Content that scrolls with the document but sits outside the route
+            boundary (a header that is not sticky, a footer) follows the
+            document: it switches when the transition ends, not when it starts.
+            Fixed and sticky chrome is unaffected.
+          </li>
+        </ul>
+        <p className={`mt-6 ${body}`}>
+          Once applied, the position is re-asserted on the following frames
+          while it is not reached, for content that is still growing or a router
+          that scrolls after SSGOI.
+        </p>
+      </Section>
+
+      <Section
         title="Scrolling during a transition"
         lead="SSGOI suppresses accidental scroll input while a page transition prepares and plays, so a tall leaving page does not expose blank space below the arriving page during ordinary scrolling."
       >
@@ -1181,6 +1244,7 @@ const TROUBLE_CHECKS: Array<{ title: string; items: ReactNode[] }> = [
       "Remove preserveScroll and confirm the automatic default first.",
       "Define the config object outside render, or memoize it. A new object on every render rebuilds the context and drops every recorded scroll position.",
       "If the arriving page scrolls itself (anchor jump, scrollIntoView, focus), defer it until the provider's transition state is idle. See Scroll restoration.",
+      "When the document itself scrolls, window.scrollY is still the leaving page's position while the transition plays. A page that reads it as it mounts should measure its element or wait for idle too.",
     ],
   },
 ];

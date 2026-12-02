@@ -1,8 +1,9 @@
 # Migrate SSGOI 7.x to 8.0
 
-SSGOI 8.0.0 removes the compatibility code 7.x kept. It adds no new behavior.
-Every removed API already had a replacement in 7.x. Upgrade every `@ssgoi/*`
-package to the same 8.x version; they release in lockstep.
+SSGOI 8.0.0 removes the compatibility code 7.x kept. It adds no new API, and
+one behavior changes: when the document scrolls during a transition (section
+7). Every removed API already had a replacement in 7.x. Upgrade every
+`@ssgoi/*` package to the same 8.x version; they release in lockstep.
 
 Website version: https://ssgoi.dev/docs/migration-v8
 
@@ -232,3 +233,17 @@ the `{ spring }` shape throws.
 `npm install @ssgoi/react@7` (or the matching framework package). 7.5 has both
 interfaces, so you can migrate to the current names there first and upgrade to 8
 afterwards.
+
+## 7. Behavior change: the document scrolls when the transition ends
+
+7.x scrolled to the arriving page's position as the transition started. When
+the document itself is the scroller, 8.0 keeps it where the leaving page left
+it while the transition plays and moves it in the frame that ends the
+transition (iOS paints blank frames when the document is scrolled under
+freshly composited pages). Both pages look the same as before on screen.
+
+Check code that reads `window.scrollY` or listens to `scroll` while a page
+mounts: during the transition it sees the leaving page's position. Measure the
+element, or wait for the transition state to be `idle`. A scroll container of
+your own and browser-restored Back/Forward are unchanged. Details:
+https://ssgoi.dev/llms/scroll-restoration.txt

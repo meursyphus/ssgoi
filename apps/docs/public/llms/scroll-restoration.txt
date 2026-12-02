@@ -73,17 +73,56 @@ form: https://ssgoi.dev/llms/frameworks.txt
 | `ordered` | restore | restore |
 
 The outgoing page always keeps its current scroll during its OUT animation.
-Reset or restoration runs only when a page becomes IN, and it is applied
-before the transition builds its first frame, so effects that clip or scale
-the incoming page (sheet, zoom) already see the container at that scroll. It
-is re-asserted on the following frames while the target is not held, for
-content that is still growing or a router that scrolls after SSGOI.
+Reset or restoration only concerns the page that becomes IN, and that page is
+on screen at its position from the first frame, so effects that clip or scale
+it (sheet, zoom) already show the right slice.
 
 For an `on` rule, paths outside the scope are semantic `from` and paths inside
 are semantic `to`. When both paths are already inside the same `on` scope, both
 endpoints are semantic `to`, so the default is reset / reset. For stack UX, use
 `except` to keep the source route outside the scope. For `ordered`, the
 lower-index side is semantic `from` and the higher-index side is semantic `to`.
+
+## When the scroll container moves
+
+Both pages are on screen at their own scroll position for the whole
+transition. When the scroll container itself moves depends on what scrolls:
+
+- The document scrolls (no scroll container between the pages and the
+  viewport): it stays where the leaving page left it while the transition
+  plays, and moves to the arriving page's position in the same frame that ends
+  the transition. Until then the arriving page is laid out that distance away
+  with an inline `position: relative; top` (margins if the page is absolutely
+  positioned), removed in that same frame. It is real layout, so
+  `position: sticky` inside the page and `getBoundingClientRect()` already
+  give their resting values. iOS paints blank frames when the document is
+  scrolled under freshly composited pages, which is why it is not moved
+  earlier.
+- An element scrolls (`overflow-y: auto` on a container of your own), or the
+  navigation is Back/Forward and the browser restores the position itself
+  (`history.scrollRestoration` left at `"auto"`): the container moves with the
+  first frame.
+
+On a document scroller this means:
+
+- `window.scrollY` and `scroll` events report the leaving page's position
+  until the transition ends. Code in the arriving page that reads the scroll
+  offset while it mounts (a header that changes past a threshold, a window
+  virtualizer) sees that value. Measure the element instead, or wait for the
+  transition state to be `idle` (see "Wait for the transition from your code").
+- A scroll to the top, or to the arriving page's position, made while the
+  transition plays is undone; SSGOI applies that position itself at the end.
+  A router that scrolls on navigation needs no change. Any other scroll (a
+  scrollbar drag, `focus()` bringing a field into view) moves both pages and
+  is kept.
+- Content that scrolls with the document but sits outside the route boundary
+  (a header that is not sticky, a footer) follows the document: it switches
+  when the transition ends, not when it starts. Fixed and sticky chrome is
+  unaffected.
+
+Once applied, the position is re-asserted on the following frames while it is
+not reached, for content that is still growing or a router that scrolls after
+SSGOI.
 
 ## Override one rule
 

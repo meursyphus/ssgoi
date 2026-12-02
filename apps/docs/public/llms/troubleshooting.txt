@@ -62,6 +62,12 @@ defer that until the provider's transition state is `idle`: `useSsgoiTransition`
 in React, Vue, Solid and Qwik, `getSsgoiTransition` in Svelte,
 `injectSsgoiTransition` in Angular.
 
+When the document itself scrolls, `window.scrollY` is still the leaving page's
+position while the transition plays; the document moves when it ends. A page
+that reads the scroll offset as it mounts (a header that changes past a
+threshold, a window virtualizer) should measure its element or wait for `idle`
+too.
+
 ## After upgrading from 7.x
 
 A build error naming a removed subpath or export, or a preset option that no

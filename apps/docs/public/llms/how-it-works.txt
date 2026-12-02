@@ -34,6 +34,16 @@ export const prepareOutgoing = (element, context) => {
 - It needs a positioned ancestor (`relative`) to stay in place
 - Without proper CSS setup, the OUT page will jump to the wrong position
 
+`scrollOffset` is the distance between the OUT page's scroll position and
+where the scroll container is while the transition plays. When the document
+itself scrolls, SSGOI does not move it until the transition ends: the OUT page
+goes back where it was (offset 0) and the IN page is laid out the same
+distance from its own position (inline `position: relative; top`), so each
+shows the slice its scroll position selects. A scroll container of your own,
+and a Back/Forward the browser restores, move with the first frame and the OUT
+page carries the offset instead. Details:
+https://ssgoi.dev/llms/scroll-restoration.txt
+
 ## Transition flow
 
 ```
@@ -44,7 +54,8 @@ export const prepareOutgoing = (element, context) => {
 3. SSGOI preserves that detached node and reinserts it with position: absolute (OUT)
 4. React renders /about page (IN)
 5. The preset coordinates the OUT and IN phases in parallel or sequence
-6. Animation complete, the reinserted /home node is removed from DOM
+6. Animation complete, the reinserted /home node is removed from DOM and, in
+   the same frame, a document-level scroller moves to /about's position
 ```
 
 `data-ssgoi-transition` supplies the logical route id used to pair OUT and IN

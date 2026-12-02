@@ -241,11 +241,15 @@ export function MigrationV8Body() {
   return (
     <div className="mt-8">
       <p className={body}>
-        SSGOI 8.0.0 is a cleanup release. It adds no new behavior: it deletes
-        the compatibility code 7.x kept for older code. Every removed API
-        already had a replacement in 7.x, so if your app uses{" "}
-        {c("<Ssgoi framework>")} with {c("SsgoiLayoutBoundary")} and none of the
-        names below, the upgrade is a version bump.
+        SSGOI 8.0.0 is a cleanup release. It adds no new API: it deletes the
+        compatibility code 7.x kept for older code. Every removed API already
+        had a replacement in 7.x, so if your app uses {c("<Ssgoi framework>")}{" "}
+        with {c("SsgoiLayoutBoundary")} and none of the names below, the upgrade
+        is a version bump. One behavior changes:{" "}
+        <a href="#when-the-document-scrolls" className={link}>
+          when the document scrolls during a transition
+        </a>
+        .
       </p>
 
       <Section
@@ -488,6 +492,31 @@ export function MigrationV8Body() {
           rows={REMOVED_TYPES}
           minWidth="560px"
         />
+      </Section>
+
+      <Section
+        id="when-the-document-scrolls"
+        title="Behavior change: when the document scrolls"
+        lead="7.x scrolled to the arriving page's position as the transition started. When the document itself is the scroller, 8.0 moves it when the transition ends."
+      >
+        <p className={`mt-6 ${body}`}>
+          While the transition plays the document stays where the leaving page
+          left it, and it moves to the arriving page&apos;s position in the
+          frame that ends the transition. iOS paints blank frames when the
+          document is scrolled under freshly composited pages. Both pages look
+          the same as before on screen.
+        </p>
+        <p className={`mt-4 ${body}`}>
+          Check code that reads {c("window.scrollY")} or listens to{" "}
+          {c("scroll")} while a page mounts: during the transition it sees the
+          leaving page&apos;s position. Measure the element, or wait for the
+          transition state to be idle. A scroll container of your own and
+          browser-restored Back/Forward are unchanged. See{" "}
+          <Link href="/docs/scroll-restoration" className={link}>
+            Scroll behavior
+          </Link>
+          .
+        </p>
       </Section>
 
       <Section

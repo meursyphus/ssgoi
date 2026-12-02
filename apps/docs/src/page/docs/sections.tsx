@@ -530,7 +530,7 @@ export function HowItWorksBody() {
           </>,
           "The new page mounts in its normal place.",
           "The chosen transition animates both, either at once or one after the other.",
-          "When the animation ends, the old node is removed for good.",
+          "When the animation ends, the old node is removed for good. If the document itself scrolls, it moves to the new page's position in that same frame, not before.",
         ]}
       />
 
