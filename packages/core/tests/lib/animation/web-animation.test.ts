@@ -223,6 +223,8 @@ describe("WebAnimation", () => {
 
       expect(waapi.onfinish).toBeNull();
       expect(waapi.effect).toBeNull();
+      // WebKit keeps an Animation alive for as long as it has a timeline.
+      expect(waapi.timeline).toBeNull();
       expect(waapi.cancel).toHaveBeenCalledOnce();
       expect(animation.isAnimating).toBe(false);
       const completed = exit === "finish" || exit === "complete";
@@ -232,6 +234,32 @@ describe("WebAnimation", () => {
       if (completed) expect(element.style.opacity).toBe("1");
     },
   );
+
+  it("still releases an animation whose timeline is read-only", () => {
+    const { waapi } = createFakeWaapi();
+    Object.defineProperty(waapi, "timeline", {
+      get: () => "document-timeline",
+      set: () => {
+        throw new TypeError("timeline is read-only");
+      },
+    });
+    const { element } = createFakeElement(waapi);
+    const onComplete = vi.fn();
+    const animation = new WebAnimation({
+      element,
+      integrator: testIntegrator,
+      style: (t) => ({ opacity: t }),
+      onComplete,
+    });
+    animation.play();
+
+    expect(() => animation.complete()).not.toThrow();
+
+    expect(waapi.onfinish).toBeNull();
+    expect(waapi.effect).toBeNull();
+    expect(waapi.cancel).toHaveBeenCalledOnce();
+    expect(onComplete).toHaveBeenCalledOnce();
+  });
 
   it("ignores a queued finish from a canceled run after restarting", () => {
     const first = createFakeWaapi().waapi;

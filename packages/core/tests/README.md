@@ -35,7 +35,9 @@ plus one conservative GC survivor, with additional GC requests at the end to
 let transient survivors clear. GC is not guaranteed to collect every
 unreachable object immediately, including in the no-animation control.
 It also weakly tracks native animations and requires
-zero detached targets reachable through their effects after settling.
+zero detached targets reachable through their effects after settling, and that
+the released `Animation` objects themselves do not pile up with the number of
+transitions.
 
 ```sh
 pnpm --filter @ssgoi/core exec playwright test animation-retention --workers=2
@@ -65,6 +67,11 @@ cleanup to both playback animations and the paused holds used in handoffs.
 These measurements
 establish the tested WebKit behavior, not a direct physical iOS Safari test or
 a claim about every browser version or every native allocation.
+
+WebKit also keeps the emptied `Animation` object for as long as it has a
+timeline: after 40 departures 80 of them were still alive (276 with
+interrupted pairs), about 1.1 KB each by process footprint, where Chromium
+kept none. Detaching the timeline on release lets them go (0 in both engines).
 
 ## Shared crossfade (`shared-crossfade`)
 

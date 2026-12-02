@@ -889,6 +889,13 @@ function releaseAnimation(animation: globalThis.Animation | null): void {
   animation.onfinish = null;
   animation.cancel();
   animation.effect = null;
+  // WebKit keeps the Animation itself for as long as it has a timeline, so
+  // one would otherwise stay behind for every animation ever played.
+  try {
+    animation.timeline = null;
+  } catch {
+    // A read-only timeline: the emptied Animation is left to the engine.
+  }
 }
 
 function readAnimationTime(

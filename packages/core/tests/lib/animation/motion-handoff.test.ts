@@ -224,6 +224,7 @@ describe("handoff boundaries", () => {
     host.cancel({ reason: "disposed", owns: () => true });
     expect(hold.waapi.cancel).toHaveBeenCalledOnce();
     expect(hold.waapi.effect).toBeNull();
+    expect(hold.waapi.timeline).toBeNull();
   });
   it("samples the final frame after WAAPI fill has been released", () => {
     const el = node(),
