@@ -524,7 +524,8 @@ export const TRANSITION_DOCS: TransitionDoc[] = [
         "The attribute value is the element's stable identity. Source and destination values must match exactly.",
       rules: [
         "You may mark multiple distinct key pairs; Hero animates every pair it can match.",
-        "Keep each identity unique on a page. If a key is duplicated, the first element in DOM order is used.",
+        "Keep each key unique inside the boundary that moves. When routes are kept alive (React Activity, Next.js cacheComponents), that includes every hidden route inside it, not only the visible page.",
+        "If a key is on more than one element, the first rendered one is used (the first in DOM order when none is rendered), and development builds warn once per key.",
         "Pairs without a matching key on the other page are skipped.",
         'Corners are read from the CSS border-radius, each corner separately. To state them yourself, add data-hero-radius to the keyed element: "16", or "16 16 0 0" in border-radius order.',
       ],
@@ -632,13 +633,13 @@ export const TRANSITION_DOCS: TransitionDoc[] = [
       keyRole:
         "The value identifies the selected entity. The destination key must exactly match the source card or image that opened it.",
       rules: [
-        "A list may contain many exit markers as long as each key is unique.",
-        "The detail page must contain exactly one enter marker.",
-        "If the same exit key is duplicated, the first element in DOM order is used.",
+        "A list may contain many exit markers as long as each key is unique inside the boundary that moves. When routes are kept alive (React Activity, Next.js cacheComponents), that includes every hidden route inside it, not only the visible page.",
+        "The detail page must contain exactly one rendered enter marker. Enter markers of hidden kept-alive routes are ignored.",
+        "If a key is on more than one element, the first rendered one is used (the first in DOM order when none is rendered), and development builds warn once per key.",
         'Corners are read from the CSS border-radius, each corner separately. To state them yourself, add data-zoom-radius to the keyed element: "16", or "16 16 0 0" in border-radius order.',
       ],
       failure:
-        "An empty, missing, or mismatched key is a no-op. Zero or more than one enter marker on the destination is also a no-op.",
+        "An empty, missing, or mismatched key is a no-op. Zero or more than one rendered enter marker on the destination is also a no-op.",
       code: `{/* Source: many unique cards are allowed */}
 <img
   data-zoom-exit-key={photo.id}

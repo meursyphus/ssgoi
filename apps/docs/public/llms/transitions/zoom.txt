@@ -35,11 +35,18 @@ Use the same stable value on the collapsed and expanded media:
 <img data-zoom-enter-key={photo.id} src={photo.full} />
 ```
 
-- The source page may contain many exit markers, but every key must be unique.
-  If an exit key is duplicated, the first element in DOM order is used.
-- The destination page must contain exactly one enter marker.
-- An empty, missing, or mismatched key is a no-op. Zero or more than one enter
-  marker on the destination is also a no-op.
+- The source page may contain many exit markers, but every key must be unique
+  inside the boundary that moves. When routes are kept alive (React
+  `<Activity>`, Next.js `cacheComponents`), that includes every hidden route
+  inside it, not only the visible page: a group boundary that moves carries
+  its hidden sibling routes with it.
+- If a key is on more than one element, the first rendered one is used (the
+  first in DOM order when none is rendered). Development builds warn once per
+  key and name the boundary each element is in.
+- The destination page must contain exactly one rendered enter marker. Enter
+  markers of hidden kept-alive routes are ignored.
+- An empty, missing, or mismatched key is a no-op. Zero or more than one
+  rendered enter marker on the destination is also a no-op.
 
 ## Shared-image crossfade
 
