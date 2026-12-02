@@ -112,10 +112,6 @@ putting a depth-1 boundary on theirs:
 
 The root layout only calls `useSsgoi`.
 
-`useSsgoiRouteBoundary` from `@ssgoi/qwik/qwik-city` is deprecated and will be
-removed in 8.0.0; it reads `useLocation()` itself and keeps working without
-`framework`.
-
 ## Config
 
 ```tsx
@@ -156,7 +152,7 @@ the rule's pages with `preserveScroll: "shared"`.
 - `zoom` or `hero`: shared-element details.
 - `scroll`: vertical sequences.
 
-All effects: https://ssgoi.dev/llms.txt#7-transition-index
+All effects: https://ssgoi.dev/llms/transitions.txt
 
 `Ssgoi` remains available for concrete projected children. In Qwik City route
 layouts, prefer `useSsgoi()` so `<Slot />` stays directly under the observed

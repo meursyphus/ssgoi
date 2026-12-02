@@ -55,10 +55,6 @@ The first matching scope at each level wins. Single-segment captures (`*`,
 project; `**` tails do not. `SsgoiLayoutBoundary` takes no SSGOI props (`as`
 sets the element) and throws without `framework` on `<Ssgoi>`.
 
-`SsgoiRouteBoundary` from `@ssgoi/solid/solid-router` and
-`@ssgoi/solid/solidstart` is deprecated; use `SsgoiLayoutBoundary` with
-`framework` instead.
-
 See the [framework guide](https://ssgoi.dev/docs/frameworks/solid) for wiring and limits.
 
 ## Root
@@ -175,9 +171,7 @@ the rule's pages with `preserveScroll: "shared"`.
 - `zoom` or `hero`: shared-element details.
 - `scroll`: vertical sequences.
 
-All effects: https://ssgoi.dev/llms.txt#7-transition-index
-
-`SsgoiTransition` is deprecated. Use the data attribute directly.
+All effects: https://ssgoi.dev/llms/transitions.txt
 
 ## License
 
