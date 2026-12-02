@@ -897,6 +897,36 @@ describe("media geometry", () => {
     expect(to).not.toHaveProperty("cornerRadii");
   });
 
+  it("keeps a clipping card's surviving corners when a pair falls back to bboxes", () => {
+    // A keyed panel that is not an image, at the top of a rounded card.
+    const panel = element({ tagName: "DIV" });
+    const card = element({
+      tagName: "DIV",
+      children: [panel],
+      overflow: "hidden",
+      radius: "16px",
+    });
+    const root = element({ tagName: "DIV", children: [card] });
+    const box = rect(0, 0, 200, 120);
+    const geometry = resolve(
+      panel,
+      box,
+      new Map([[card, rect(0, 0, 200, 300)]]),
+      {
+        clipRoot: root,
+      },
+    );
+    expect(geometry.cornerRadii).toEqual([16, 16, 0, 0]);
+
+    const [from] = normalizeMediaGeometryPair(
+      geometry,
+      createMediaGeometry(box, 4 / 3, "cover"),
+    );
+
+    expect(from.radius).toBe(16);
+    expect(from.cornerRadii).toEqual([16, 16, 0, 0]);
+  });
+
   it("atomically clears child-only radius and media references on pair fallback", () => {
     const bbox = rect(0, 0, 100, 100);
     const media = element();
