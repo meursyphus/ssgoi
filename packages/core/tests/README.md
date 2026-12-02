@@ -136,8 +136,10 @@ photo: the avatar end must not paint its bbox corners and the photo end must.
 
 A card image with a rounded top and square bottom flies to a full-bleed square
 photo, with hero and zoom, in both directions. The rounded top comes either
-from the image's own `border-radius: 40px 40px 0 0` or from the
-`overflow: hidden` card it is the top of. The suite seeks the real WAAPI
+from the image's own `border-radius: 40px 40px 0 0`, from the
+`overflow: hidden` card it is the top of, or from a `clip-path` that is not
+read from CSS, with `data-hero-radius` / `data-zoom-radius="40px 40px 0 0"`
+stating the corners. The suite seeks the real WAAPI
 keyframes and reads the computed `clip-path` of every layer that animates one:
 the top corners morph 40px → 0 as circles on screen, the bottom corners stay
 `0` at the card end, mid-flight and the detail end, and no CSS `border-radius`

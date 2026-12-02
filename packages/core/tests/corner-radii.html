@@ -36,7 +36,8 @@
       height: 300px;
     }
     .card,
-    .thumb {
+    .thumb,
+    .shaped {
       position: absolute;
       left: 40px;
       top: 330px;
@@ -46,6 +47,12 @@
     .thumb {
       height: 120px;
       border-radius: 40px 40px 0 0;
+    }
+    /* The same shape from a clip-path, which is not read: the image states
+       its corners with `data-hero-radius` / `data-zoom-radius` instead. */
+    .shaped {
+      height: 120px;
+      clip-path: inset(0 round 40px 40px 0 0);
     }
     /* Tailwind `overflow-hidden rounded-[40px]`: the image is the card's top. */
     .card {

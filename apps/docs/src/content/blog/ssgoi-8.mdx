@@ -14,7 +14,7 @@ If your app already gives `<Ssgoi>` a `framework` object and uses `SsgoiLayoutBo
 
 SSGOI 7.5 changed how the packages connect to a router. Before it, every router had its own entry point, `@ssgoi/react/nextjs`, `@ssgoi/svelte/sveltekit`, `@ssgoi/vue/nuxt` and so on, and each one imported its router and exported a `SsgoiRouteBoundary`. In 7.5 the provider started reading the route through a `framework` object that the application passes in, and one `SsgoiLayoutBoundary` from the package root replaced the per-router boundaries. Persistent shells moved from a `routeKey` prop to `config.layouts`.
 
-7.5 kept the old entries working and marked them as deprecated, so apps could move one call site at a time. The same applied to older leftovers: option spellings such as `drill({ type: "crossfade" })` that had been renamed to the `{ type, variant, options }` shape, the symmetric `data-hero-key`, and hints such as `data-hero-radius` that the presets no longer needed because they read the geometry from the DOM and CSS.
+7.5 kept the old entries working and marked them as deprecated, so apps could move one call site at a time. The same applied to older leftovers: option spellings such as `drill({ type: "crossfade" })` that had been renamed to the `{ type, variant, options }` shape, the symmetric `data-hero-key`, and hints such as `data-hero-aspect-ratio` that the presets no longer needed because they read the geometry from the DOM and CSS.
 
 Each of those paths stayed in the published packages: a second boundary implementation per adapter, routers listed as optional peer dependencies, branches in the presets that translated old option names, and documentation that described both interfaces. Removing them breaks code that still uses them, so it waited for a major version.
 
@@ -24,7 +24,7 @@ Each of those paths stayed in the published packages: a second boundary implemen
 - **`SsgoiTransition`** in every framework, including Angular's `[ssgoiTransition]`. It only wrote `data-ssgoi-transition`, which you can write yourself.
 - **`@ssgoi/react/unplugin`** and its bundler entries. It injected keys into an element-level `transition()` helper that the packages no longer export.
 - **Old preset option names:** axis `feel`, drill type `"crossfade"`, sheet type `"background-scale"` and zoom `fade`. Their replacements, `variant: "snappy"`, `type: "slide"`, `type: "scale"` and `variant: "fade"`, play the same motion.
-- **Legacy shared-element attributes:** `data-hero-key`, `data-hero-aspect-ratio`, `data-hero-radius` and `data-zoom-radius`. Hero pairs elements with `data-hero-exit-key` and `data-hero-enter-key`, and both presets read the image's ratio, fit and corner radius from the page.
+- **Legacy shared-element attributes:** `data-hero-key` and `data-hero-aspect-ratio`. Hero pairs elements with `data-hero-exit-key` and `data-hero-enter-key`, and both presets read the image's ratio, fit and corner radius from the page. `data-hero-radius` and `data-zoom-radius` stay, for stating the corners yourself.
 - **Two motion helpers:** `IntegratorProvider.fromSpring()` and the two-argument `MultiAnimation.set(name, patch)`. Use `IntegratorProvider.from({ spring })` and `animation.select(name).set({ integrator })`.
 - **The bare `"*"` route pattern alias.** Write `"/**"` for every path.
 

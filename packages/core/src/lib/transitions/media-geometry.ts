@@ -14,7 +14,8 @@ export interface MediaInsets {
   left: number;
 }
 
-type RadiusSource = "computed" | "none" | "unsupported";
+/** `explicit`: set with the radius attribute, which replaces what CSS says. */
+type RadiusSource = "computed" | "explicit" | "none" | "unsupported";
 
 /**
  * Clockwise from top left. Only present when the corners differ: the element
@@ -43,6 +44,13 @@ export interface MediaGeometry {
 export interface ElementMediaGeometryOptions {
   /** Ancestors inside this page can clip the shared visual. Excludes the page. */
   clipRoot?: HTMLElement;
+  /**
+   * Attribute on the keyed element that states its corner radii
+   * (`data-hero-radius`, `data-zoom-radius`). A valid value replaces every
+   * radius read from CSS: the element's, its image's and its clipping
+   * ancestors'.
+   */
+  radiusAttribute?: string;
 }
 
 type MediaStyle = {
@@ -154,6 +162,30 @@ export function parsePixelRadius(value: string | undefined): number | null {
   return Number.isFinite(radius) && radius >= 0 ? radius : null;
 }
 
+/**
+ * A radius attribute value: the `border-radius` shorthand with one to four
+ * circular lengths, in px with or without the unit (`"16"`, `"16 16 0 0"`,
+ * `"16px 16px 0 0"`). Expanded clockwise from top left like CSS. Anything
+ * else (negative, percentage, elliptical `/`, a fifth value) is not a radius.
+ */
+export function parseRadiusShorthand(
+  value: string | null | undefined,
+): MediaCornerRadii | null {
+  const tokens = value?.trim().split(/\s+/) ?? [];
+  if (tokens.length > 4) return null;
+  const radii: number[] = [];
+  for (const token of tokens) {
+    const match = /^((?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)(?:px)?$/i.exec(token);
+    const radius = match ? Number.parseFloat(match[1] ?? "") : Number.NaN;
+    if (!Number.isFinite(radius)) return null;
+    radii.push(radius);
+  }
+  if (radii.length === 0) return null;
+  const [topLeft = 0, topRight = topLeft, bottomRight = topLeft, bottomLeft] =
+    radii;
+  return [topLeft, topRight, bottomRight, bottomLeft ?? topRight];
+}
+
 /** `radius` is the largest corner; `corners` is present only when they differ. */
 type RadiusReading = {
   radius: number;
@@ -164,12 +196,6 @@ type RadiusReading = {
 /**
  * Read the four circular corner radii. Elliptical (`10px 20px`) and
  * percentage corners are not supported.
- *
- * CSS scales overlapping corner curves down until they fit, so a uniform
- * radius never paints larger than half of `box`'s smaller side. Clamp to that
- * so a pill or circle interpolates from the corner it shows, not from 9999px.
- * Unequal corners are all scaled by one factor, the smallest ratio of a side
- * to the two radii on it (css-backgrounds-3, "corner overlap").
  */
 function readCornerRadius(el: HTMLElement, box: MediaRect): RadiusReading {
   const style = styleFor(el);
@@ -182,8 +208,18 @@ function readCornerRadius(el: HTMLElement, box: MediaRect): RadiusReading {
   if (!parsed.every((radius): radius is number => radius !== null)) {
     return { radius: 0, supported: false };
   }
-  const [topLeft, topRight, bottomRight, bottomLeft] =
-    parsed as MediaCornerRadii;
+  return fitCorners(parsed as MediaCornerRadii, box);
+}
+
+/**
+ * CSS scales overlapping corner curves down until they fit, so a uniform
+ * radius never paints larger than half of `box`'s smaller side. Clamp to that
+ * so a pill or circle interpolates from the corner it shows, not from 9999px.
+ * Unequal corners are all scaled by one factor, the smallest ratio of a side
+ * to the two radii on it (css-backgrounds-3, "corner overlap").
+ */
+function fitCorners(radii: MediaCornerRadii, box: MediaRect): RadiusReading {
+  const [topLeft, topRight, bottomRight, bottomLeft] = radii;
   const uniform = [topRight, bottomRight, bottomLeft].every(
     (radius) => Math.abs(radius - topLeft) < 0.001,
   );
@@ -405,6 +441,7 @@ function resolveLocalMediaGeometry(
   keyedEl: HTMLElement,
   keyedBox: MediaRect,
   measure: (el: HTMLElement) => MediaRect,
+  explicit: MediaCornerRadii | null,
 ): MediaGeometry {
   const mediaEl = findMediaElement(keyedEl);
   const mediaBox = mediaEl ? measure(mediaEl) : keyedBox;
@@ -424,26 +461,36 @@ function resolveLocalMediaGeometry(
     ? intersection(base.window, keyedBox)
     : base.window;
   const keyedDefinesBboxShape = mediaEl === keyedEl || keyedClips;
-  const keyedRadius: RadiusReading = keyedDefinesBboxShape
-    ? readCornerRadius(keyedEl, keyedBox)
-    : { radius: 0, supported: true };
+  // Explicit corners are the keyed box's and the visible window's shape,
+  // whatever CSS says and wherever the window sits in the box.
+  const keyedRadius: RadiusReading = explicit
+    ? fitCorners(explicit, keyedBox)
+    : keyedDefinesBboxShape
+      ? readCornerRadius(keyedEl, keyedBox)
+      : { radius: 0, supported: true };
   const bboxRadius = keyedRadius.radius;
   const bboxCornerRadii = keyedRadius.corners;
-  const bboxRadiusSource: RadiusSource = !keyedRadius.supported
-    ? "unsupported"
-    : keyedRadius.radius > 0
-      ? "computed"
-      : "none";
+  const bboxRadiusSource: RadiusSource = explicit
+    ? "explicit"
+    : !keyedRadius.supported
+      ? "unsupported"
+      : keyedRadius.radius > 0
+        ? "computed"
+        : "none";
   const radiusReadings: RadiusReading[] = [];
-  if (
-    clippedWindow &&
-    keyedDefinesBboxShape &&
-    sameRect(clippedWindow, keyedBox)
-  ) {
-    radiusReadings.push(keyedRadius);
-  }
-  if (clippedWindow && mediaEl && sameRect(clippedWindow, mediaBox)) {
-    radiusReadings.push(readCornerRadius(mediaEl, mediaBox));
+  if (explicit) {
+    if (clippedWindow) radiusReadings.push(fitCorners(explicit, clippedWindow));
+  } else {
+    if (
+      clippedWindow &&
+      keyedDefinesBboxShape &&
+      sameRect(clippedWindow, keyedBox)
+    ) {
+      radiusReadings.push(keyedRadius);
+    }
+    if (clippedWindow && mediaEl && sameRect(clippedWindow, mediaBox)) {
+      radiusReadings.push(readCornerRadius(mediaEl, mediaBox));
+    }
   }
   const radiusSupported = radiusReadings.every((reading) => reading.supported);
   const inferredRadius = Math.max(
@@ -452,11 +499,13 @@ function resolveLocalMediaGeometry(
   );
   const radius = inferredRadius;
   const cornerRadii = largestCorners(radiusReadings);
-  const radiusSource: MediaGeometry["radiusSource"] = !radiusSupported
-    ? "unsupported"
-    : inferredRadius > 0
-      ? "computed"
-      : "none";
+  const radiusSource: MediaGeometry["radiusSource"] = explicit
+    ? "explicit"
+    : !radiusSupported
+      ? "unsupported"
+      : inferredRadius > 0
+        ? "computed"
+        : "none";
 
   if (!clippedWindow || radiusSource === "unsupported") {
     return bboxGeometry(
@@ -486,6 +535,10 @@ function resolveLocalMediaGeometry(
  * Read local clipping ancestors, including wrappers around a keyed image.
  * The page and its shared viewport stay in place during the transition, so
  * their clipping must not be baked into the moving visual.
+ *
+ * With `radiusAttribute` set to a valid value on the keyed element, no radius
+ * is read from CSS. Ancestors still crop the window, and a corner their
+ * overflow cuts off is square, as it is on screen.
  */
 export function resolveElementMediaGeometry(
   keyedEl: HTMLElement,
@@ -493,7 +546,15 @@ export function resolveElementMediaGeometry(
   measure: (el: HTMLElement) => MediaRect,
   options: ElementMediaGeometryOptions,
 ): MediaGeometry {
-  const geometry = resolveLocalMediaGeometry(keyedEl, keyedBox, measure);
+  const explicit = options.radiusAttribute
+    ? parseRadiusShorthand(keyedEl.getAttribute(options.radiusAttribute))
+    : null;
+  const geometry = resolveLocalMediaGeometry(
+    keyedEl,
+    keyedBox,
+    measure,
+    explicit,
+  );
   if (!options.clipRoot || geometry.radiusSource === "unsupported")
     return geometry;
 
@@ -541,7 +602,9 @@ export function resolveElementMediaGeometry(
       };
       const clipped = intersection(window, clipBox);
       if (!clipped) return geometry;
-      const ancestorRadius = readCornerRadius(ancestor, box);
+      const ancestorRadius: RadiusReading = explicit
+        ? { radius: 0, supported: true }
+        : readCornerRadius(ancestor, box);
       if (!ancestorRadius.supported) return geometry;
       // The clip first cuts the window's own corners.
       const cuts = insetWithin(window, clipped);

@@ -352,6 +352,98 @@ describe("zoom transition media inference", () => {
     );
   });
 
+  describe("data-zoom-radius", () => {
+    const build = (attributes: {
+      enterAttributes?: Record<string, string>;
+      exitAttributes?: Record<string, string>;
+    }) => buildInput(resolvedPair(attributes), page(), page(), { x: 0, y: 0 });
+    const frames = (input: ReturnType<typeof build>) => [
+      ...[0, 0.25, 0.5, 1].map((p) => createZoomIn(input).animate(p)),
+      ...[0, 0.25, 0.5, 1].map((p) => createZoomOut(input).animate(p)),
+    ];
+
+    it("overrides the card radius that inference reads from its wrapper", () => {
+      const inferred = build({});
+      expect(inferred.exitRadius).toBe(16);
+
+      const larger = build({ exitAttributes: { "data-zoom-radius": "32" } });
+      expect(larger.exitRadius).toBe(32);
+      expect(larger).not.toHaveProperty("exitCornerRadii");
+      expect(larger.exitMedia?.radiusSource).toBe("explicit");
+      expect(larger.exitMedia?.contentAware).toBe(true);
+
+      const zero = build({ exitAttributes: { "data-zoom-radius": "0" } });
+      expect(zero.exitRadius).toBe(0);
+      expect(createZoomIn(zero).animate(0).clipPath).toContain("round 0% / 0%");
+    });
+
+    it("states per-corner radii for the card end", () => {
+      const input = build({
+        exitAttributes: { "data-zoom-radius": "16px 16px 0 0" },
+      });
+
+      expect(input.exitRadius).toBe(16);
+      expect(input.exitCornerRadii).toEqual([16, 16, 0, 0]);
+      // 16px on a 400x800 page scaled to 0.25.
+      expect(createZoomIn(input).animate(0).clipPath).toContain(
+        "round 16% 16% 0% 0% / 8% 8% 0% 0%)",
+      );
+      expect(createZoomOut(input).animate(0).clipPath).toContain(
+        "round 16% 16% 0% 0% / 8% 8% 0% 0%)",
+      );
+      expect(createZoomIn(input).animate(0.5).clipPath).toMatch(
+        /round \S+% \S+% 0% 0% \/ \S+% \S+% 0% 0%\)$/,
+      );
+    });
+
+    it("takes the stated detail radius as the tile's final corners", () => {
+      // Inference never rounds the page for a region inside it.
+      expect(build({}).enterRadius).toBe(0);
+
+      const uniform = build({
+        enterAttributes: { "data-zoom-radius": "12px" },
+      });
+      expect(uniform.enterRadius).toBe(12);
+      expect(uniform).not.toHaveProperty("enterCornerRadii");
+
+      const corners = build({
+        enterAttributes: { "data-zoom-radius": "24 24 0 0" },
+      });
+      expect(corners.enterRadius).toBe(24);
+      expect(corners.enterCornerRadii).toEqual([24, 24, 0, 0]);
+      // The card end is the inferred uniform 16px, the page end 24 24 0 0.
+      expect(createZoomIn(corners).animate(0).clipPath).toContain(
+        "round 16% 16% 16% 16% / 8% 8% 8% 8%)",
+      );
+      expect(createZoomIn(corners).animate(1).clipPath).toContain(
+        "round 6% 6% 0% 0% / 3% 3% 0% 0%)",
+      );
+    });
+
+    it("moves like the inferred radius when it states the same value", () => {
+      const inferred = build({});
+      const stated = build({ exitAttributes: { "data-zoom-radius": "16" } });
+
+      expect(frames(stated)).toEqual(frames(inferred));
+    });
+
+    it.each(["", "-4", "50%", "16 16 0 0 0", "16 / 8"])(
+      "ignores the invalid value %j",
+      (value) => {
+        const inferred = build({});
+        const invalid = build({
+          enterAttributes: { "data-zoom-radius": value },
+          exitAttributes: { "data-zoom-radius": value },
+        });
+
+        expect(invalid.exitRadius).toBe(16);
+        expect(invalid.enterRadius).toBe(0);
+        expect(invalid.exitMedia?.radiusSource).toBe("computed");
+        expect(frames(invalid)).toEqual(frames(inferred));
+      },
+    );
+  });
+
   it("atomically omits media geometry when one endpoint is unresolved", () => {
     const input = buildInput(
       resolvedPair({ enterFit: "fill" }),

@@ -109,12 +109,6 @@ const AT_A_GLANCE: ReactNode[][] = [
     c("data-hero-aspect-ratio"),
     <>Nothing: the image&apos;s own dimensions and {c("object-fit")}</>,
   ],
-  [
-    <>
-      {c("data-hero-radius")}, {c("data-zoom-radius")}
-    </>,
-    <>Nothing: CSS {c("border-radius")} on the keyed element or its clip</>,
-  ],
   [<>Route pattern {c('"*"')}</>, c('"/**"')],
   [
     c("IntegratorProvider.fromSpring(config)"),
@@ -133,10 +127,7 @@ const SILENT: ReactNode[][] = [
   [c("zoom({ fade: true })"), "Ignored; plays the default variant."],
   [c("data-hero-key"), "No pair is found, so Hero does nothing."],
   [
-    <>
-      {c("data-hero-aspect-ratio")}, {c("data-hero-radius")},{" "}
-      {c("data-zoom-radius")}
-    </>,
+    c("data-hero-aspect-ratio"),
     "Ignored; geometry comes from the DOM and CSS.",
   ],
   [
@@ -430,17 +421,25 @@ export function MigrationV8Body() {
           <Heading3>Aspect ratio and radius hints</Heading3>
         </div>
         <p className={`mt-2 ${body}`}>
-          {c("data-hero-aspect-ratio")}, {c("data-hero-radius")} and{" "}
-          {c("data-zoom-radius")} are no longer read, and there is no override
-          left. Put the key on an {c("<img>")}, or on a wrapper with exactly one
-          direct {c("<img>")} child. The ratio comes from the image&apos;s
-          natural size, or from its {c("width")} and {c("height")} attributes
-          before it loads; the fit comes from a centered {c("object-fit:")}{" "}
-          {c("cover")} or {c("contain")}. Corners come from the CSS{" "}
-          {c("border-radius")} on the keyed element or a clipping ancestor
-          inside the page. Each corner is read separately, so{" "}
+          {c("data-hero-aspect-ratio")} is no longer read. Put the key on an{" "}
+          {c("<img>")}, or on a wrapper with exactly one direct {c("<img>")}{" "}
+          child. The ratio comes from the image&apos;s natural size, or from its{" "}
+          {c("width")} and {c("height")} attributes before it loads; the fit
+          comes from a centered {c("object-fit:")} {c("cover")} or{" "}
+          {c("contain")}.
+        </p>
+        <p className={`mt-4 ${body}`}>
+          {c("data-hero-radius")} and {c("data-zoom-radius")} stay. Corners come
+          from the CSS {c("border-radius")} on the keyed element or a clipping
+          ancestor inside the page by default, each corner read separately, so{" "}
           {c("border-radius: 16px 16px 0 0")} keeps its square bottom corners
-          through the transition.
+          through the transition. If that is not the shape you want, set the
+          attribute on the keyed element to state the corners yourself. It takes
+          the {c("border-radius")} shorthand in px: {c('"16"')} works as before,
+          and {c('"16 16 0 0"')} rounds only the top. Two things differ from
+          7.x: the value is clamped to the box the way CSS clamps a radius, and
+          a value that is not one to four px lengths, such as {c('"1rem"')}, is
+          ignored instead of being read by its leading number.
         </p>
         <BeforeAfter before={MEDIA_HINTS_BEFORE} after={MEDIA_HINTS_AFTER} />
       </Section>

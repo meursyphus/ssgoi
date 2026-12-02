@@ -38,11 +38,12 @@ const layers = (page: Page, progress: number) =>
   }, progress);
 
 for (const effect of ["hero", "zoom"] as const) {
-  // The rounded top is the image's own `border-radius: 40px 40px 0 0`, or
-  // comes from the `overflow: hidden` card the image is the top of.
-  for (const source of ["image", "card"] as const) {
+  // The rounded top is the image's own `border-radius: 40px 40px 0 0`, comes
+  // from the `overflow: hidden` card the image is the top of, or is a
+  // clip-path whose corners `data-hero-radius` / `data-zoom-radius` states.
+  for (const source of ["image", "card", "attribute"] as const) {
     for (const direction of ["forward", "backward"] as const) {
-      test(`${effect} ${direction} keeps the square bottom corners of a rounded-top ${source} square`, async ({
+      test(`${effect} ${direction} keeps square bottom corners under a rounded top (${source})`, async ({
         page,
       }) => {
         await page.goto("/tests/corner-radii.html");

@@ -269,6 +269,34 @@ describe("zoom tile corner radii", () => {
     ]);
   });
 
+  it("keeps the per-corner tile keyframes byte for byte", () => {
+    const corners = input({
+      ...tall,
+      exitRadius: 16,
+      exitCornerRadii: [16, 16, 0, 0],
+    });
+
+    expect(
+      [0, 0.5, 1].map((progress) => createZoomIn(corners).animate(progress)),
+    ).toEqual([
+      {
+        clipPath:
+          "inset(0% 0% 55.55555555555556% 0% round 11.11111111111111% 11.11111111111111% 0% 0% / 4.938271604938271% 4.938271604938271% 0% 0%)",
+        transform: "translate(-108px, -98px) scale(0.36, 0.36)",
+      },
+      {
+        clipPath:
+          "inset(0% 0% 27.77777777777778% 0% round 2.9411764705882355% 2.9411764705882355% 0% 0% / 1.3071895424836601% 1.3071895424836601% 0% 0%)",
+        transform:
+          "translate(-54px, -49px) scale(0.6799999999999999, 0.6799999999999999)",
+      },
+      {
+        clipPath: "inset(0% 0% 0% 0% round 0% 0% 0% 0% / 0% 0% 0% 0%)",
+        transform: "translate(0px, 0px) scale(1, 1)",
+      },
+    ]);
+  });
+
   it.each([createZoomIn, createZoomOut])(
     "keeps the square bottom corners of a rounded-top card square",
     (createAnimation) => {

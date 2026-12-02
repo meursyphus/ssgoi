@@ -509,6 +509,7 @@ export const TRANSITION_DOCS: TransitionDoc[] = [
         "You may mark multiple distinct key pairs; Hero animates every pair it can match.",
         "Keep each identity unique on a page. If a key is duplicated, the first element in DOM order is used.",
         "Pairs without a matching key on the other page are skipped.",
+        'Corners are read from the CSS border-radius, each corner separately. To state them yourself, add data-hero-radius to the keyed element: "16", or "16 16 0 0" in border-radius order.',
       ],
       failure:
         "With no matching pairs, Hero has no shared element to animate and becomes a no-op.",
@@ -617,6 +618,7 @@ export const TRANSITION_DOCS: TransitionDoc[] = [
         "A list may contain many exit markers as long as each key is unique.",
         "The detail page must contain exactly one enter marker.",
         "If the same exit key is duplicated, the first element in DOM order is used.",
+        'Corners are read from the CSS border-radius, each corner separately. To state them yourself, add data-zoom-radius to the keyed element: "16", or "16 16 0 0" in border-radius order.',
       ],
       failure:
         "An empty, missing, or mismatched key is a no-op. Zero or more than one enter marker on the destination is also a no-op.",

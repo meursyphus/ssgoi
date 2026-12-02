@@ -18,6 +18,7 @@ import {
   type MediaRect,
 } from "../media-geometry";
 import { Z_FOREGROUND } from "../stacking";
+import { ZOOM_RADIUS } from "./keys";
 import { buildTileGeometry } from "./zoom-element";
 import type { ZoomContributeCtx } from "./types";
 
@@ -177,7 +178,7 @@ export function crossfadeZoomVisuals(ctx: ZoomContributeCtx): WebAnimation[] {
       resolved.enterEl,
       input.enterRect,
       (element) => getClientRect(tile, element),
-      { clipRoot: tile },
+      { clipRoot: tile, radiusAttribute: ZOOM_RADIUS },
     );
   const radiusSource = geometry.contentAware
     ? detailGeometry.radiusSource

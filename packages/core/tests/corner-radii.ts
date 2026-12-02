@@ -12,8 +12,12 @@ const picture =
 
 type Options = {
   effect: "hero" | "zoom";
-  /** Where the rounded top comes from: the image, or the card clipping it. */
-  source: "image" | "card";
+  /**
+   * Where the rounded top comes from: the image's `border-radius`, the card
+   * clipping it, or a clip-path with the corners stated in the radius
+   * attribute.
+   */
+  source: "image" | "card" | "attribute";
   direction?: "forward" | "backward";
 };
 let animation: Animation | undefined;
@@ -30,9 +34,14 @@ async function setup({ effect, source, direction = "forward" }: Options) {
   scene.replaceChildren();
   const list = document.createElement("article");
   list.className = "page list";
-  const thumb = `<img ${source === "image" ? 'class="thumb"' : ""} data-${effect}-exit-key="photo" src="${picture}">`;
+  const attributes = {
+    image: 'class="thumb"',
+    card: "",
+    attribute: `class="shaped" data-${effect}-radius="40px 40px 0 0"`,
+  }[source];
+  const thumb = `<img ${attributes} data-${effect}-exit-key="photo" src="${picture}">`;
   list.innerHTML =
-    source === "image" ? thumb : `<div class="card">${thumb}</div>`;
+    source === "card" ? `<div class="card">${thumb}</div>` : thumb;
   const detail = document.createElement("article");
   detail.className = "page detail";
   detail.innerHTML = `<img class="photo" data-${effect}-enter-key="photo" src="${picture}">`;
