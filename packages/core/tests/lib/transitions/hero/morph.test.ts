@@ -317,3 +317,364 @@ describe("hero clipped media morph", () => {
     },
   );
 });
+
+/** `border-radius` shorthand order: top left, top right, bottom right, bottom left. */
+function setCorners(el: HTMLElement, corners: readonly string[]): HTMLElement {
+  Object.assign(el.style, {
+    borderTopLeftRadius: corners[0],
+    borderTopRightRadius: corners[1],
+    borderBottomRightRadius: corners[2],
+    borderBottomLeftRadius: corners[3],
+  });
+  return el;
+}
+
+/** On-screen radius of each corner of a copy placed at `plan.toContent`. */
+function shownCorners(
+  plan: NonNullable<ReturnType<typeof buildHeroMorphPlan>>,
+  t: number,
+): number[] {
+  const style = plan.styleFor(t, 1 - t);
+  const [sx, sy] = /scale\((.+), (.+)\)/
+    .exec(style.transform)!
+    .slice(1)
+    .map(Number);
+  const [x, y] = style.clipPath
+    .split(" round ")[1]!
+    .slice(0, -1)
+    .split(" / ")
+    .map((axis) => axis.split(" ").map((value) => Number.parseFloat(value)));
+  expect(x).toHaveLength(4);
+  return x!.map((percent, i) => {
+    const radius = (percent / 100) * plan.toContent.width * sx!;
+    // Each corner stays circular on screen.
+    expect((y![i]! / 100) * plan.toContent.height * sy!).toBeCloseTo(radius, 6);
+    return radius;
+  });
+}
+
+function morph(from: HTMLElement, to: HTMLElement) {
+  const fromPage = element(new Rect(0, 0, 800, 800), [from]);
+  const toPage = element(new Rect(0, 0, 800, 800), [to]);
+  const root = element(new Rect(0, 0, 800, 800), [fromPage, toPage]);
+  return buildHeroMorphPlan(
+    root,
+    { key: "photo", fromEl: from, toEl: to },
+    700,
+    fromPage,
+    toPage,
+  )!;
+}
+
+describe("hero corner radii", () => {
+  const cardBox = new Rect(30, 500, 160, 160);
+  const detailBox = new Rect(0, 0, 400, 400);
+
+  it("keeps a uniform radius morph byte for byte", () => {
+    vi.stubGlobal("DOMRect", Rect);
+    const plan = morph(
+      element(cardBox, [], "visible", "16px"),
+      element(detailBox, [], "visible", "4px"),
+    );
+
+    expect([0, 0.25, 0.5, 1].map((t) => plan.styleFor(t, 1 - t))).toEqual([
+      {
+        transform: "translate(-90px, 380px) scale(0.4, 0.4)",
+        clipPath: "inset(0% 0% 0% 0% round 10% 10% 10% 10% / 10% 10% 10% 10%)",
+      },
+      {
+        transform: "translate(-67.5px, 285px) scale(0.55, 0.55)",
+        clipPath:
+          "inset(0% 0% 0% 0% round 5.909090909090908% 5.909090909090908% 5.909090909090908% 5.909090909090908% / 5.909090909090908% 5.909090909090908% 5.909090909090908% 5.909090909090908%)",
+      },
+      {
+        transform: "translate(-45px, 190px) scale(0.7, 0.7)",
+        clipPath:
+          "inset(0% 0% 0% 0% round 3.571428571428572% 3.571428571428572% 3.571428571428572% 3.571428571428572% / 3.571428571428572% 3.571428571428572% 3.571428571428572% 3.571428571428572%)",
+      },
+      {
+        transform: "translate(0px, 0px) scale(1, 1)",
+        clipPath: "inset(0% 0% 0% 0% round 1% 1% 1% 1% / 1% 1% 1% 1%)",
+      },
+    ]);
+  });
+
+  it.each([false, true])(
+    "keeps the square bottom corners of a rounded-top card image square (reverse: %s)",
+    (reverse) => {
+      vi.stubGlobal("DOMRect", Rect);
+      const card = setCorners(element(cardBox), ["16px", "16px", "0px", "0px"]);
+      const detail = element(detailBox);
+      const plan = reverse ? morph(detail, card) : morph(card, detail);
+      // Both the copies and the real image drop their CSS radius for the clip.
+      expect(plan.resetRadius).toBe(true);
+
+      const at = (cardShare: number) =>
+        shownCorners(plan, reverse ? cardShare : 1 - cardShare);
+      for (const [cardShare, top] of [
+        [1, 16],
+        [0.75, 12],
+        [0.5, 8],
+        [0, 0],
+      ] as const) {
+        const corners = at(cardShare);
+        expect(corners[0]).toBeCloseTo(top, 6);
+        expect(corners[1]).toBeCloseTo(top, 6);
+        expect(corners[2]).toBe(0);
+        expect(corners[3]).toBe(0);
+      }
+    },
+  );
+
+  it("morphs between a uniform radius and unequal corners", () => {
+    vi.stubGlobal("DOMRect", Rect);
+    const plan = morph(
+      element(cardBox, [], "visible", "12px"),
+      setCorners(element(detailBox), ["0px", "0px", "24px", "24px"]),
+    );
+
+    const expected = (t: number) => [
+      12 * (1 - t),
+      12 * (1 - t),
+      12 * (1 - t) + 24 * t,
+      12 * (1 - t) + 24 * t,
+    ];
+    for (const t of [0, 0.5, 1]) {
+      shownCorners(plan, t).forEach((corner, i) =>
+        expect(corner).toBeCloseTo(expected(t)[i]!, 6),
+      );
+    }
+  });
+
+  it("morphs every corner between two different sets", () => {
+    vi.stubGlobal("DOMRect", Rect);
+    const plan = morph(
+      setCorners(element(cardBox), ["16px", "16px", "0px", "0px"]),
+      setCorners(element(detailBox), ["0px", "32px", "8px", "0px"]),
+    );
+
+    shownCorners(plan, 0.5).forEach((corner, i) =>
+      expect(corner).toBeCloseTo([8, 24, 4, 0][i]!, 6),
+    );
+  });
+
+  it("clamps rounded-t-full to the pill top the card paints", () => {
+    vi.stubGlobal("DOMRect", Rect);
+    const plan = morph(
+      setCorners(element(cardBox), [
+        "3.35544e+07px",
+        "3.35544e+07px",
+        "0px",
+        "0px",
+      ]),
+      element(detailBox),
+    );
+
+    shownCorners(plan, 0).forEach((corner, i) =>
+      expect(corner).toBeCloseTo([80, 80, 0, 0][i]!, 6),
+    );
+    shownCorners(plan, 0.5).forEach((corner, i) =>
+      expect(corner).toBeCloseTo([40, 40, 0, 0][i]!, 6),
+    );
+  });
+
+  it("keeps unequal corners of clipping panels that are not images", () => {
+    vi.stubGlobal("DOMRect", Rect);
+    const label = () => element(new Rect(0, 0, 10, 10), [], "visible", "0px");
+    // Two children: no unambiguous image, so the pair uses its bboxes.
+    const card = setCorners(element(cardBox, [label(), label()], "hidden"), [
+      "16px",
+      "16px",
+      "0px",
+      "0px",
+    ]);
+    const sheet = element(detailBox, [label(), label()], "hidden");
+    const plan = morph(card, sheet);
+
+    shownCorners(plan, 0).forEach((corner, i) =>
+      expect(corner).toBeCloseTo([16, 16, 0, 0][i]!, 6),
+    );
+    shownCorners(plan, 0.5).forEach((corner, i) =>
+      expect(corner).toBeCloseTo([8, 8, 0, 0][i]!, 6),
+    );
+  });
+});
+
+function withRadiusAttribute(el: HTMLElement, value: string): HTMLElement {
+  el.getAttribute = (name: string) =>
+    name === "data-hero-radius" ? value : null;
+  return el;
+}
+
+describe("hero data-hero-radius", () => {
+  const cardBox = new Rect(30, 500, 160, 160);
+  const detailBox = new Rect(0, 0, 400, 400);
+  const frames = (plan: ReturnType<typeof morph>) =>
+    [0, 0.25, 0.5, 0.75, 1].map((t) => plan.styleFor(t, 1 - t));
+
+  it("emits the per-corner keyframes of the CSS reading when no attribute is set", () => {
+    vi.stubGlobal("DOMRect", Rect);
+    const plan = morph(
+      setCorners(element(cardBox), ["16px", "16px", "0px", "0px"]),
+      element(detailBox),
+    );
+
+    expect([0, 0.5, 1].map((t) => plan.styleFor(t, 1 - t))).toEqual([
+      {
+        transform: "translate(-90px, 380px) scale(0.4, 0.4)",
+        clipPath: "inset(0% 0% 0% 0% round 10% 10% 0% 0% / 10% 10% 0% 0%)",
+      },
+      {
+        transform: "translate(-45px, 190px) scale(0.7, 0.7)",
+        clipPath:
+          "inset(0% 0% 0% 0% round 2.857142857142857% 2.857142857142857% 0% 0% / 2.857142857142857% 2.857142857142857% 0% 0%)",
+      },
+      {
+        transform: "translate(0px, 0px) scale(1, 1)",
+        clipPath: "inset(0% 0% 0% 0% round 0% 0% 0% 0% / 0% 0% 0% 0%)",
+      },
+    ]);
+  });
+
+  it.each(["16", "16px", "16 16", "16 16 16 16"])(
+    "moves like a CSS radius of 16px for data-hero-radius=%j",
+    (value) => {
+      vi.stubGlobal("DOMRect", Rect);
+      const css = morph(
+        element(cardBox, [], "visible", "16px"),
+        element(detailBox, [], "visible", "4px"),
+      );
+      const stated = morph(
+        withRadiusAttribute(element(cardBox), value),
+        element(detailBox, [], "visible", "4px"),
+      );
+
+      expect(frames(stated)).toEqual(frames(css));
+      expect(stated.resetRadius).toBe(true);
+    },
+  );
+
+  it("overrides a CSS radius that was read successfully", () => {
+    vi.stubGlobal("DOMRect", Rect);
+    // CSS says 16px all round; the attribute says the bottom is square.
+    const plan = morph(
+      withRadiusAttribute(
+        element(cardBox, [], "visible", "16px"),
+        "16px 16px 0 0",
+      ),
+      element(detailBox),
+    );
+
+    for (const [t, top] of [
+      [0, 16],
+      [0.5, 8],
+      [1, 0],
+    ] as const) {
+      const corners = shownCorners(plan, t);
+      expect(corners[0]).toBeCloseTo(top, 6);
+      expect(corners[1]).toBeCloseTo(top, 6);
+      expect(corners[2]).toBe(0);
+      expect(corners[3]).toBe(0);
+    }
+  });
+
+  it("morphs stated corners on one end into inferred corners on the other", () => {
+    vi.stubGlobal("DOMRect", Rect);
+    const plan = morph(
+      element(cardBox, [], "visible", "12px"),
+      withRadiusAttribute(element(detailBox), "0 0 24 24"),
+    );
+
+    for (const t of [0, 0.5, 1]) {
+      const expected = [
+        12 * (1 - t),
+        12 * (1 - t),
+        12 * (1 - t) + 24 * t,
+        12 * (1 - t) + 24 * t,
+      ];
+      shownCorners(plan, t).forEach((corner, i) =>
+        expect(corner).toBeCloseTo(expected[i]!, 6),
+      );
+    }
+  });
+
+  it("squares a rounded element with data-hero-radius=0", () => {
+    vi.stubGlobal("DOMRect", Rect);
+    const label = () => element(new Rect(0, 0, 10, 10));
+    // Not images: without the attribute nothing would reset the CSS radius.
+    const card = withRadiusAttribute(
+      element(cardBox, [label(), label()], "hidden", "16px"),
+      "0",
+    );
+    const sheet = element(detailBox, [label(), label()], "hidden");
+    const plan = morph(card, sheet);
+
+    expect(plan.resetRadius).toBe(true);
+    expect(plan.styleFor(0, 1).clipPath).toBe(
+      "inset(0% 0% 0% 0% round 0% 0% 0% 0% / 0% 0% 0% 0%)",
+    );
+  });
+
+  it("makes an end with a percentage radius morph", () => {
+    vi.stubGlobal("DOMRect", Rect);
+    const unread = morph(
+      element(cardBox, [], "visible", "50%"),
+      element(detailBox),
+    );
+    // Unsupported: the clip stays square and the copies keep their CSS radius.
+    expect(unread.resetRadius).toBe(false);
+    expect(unread.styleFor(0, 1).clipPath).toContain("round 0% 0% 0% 0%");
+
+    const stated = morph(
+      withRadiusAttribute(element(cardBox, [], "visible", "50%"), "9999"),
+      element(detailBox),
+    );
+    expect(stated.resetRadius).toBe(true);
+    shownCorners(stated, 0).forEach((corner) => expect(corner).toBeCloseTo(80));
+    shownCorners(stated, 0.5).forEach((corner) =>
+      expect(corner).toBeCloseTo(40),
+    );
+  });
+
+  it("morphs two ends whose CSS radii cannot be read once both state theirs", () => {
+    vi.stubGlobal("DOMRect", Rect);
+    const plan = morph(
+      withRadiusAttribute(element(cardBox, [], "visible", "50%"), "80"),
+      withRadiusAttribute(
+        element(detailBox, [], "visible", "10px 20px"),
+        "24 24 0 0",
+      ),
+    );
+
+    expect(plan.resetRadius).toBe(true);
+    for (const t of [0, 0.5, 1]) {
+      const expected = [
+        80 * (1 - t) + 24 * t,
+        80 * (1 - t) + 24 * t,
+        80 * (1 - t),
+        80 * (1 - t),
+      ];
+      shownCorners(plan, t).forEach((corner, i) =>
+        expect(corner).toBeCloseTo(expected[i]!, 6),
+      );
+    }
+  });
+
+  it.each(["", "-4", "50%", "16 16 0 0 0", "16 / 8"])(
+    "ignores the invalid value %j",
+    (value) => {
+      vi.stubGlobal("DOMRect", Rect);
+      const corners = ["16px", "16px", "0px", "0px"];
+      const inferred = morph(
+        setCorners(element(cardBox), corners),
+        element(detailBox),
+      );
+      const invalid = morph(
+        withRadiusAttribute(setCorners(element(cardBox), corners), value),
+        element(detailBox),
+      );
+
+      expect(frames(invalid)).toEqual(frames(inferred));
+    },
+  );
+});

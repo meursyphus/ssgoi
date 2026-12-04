@@ -35,7 +35,7 @@ import {
 } from "../crossfade";
 import { placeCrossfadeCopy, preserveStyles, stackHeroPages } from "./in-place";
 import { insetClipPath } from "../inset-clip";
-import { HERO_ENTER_KEY, HERO_EXIT_KEY } from "./keys";
+import { HERO_ENTER_KEY, HERO_EXIT_KEY, HERO_RADIUS } from "./keys";
 import { HERO_CHROME_PROVIDERS, HERO_VARIANT_PROVIDERS } from "./provider";
 import type {
   HeroAnimationName,
@@ -55,8 +55,9 @@ const DEFAULT_MAX_DISTANCE = 700;
  * Content/window rect resolution
  *
  * A direct image or one unambiguous direct image child auto-resolves intrinsic
- * ratio, computed object-fit, clipping window, and simple uniform CSS radius.
- * Ambiguous structures retain bbox geometry.
+ * ratio, computed object-fit, clipping window, and per-corner CSS pixel radii.
+ * Ambiguous structures retain bbox geometry. `data-hero-radius` on the keyed
+ * element states the corners instead of the CSS reading.
  * ──────────────────────────────────────────────────────────────────────────── */
 
 function getHeroRect(
@@ -76,7 +77,10 @@ function getHeroRect(
     };
   };
   const bbox = measure(el);
-  return resolveElementMediaGeometry(el, bbox, measure, { clipRoot });
+  return resolveElementMediaGeometry(el, bbox, measure, {
+    clipRoot,
+    radiusAttribute: HERO_RADIUS,
+  });
 }
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -212,7 +216,10 @@ export function shouldResetHeroRadius(
     from.mediaElement !== null ||
     to.mediaElement !== null ||
     from.radiusSource === "computed" ||
-    to.radiusSource === "computed"
+    to.radiusSource === "computed" ||
+    // Stated corners replace the CSS radius even when they are 0.
+    from.radiusSource === "explicit" ||
+    to.radiusSource === "explicit"
   );
 }
 

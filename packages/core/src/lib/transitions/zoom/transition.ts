@@ -29,12 +29,10 @@ import type {
   ZoomVariant,
 } from "./types";
 import { PAGE_CONTAIN } from "../containment";
+import { ZOOM_ENTER_KEY, ZOOM_EXIT_KEY, ZOOM_RADIUS } from "./keys";
 import { isRendered, waitForSharedTarget } from "../shared-target";
 
 export type { ZoomType, ZoomVariant, NormalizedZoomOptions } from "./types";
-
-const ZOOM_ENTER_KEY = "data-zoom-enter-key";
-const ZOOM_EXIT_KEY = "data-zoom-exit-key";
 
 function sameRect(
   a: { left: number; top: number; width: number; height: number },
@@ -103,13 +101,13 @@ export function buildInput(
     resolved.enterEl,
     enterRect,
     (mediaEl) => getClientRect(enterPage, mediaEl),
-    { clipRoot: enterPage },
+    { clipRoot: enterPage, radiusAttribute: ZOOM_RADIUS },
   );
   const exitMedia = resolveElementMediaGeometry(
     resolved.exitEl,
     exitRect,
     (mediaEl) => getClientRect(exitPage, mediaEl),
-    { clipRoot: exitPage },
+    { clipRoot: exitPage, radiusAttribute: ZOOM_RADIUS },
   );
   const [normalizedEnterMedia, normalizedExitMedia] =
     normalizeMediaGeometryPair(enterMedia, exitMedia);
@@ -125,9 +123,16 @@ export function buildInput(
     width: pageRect.width,
     height: pageRect.height,
   };
-  const enterRadius = sameRect(normalizedEnterMedia.window, pageBounds)
-    ? normalizedEnterMedia.radius
-    : 0;
+  // The tile is the whole page: a radius read from CSS on a region inside
+  // it is not the page's corner. Stated corners are taken as given.
+  const enterShapesTile =
+    normalizedEnterMedia.radiusSource === "explicit" ||
+    sameRect(normalizedEnterMedia.window, pageBounds);
+  const enterRadius = enterShapesTile ? normalizedEnterMedia.radius : 0;
+  const enterCornerRadii = enterShapesTile
+    ? normalizedEnterMedia.cornerRadii
+    : undefined;
+  const exitCornerRadii = normalizedExitMedia.cornerRadii;
 
   return {
     enterRect,
@@ -142,6 +147,8 @@ export function buildInput(
     scrollOffset,
     enterRadius,
     exitRadius: normalizedExitMedia.radius,
+    ...(enterCornerRadii ? { enterCornerRadii } : {}),
+    ...(exitCornerRadii ? { exitCornerRadii } : {}),
   };
 }
 

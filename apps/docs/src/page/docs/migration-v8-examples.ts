@@ -15,7 +15,7 @@ export type MigrationExample = {
   after: string;
 };
 
-export const FIND_USAGES = `grep -rnE --exclude-dir=node_modules --exclude-dir=.next --exclude-dir=dist '@ssgoi/[a-z-]+/(nextjs|remix|react-router|tanstack-router|sveltekit|vue-router|nuxt|solid-router|solidstart|qwik-city|router|expo-router|unplugin)|(^|[^A-Za-z])SsgoiTransition\\b|SsgoiRouteBoundary|ssgoiRouteBoundary|ssgoiTransition|routeKey|parallelRoutesKey|feel:|"crossfade"|background-scale|fade: true|data-hero-key|data-hero-aspect-ratio|data-hero-radius|data-zoom-radius|fromSpring|TrackPatch|SsgoiTransitionsOption' .
+export const FIND_USAGES = `grep -rnE --exclude-dir=node_modules --exclude-dir=.next --exclude-dir=dist '@ssgoi/[a-z-]+/(nextjs|remix|react-router|tanstack-router|sveltekit|vue-router|nuxt|solid-router|solidstart|qwik-city|router|expo-router|unplugin)|(^|[^A-Za-z])SsgoiTransition\\b|SsgoiRouteBoundary|ssgoiRouteBoundary|ssgoiTransition|routeKey|parallelRoutesKey|feel:|"crossfade"|background-scale|fade: true|data-hero-key|data-hero-aspect-ratio|fromSpring|TrackPatch|SsgoiTransitionsOption' .
 
 # Patterns too generic for one search; review these hits by hand:
 grep -rnE --exclude-dir=node_modules --exclude-dir=.next --exclude-dir=dist '["'"'"']\\*["'"'"']|\\.set\\(["'"'"']' .`;
@@ -481,10 +481,11 @@ export const MEDIA_HINTS_AFTER = `<div
   />
 </div>
 
+{/* Corners are read from CSS; the attribute states them directly. */}
 <img
   data-zoom-exit-key={photo.id}
+  data-zoom-radius="16 16 0 0"
   src={photo.thumbnail}
-  style={{ borderRadius: 16 }}
 />`;
 
 /* -------------------------------------------------------------------------- */

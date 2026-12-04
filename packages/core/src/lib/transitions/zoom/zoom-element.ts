@@ -55,6 +55,7 @@ export function buildTileGeometry(input: ZoomAnimationInput): TileGeometry {
     startWindow: input.enterRect,
     scaleX: input.exitRect.width / input.enterRect.width,
     scaleY: input.exitRect.height / input.enterRect.height,
+    exitCornerRadii: input.exitCornerRadii,
     partial: false,
   });
 
@@ -105,7 +106,7 @@ export function buildTileGeometry(input: ZoomAnimationInput): TileGeometry {
     startWindow: shown,
     scaleX,
     scaleY,
-    exitCornerRadii: exitMedia.cornerRadii,
+    exitCornerRadii: input.exitCornerRadii ?? exitMedia.cornerRadii,
     partial: !containsRect(enterMedia.window, startWindow),
   };
 }
@@ -134,17 +135,28 @@ function clipRadius(
   };
 }
 
+/** One radius while both ends are uniform, otherwise one per corner. */
 function interpolatedRadii(
   exitRadius: number,
   enterRadius: number,
   exitCorners: MediaCornerRadii | undefined,
+  enterCorners: MediaCornerRadii | undefined,
   tileProgress: number,
   scaleX: number,
   scaleY: number,
 ): { x: number; y: number }[] {
-  return (exitCorners ?? [exitRadius]).map((corner) =>
+  const exit =
+    exitCorners ??
+    (enterCorners
+      ? [exitRadius, exitRadius, exitRadius, exitRadius]
+      : [exitRadius]);
+  return exit.map((corner, i) =>
     clipRadius(
-      Math.max(0, corner * tileProgress + enterRadius * (1 - tileProgress)),
+      Math.max(
+        0,
+        corner * tileProgress +
+          (enterCorners?.[i] ?? enterRadius) * (1 - tileProgress),
+      ),
       scaleX,
       scaleY,
     ),
@@ -178,6 +190,7 @@ export function createZoomIn(input: ZoomAnimationInput): ZoomAnimationConfig {
         exitRadius,
         enterRadius,
         geometry.exitCornerRadii,
+        input.enterCornerRadii,
         u,
         sx,
         sy,
@@ -238,6 +251,7 @@ export function createZoomOut(input: ZoomAnimationInput): ZoomAnimationConfig {
         exitRadius,
         enterRadius,
         geometry.exitCornerRadii,
+        input.enterCornerRadii,
         closing,
         sx,
         sy,
