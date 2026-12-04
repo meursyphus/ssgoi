@@ -43,7 +43,7 @@ test("unsupported web transitions and scroll restoration fail explicitly", () =>
       {
         on: "/**",
         transition: slide(),
-        preserveScroll: { from: false, to: true },
+        preserveScroll: "history",
       },
     ],
   } as unknown as SsgoiConfig;

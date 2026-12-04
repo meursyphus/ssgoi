@@ -15,10 +15,10 @@ import {
   projectedWindowRect,
   resolveElementMediaGeometry,
   type MediaGeometry,
-  type MediaFit,
   type MediaRect,
 } from "../media-geometry";
-import { fallbackHeroFit } from "./fit";
+import { collectKeyed, pickSharedElement } from "../shared-key";
+import { isRendered, waitForSharedTarget } from "../shared-target";
 import { createHeroExitLayer, usesHeroExitLayer } from "./exit-layer";
 import {
   TEMPORARY_SELECTOR,
@@ -36,7 +36,7 @@ import {
 } from "../crossfade";
 import { placeCrossfadeCopy, preserveStyles, stackHeroPages } from "./in-place";
 import { insetClipPath } from "../inset-clip";
-import { HERO_ENTER_KEY, HERO_EXIT_KEY, HERO_LEGACY_KEY } from "./keys";
+import { HERO_ENTER_KEY, HERO_EXIT_KEY, HERO_RADIUS } from "./keys";
 import { HERO_CHROME_PROVIDERS, HERO_VARIANT_PROVIDERS } from "./provider";
 import type {
   HeroAnimationName,
@@ -52,24 +52,18 @@ export type { HeroType, HeroVariant, NormalizedHeroOptions } from "./types";
 
 const DEFAULT_MAX_DISTANCE = 700;
 
-/** @deprecated Intrinsic media dimensions are inferred automatically. */
-const LEGACY_HERO_ASPECT_KEY = "data-hero-aspect-ratio";
-/** @deprecated Border radius is inferred from the keyed clipping window. */
-const LEGACY_HERO_RADIUS_KEY = "data-hero-radius";
-
 /* ────────────────────────────────────────────────────────────────────────────
  * Content/window rect resolution
  *
  * A direct image or one unambiguous direct image child auto-resolves intrinsic
- * ratio, computed object-fit, clipping window, and simple uniform CSS radius.
- * Ambiguous structures retain bbox geometry. Deprecated aspect/radius data
- * attributes remain compatibility overrides for already-published markup.
+ * ratio, computed object-fit, clipping window, and per-corner CSS pixel radii.
+ * Ambiguous structures retain bbox geometry. `data-hero-radius` on the keyed
+ * element states the corners instead of the CSS reading.
  * ──────────────────────────────────────────────────────────────────────────── */
 
 function getHeroRect(
   container: HTMLElement,
   el: HTMLElement,
-  fit: MediaFit,
   clipRoot: HTMLElement,
 ): MediaGeometry {
   const measure = (target: HTMLElement) => {
@@ -86,30 +80,13 @@ function getHeroRect(
   const bbox = measure(el);
   return resolveElementMediaGeometry(el, bbox, measure, {
     clipRoot,
-    fallbackFit: fit,
-    legacyAspectRatioAttribute: LEGACY_HERO_ASPECT_KEY,
-    legacyRadiusAttribute: LEGACY_HERO_RADIUS_KEY,
+    radiusAttribute: HERO_RADIUS,
   });
 }
 
 /* ────────────────────────────────────────────────────────────────────────────
  * Pair resolution — shared by every strategy.
  * ──────────────────────────────────────────────────────────────────────────── */
-
-function collectByAttr(
-  page: HTMLElement,
-  attr: string,
-): Map<string, HTMLElement> {
-  const map = new Map<string, HTMLElement>();
-  const nodes = page.querySelectorAll<HTMLElement>(`[${attr}]`);
-  for (const node of Array.from(nodes)) {
-    const key = node.getAttribute(attr);
-    if (!key) continue;
-    if (map.has(key)) continue;
-    map.set(key, node);
-  }
-  return map;
-}
 
 /**
  * Resolve new-style hero pairs from `data-hero-enter-key` (detail side) and
@@ -119,81 +96,55 @@ function collectByAttr(
  * cases the pair crossfades: in the destination parent on enter, above both
  * pages on exit.
  */
-export function resolveNewStylePairs(
+export function resolvePairs(
   fromNode: HTMLElement,
   toNode: HTMLElement,
 ): HeroPair[] {
   const pairs: HeroPair[] = [];
+  // Either node can hold kept-alive sibling routes that carry the same key:
+  // each end resolves to its rendered element (see shared-key.ts).
+  const enterEl = (key: string, candidates: HTMLElement[]) =>
+    pickSharedElement(HERO_ENTER_KEY, key, candidates)!;
+  const exitEl = (key: string, candidates: HTMLElement[]) =>
+    pickSharedElement(HERO_EXIT_KEY, key, candidates)!;
 
-  const toEnters = collectByAttr(toNode, HERO_ENTER_KEY);
-  const fromExits = collectByAttr(fromNode, HERO_EXIT_KEY);
-  for (const [key, toEl] of toEnters) {
-    const fromEl = fromExits.get(key);
-    if (!fromEl) continue;
+  const toEnters = collectKeyed(toNode, HERO_ENTER_KEY);
+  const fromExits = collectKeyed(fromNode, HERO_EXIT_KEY);
+  for (const [key, enters] of toEnters) {
+    const exits = fromExits.get(key);
+    if (!exits) continue;
     pairs.push({
       key,
-      fromEl,
-      toEl,
-      fromFit: fallbackHeroFit("exit"),
-      toFit: fallbackHeroFit("enter"),
+      fromEl: exitEl(key, exits),
+      toEl: enterEl(key, enters),
     });
   }
 
-  const fromEnters = collectByAttr(fromNode, HERO_ENTER_KEY);
-  const toExits = collectByAttr(toNode, HERO_EXIT_KEY);
-  for (const [key, fromEl] of fromEnters) {
-    const toEl = toExits.get(key);
-    if (!toEl) continue;
+  const fromEnters = collectKeyed(fromNode, HERO_ENTER_KEY);
+  const toExits = collectKeyed(toNode, HERO_EXIT_KEY);
+  for (const [key, enters] of fromEnters) {
+    const exits = toExits.get(key);
+    if (!exits) continue;
     pairs.push({
       key,
-      fromEl,
-      toEl,
-      fromFit: fallbackHeroFit("enter"),
-      toFit: fallbackHeroFit("exit"),
+      fromEl: enterEl(key, enters),
+      toEl: exitEl(key, exits),
     });
   }
 
   return pairs;
 }
 
-/**
- * Legacy fallback. `data-hero-key` is kept for backwards compatibility for
- * animation matching. New code should use `data-hero-enter-key` (detail side)
- * + `data-hero-exit-key` (list side). This branch only runs when no
- * new-style pair resolved.
- *
- * @deprecated for animation matching — use the enter/exit pair.
- */
-function resolveLegacyPairs(
+// Only the incoming end has to be laid out: the outgoing page is off screen
+// (detached or React-hidden) while the plan is prepared, in both modes.
+const pairRendered = (pair: HeroPair) => isRendered(pair.toEl);
+
+/** Pairs whose incoming end is mounted and laid out, so it can be measured. */
+function resolveRenderedPairs(
   fromNode: HTMLElement,
   toNode: HTMLElement,
 ): HeroPair[] {
-  const pairs: HeroPair[] = [];
-  const legacyEls = Array.from(
-    toNode.querySelectorAll<HTMLElement>(`[${HERO_LEGACY_KEY}]`),
-  );
-  for (const toEl of legacyEls) {
-    const key = toEl.getAttribute(HERO_LEGACY_KEY);
-    if (!key) continue;
-    const fromEl = fromNode.querySelector<HTMLElement>(
-      `[${HERO_LEGACY_KEY}="${key}"]`,
-    );
-    if (!fromEl) continue;
-    pairs.push({
-      key,
-      fromEl,
-      toEl,
-      fromFit: fallbackHeroFit("legacy"),
-      toFit: fallbackHeroFit("legacy"),
-    });
-  }
-  return pairs;
-}
-
-function resolvePairs(fromNode: HTMLElement, toNode: HTMLElement): HeroPair[] {
-  const pairs = resolveNewStylePairs(fromNode, toNode);
-  if (pairs.length > 0) return pairs;
-  return resolveLegacyPairs(fromNode, toNode);
+  return resolvePairs(fromNode, toNode).filter(pairRendered);
 }
 
 type HeroMorphStyle = {
@@ -257,9 +208,10 @@ export function shouldResetHeroRadius(
     from.mediaElement !== null ||
     to.mediaElement !== null ||
     from.radiusSource === "computed" ||
-    from.radiusSource === "legacy" ||
     to.radiusSource === "computed" ||
-    to.radiusSource === "legacy"
+    // Stated corners replace the CSS radius even when they are 0.
+    from.radiusSource === "explicit" ||
+    to.radiusSource === "explicit"
   );
 }
 
@@ -272,8 +224,8 @@ export function buildHeroMorphPlan(
 ): HeroMorphPlan | null {
   const { fromEl, toEl } = pair;
   const [fromHero, toHero] = normalizeHeroGeometryPair(
-    getHeroRect(root, fromEl, pair.fromFit, fromPage),
-    getHeroRect(root, toEl, pair.toFit, toPage),
+    getHeroRect(root, fromEl, fromPage),
+    getHeroRect(root, toEl, toPage),
   );
   const fromContent = fromHero.content;
   const fromWindow = fromHero.window;
@@ -473,7 +425,7 @@ class HeroTileStrategy implements HeroStrategy {
       const { fromVisualEl, toVisualEl } = morph;
       const sourceOpacity = retainOpacity(fromVisualEl);
       const targetOpacity = retainOpacity(toVisualEl);
-      if (usesHeroExitLayer(pair, ctx.direction)) {
+      if (usesHeroExitLayer(pair)) {
         const { layer, source, destination } = createHeroExitLayer(
           fromVisualEl,
           toVisualEl,
@@ -661,22 +613,41 @@ export const hero = (options: NormalizedHeroOptions) => {
       const resolved: Promise<HeroResolved> = Promise.all([
         args.from,
         args.to,
-      ]).then(([fromEl, toEl]) => ({ pairs: resolvePairs(fromEl, toEl) }));
+      ]).then(async ([fromEl, toEl]) => {
+        // The incoming page can arrive before the body that holds its hero
+        // (a streamed Suspense boundary) or with that body hidden while it
+        // re-suspends. Hold the plan briefly for the target to become
+        // measurable instead of resolving no pair at all.
+        const ready = () => resolveRenderedPairs(fromEl, toEl).length > 0;
+        if (!ready()) {
+          await waitForSharedTarget(toEl, ready, { signal: args.signal });
+        }
+        return { pairs: resolveRenderedPairs(fromEl, toEl) };
+      });
 
       const ctx: HeroPrepareCtx = {
         from: args.from,
         to: args.to,
         resolved,
       };
-      for (const strategy of strategies) {
-        strategy.prepare?.(ctx);
-      }
+      // Strategies snap starting styles (static chrome blanks the outgoing
+      // page); do that once the wait is over, not while it still shows.
+      const prepared = resolved.then((r) => {
+        for (const strategy of strategies) {
+          strategy.prepare?.(ctx);
+        }
+        return { resolved: r, strategies };
+      });
 
-      return resolved.then((r) => ({ resolved: r, strategies }));
+      return prepared;
     },
     animation: ({ from, to, context, resolved, strategies }) => {
-      if (resolved.pairs.length === 0) {
-        return animationGroup({ shared: [], out: [], in: [] });
+      // A pair that lost an end since prepare (the body was replaced) is
+      // re-resolved against what is on screen now. With no pair at all the
+      // chrome strategy still plays, so the pages crossfade instead of
+      // cutting.
+      if (!resolved.pairs.every(pairRendered)) {
+        resolved = { pairs: resolveRenderedPairs(from, to) };
       }
 
       // Shared `onDispose` registry — strategies push restore callbacks

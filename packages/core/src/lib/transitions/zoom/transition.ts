@@ -11,6 +11,7 @@ import { buildTileGeometry, createZoomIn, createZoomOut } from "./zoom-element";
 import { crossfadeZoomVisuals } from "./crossfade";
 import { ChromeStrategy } from "./chrome";
 import { collectOverlappingContent, fadeContent } from "./content-fade";
+import { collectPageChrome, hidePageChrome, isPageChrome } from "./page-chrome";
 import { collectContentTargets } from "../content-targets";
 import { Z_BACKGROUND, Z_FOREGROUND } from "../stacking";
 import {
@@ -28,13 +29,12 @@ import type {
   ZoomStrategy,
   ZoomVariant,
 } from "./types";
+import { PAGE_CONTAIN } from "../containment";
+import { ZOOM_ENTER_KEY, ZOOM_EXIT_KEY, ZOOM_RADIUS } from "./keys";
+import { pickSharedElement, warnSharedKeyCollision } from "../shared-key";
+import { isRendered, waitForSharedTarget } from "../shared-target";
 
 export type { ZoomType, ZoomVariant, NormalizedZoomOptions } from "./types";
-
-const ZOOM_ENTER_KEY = "data-zoom-enter-key";
-const ZOOM_EXIT_KEY = "data-zoom-exit-key";
-/** @deprecated Border radius is inferred from the keyed clipping window. */
-const LEGACY_ZOOM_RADIUS_KEY = "data-zoom-radius";
 
 function sameRect(
   a: { left: number; top: number; width: number; height: number },
@@ -49,20 +49,33 @@ function sameRect(
   );
 }
 
+// Both lookups follow the shared-key rule (see shared-key.ts): a node that
+// moves can hold kept-alive sibling routes, whose markers are not on screen.
+
+/** The one enter marker of the page: a hidden sibling route's does not count. */
 function findZoomEnter(node: HTMLElement): HTMLElement | null {
-  const elements = node.querySelectorAll(`[${ZOOM_ENTER_KEY}]`);
-  if (elements.length !== 1) return null;
-  return elements[0] as HTMLElement;
+  const elements = Array.from(
+    node.querySelectorAll<HTMLElement>(`[${ZOOM_ENTER_KEY}]`),
+  );
+  const rendered = elements.filter(isRendered);
+  const candidates = rendered.length > 0 ? rendered : elements;
+  if (candidates.length !== 1) return null;
+  const enterEl = candidates[0]!;
+  const key = enterEl.getAttribute(ZOOM_ENTER_KEY);
+  const sameKey = elements.filter(
+    (element) => element.getAttribute(ZOOM_ENTER_KEY) === key,
+  );
+  if (key && sameKey.length > 1) {
+    warnSharedKeyCollision(ZOOM_ENTER_KEY, key, sameKey);
+  }
+  return enterEl;
 }
 
 function findZoomExit(node: HTMLElement, key: string): HTMLElement | null {
-  const elements = node.querySelectorAll(`[${ZOOM_EXIT_KEY}]`);
-  for (const element of elements) {
-    if (element.getAttribute(ZOOM_EXIT_KEY) === key) {
-      return element as HTMLElement;
-    }
-  }
-  return null;
+  const candidates = Array.from(
+    node.querySelectorAll<HTMLElement>(`[${ZOOM_EXIT_KEY}]`),
+  ).filter((element) => element.getAttribute(ZOOM_EXIT_KEY) === key);
+  return pickSharedElement(ZOOM_EXIT_KEY, key, candidates) ?? null;
 }
 
 export function resolveZoom(
@@ -103,19 +116,13 @@ export function buildInput(
     resolved.enterEl,
     enterRect,
     (mediaEl) => getClientRect(enterPage, mediaEl),
-    {
-      clipRoot: enterPage,
-      legacyRadiusAttribute: LEGACY_ZOOM_RADIUS_KEY,
-    },
+    { clipRoot: enterPage, radiusAttribute: ZOOM_RADIUS },
   );
   const exitMedia = resolveElementMediaGeometry(
     resolved.exitEl,
     exitRect,
     (mediaEl) => getClientRect(exitPage, mediaEl),
-    {
-      clipRoot: exitPage,
-      legacyRadiusAttribute: LEGACY_ZOOM_RADIUS_KEY,
-    },
+    { clipRoot: exitPage, radiusAttribute: ZOOM_RADIUS },
   );
   const [normalizedEnterMedia, normalizedExitMedia] =
     normalizeMediaGeometryPair(enterMedia, exitMedia);
@@ -131,11 +138,16 @@ export function buildInput(
     width: pageRect.width,
     height: pageRect.height,
   };
-  const enterRadius =
-    normalizedEnterMedia.radiusSource === "legacy" ||
-    sameRect(normalizedEnterMedia.window, pageBounds)
-      ? normalizedEnterMedia.radius
-      : 0;
+  // The tile is the whole page: a radius read from CSS on a region inside
+  // it is not the page's corner. Stated corners are taken as given.
+  const enterShapesTile =
+    normalizedEnterMedia.radiusSource === "explicit" ||
+    sameRect(normalizedEnterMedia.window, pageBounds);
+  const enterRadius = enterShapesTile ? normalizedEnterMedia.radius : 0;
+  const enterCornerRadii = enterShapesTile
+    ? normalizedEnterMedia.cornerRadii
+    : undefined;
+  const exitCornerRadii = normalizedExitMedia.cornerRadii;
 
   return {
     enterRect,
@@ -150,6 +162,8 @@ export function buildInput(
     scrollOffset,
     enterRadius,
     exitRadius: normalizedExitMedia.radius,
+    ...(enterCornerRadii ? { enterCornerRadii } : {}),
+    ...(exitCornerRadii ? { exitCornerRadii } : {}),
   };
 }
 
@@ -169,7 +183,7 @@ class TileStrategy implements ZoomStrategy {
       el.style.willChange = "transform, clip-path, opacity";
       el.style.backfaceVisibility = "hidden";
       (el.style as CSSStyleDeclaration & { contain: string }).contain =
-        "layout paint";
+        PAGE_CONTAIN;
     });
   }
 
@@ -208,12 +222,17 @@ class TileStrategy implements ZoomStrategy {
     const toZ = isEnter ? Z_FOREGROUND : Z_BACKGROUND;
     const previousFromZIndex = from.style.zIndex;
     from.style.zIndex = fromZ;
-    // `to` is the surviving incoming page; raise/lower it and promote it to
-    // position:relative (it is in normal flow) so the z-index takes effect.
+    // `to` is the surviving incoming page; raise/lower it. A z-index only
+    // applies to a positioned box, so a page in normal flow is promoted to
+    // position:relative. A page the app positions itself (an absolute or
+    // fixed overlay, a sticky panel) keeps its own value: its geometry was
+    // measured in that layout, and `relative` would drop it back into flow
+    // for the run.
     const previousToZIndex = to.style.zIndex;
     const previousToPosition = to.style.position;
+    const promoted = getComputedStyle(to).position === "static";
     to.style.zIndex = toZ;
-    to.style.position = "relative";
+    if (promoted) to.style.position = "relative";
 
     onDispose((disposal) => {
       if (disposal.owns(tileEl)) {
@@ -233,25 +252,34 @@ class TileStrategy implements ZoomStrategy {
       }
       if (disposal.owns(to)) {
         to.style.zIndex = previousToZIndex;
-        to.style.position = previousToPosition;
+        if (promoted) to.style.position = previousToPosition;
         to.style.transformOrigin = "";
       }
     });
 
+    const tile = new WebAnimation({
+      element: tileEl,
+      integrator: IntegratorProvider.from(physics),
+      // Enter: tile expands as `t` (0 → 1). Exit: tile shrinks as `u`.
+      // Either way, feed the progress that matches the tileConfig's
+      // authored direction.
+      style:
+        feedDir === "t"
+          ? (t) => tileConfig.animate(t) as Record<string, string | number>
+          : (_t, u) => tileConfig.animate(u) as Record<string, string | number>,
+    });
+
     return [
       ...crossfade,
-      new WebAnimation({
-        element: tileEl,
-        integrator: IntegratorProvider.from(physics),
-        // Enter: tile expands as `t` (0 → 1). Exit: tile shrinks as `u` —
-        // the legacy convention from v5's outAnim path. Either way, feed
-        // the progress that matches the tileConfig's authored direction.
-        style:
-          feedDir === "t"
-            ? (t) => tileConfig.animate(t) as Record<string, string | number>
-            : (_t, u) =>
-                tileConfig.animate(u) as Record<string, string | number>,
-      }),
+      tile,
+      // Chrome the page marked with `data-zoom-chrome` stays out of the tile
+      // and fades back in as the tile comes to rest (see `./page-chrome`).
+      ...hidePageChrome(
+        collectPageChrome(tileEl, resolved.enterEl),
+        resolved.mode,
+        tile,
+        onDispose,
+      ),
     ];
   }
 }
@@ -287,7 +315,8 @@ class FadeStrategy implements ZoomStrategy {
       ? (input.enterMedia?.mediaElement ?? resolved.enterEl)
       : resolved.enterEl;
     return fadeContent(
-      this.select(page, visual),
+      // Marked chrome is hidden for the run on its own terms.
+      this.select(page, visual).filter((element) => !isPageChrome(element)),
       resolved.mode,
       physics,
       onDispose,
@@ -375,7 +404,21 @@ export const zoom = (options: NormalizedZoomOptions) => {
 
   const createDirection = (navigationDirection: NavigationDirection) =>
     ({
-      prepare: (args) => {
+      prepare: async (args) => {
+        // Same wait as hero: the enter/exit element may stream in after the
+        // page boundary, or sit hidden while its Suspense body re-suspends.
+        const [fromEl, toEl] = await Promise.all([args.from, args.to]);
+        // Only the element on the incoming page has to be laid out: the
+        // outgoing page is off screen while the plan is prepared.
+        const ready = () => {
+          const pair = resolveZoom(fromEl, toEl, navigationDirection);
+          if (pair === null) return false;
+          return isRendered(pair.mode === "enter" ? pair.enterEl : pair.exitEl);
+        };
+        if (!ready()) {
+          await waitForSharedTarget(toEl, ready, { signal: args.signal });
+        }
+
         const { strategies } = zoomStrategiesFor(options);
         const ctx: ZoomPrepareCtx = {
           from: args.from,

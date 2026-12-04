@@ -6,9 +6,9 @@ import type {
   SsgoiTransitionRule,
   SsgoiTransitionsFn,
   SsgoiTransitionContext,
-  PreserveScrollConfig,
   PrepareArgs,
   CreateElement,
+  SsgoiTransitionState,
 } from "@types";
 import { prepareOutgoing, promiseAll } from "@utils";
 import {
@@ -30,8 +30,38 @@ import {
 // Bound an abandoned async prepare, not animation playback (which may be
 // deliberately slow or paused by a host).
 const PREPARE_TIMEOUT_MS = 5000;
+// A departing page waits on screen for its successor at most this long; a
+// page that leaves for good is withdrawn after it. A late pair presents it
+// again.
+const PRESENCE_TIMEOUT_MS = 5000;
 
-type TransitionMode = "unmount" | "hidden";
+/** The resting lifecycle snapshot. Shared so server renders and idle providers agree by reference. */
+export const IDLE_TRANSITION_STATE: SsgoiTransitionState = Object.freeze({
+  status: "idle",
+  from: null,
+  to: null,
+  direction: null,
+}) as SsgoiTransitionState;
+
+/**
+ * How the departing page is kept on screen for its out-animation. Chosen
+ * where the framework's edge is detected (React hid the node, or removed it
+ * from the DOM); the run and its settle only call these and never ask which
+ * kind they hold.
+ */
+type OutgoingPresence = {
+  /** The node's clean inline styles, snapshotted before any placement. */
+  readonly restingCss: string;
+  /**
+   * Put the node on screen for its out-animation: as soon as it departs, and
+   * again when a run claims it after a withdrawal. Idempotent.
+   */
+  present(): void;
+  /** Take it off screen: no run claims it (unpaired, superseded, abandoned). */
+  withdraw(): void;
+  /** A run that still owns the node under `epoch` has ended. */
+  settle(epoch: number): void;
+};
 
 type PendingSide = {
   element: HTMLElement;
@@ -43,16 +73,14 @@ type PendingSide = {
    */
   applyScrollPolicy?: (policy: ScrollPolicy, leavingPath?: string) => void;
   /**
-   * How the outgoing page left (meaningful on the OUT side only):
-   *  - "unmount": real DOM removal (SPA frameworks, Next without
-   *    cacheComponents). The detached real node is reinserted for the OUT
-   *    animation, then removed on settle.
-   *  - "hidden":  React `<Activity>` / Next `cacheComponents` toggled it to
-   *    `display:none`. The REAL node is reused (page state preserved) and
-   *    re-hidden on settle.
-   * Absent on the IN side; defaults to "unmount".
+   * Ends the scroll-capture hold taken when this OUT left the screen. Called
+   * once its arrival is paired, superseded or cancelled.
    */
-  mode?: TransitionMode;
+  releaseLeaving?: () => void;
+  /** This IN is a kept-alive page React revealed again, not a fresh mount. */
+  revealed?: boolean;
+  /** OUT side only: how this departing page is kept on screen. */
+  presence?: OutgoingPresence;
 };
 
 type ElementAnchor = {
@@ -108,8 +136,9 @@ export function createSggoiTransitionContext(
   const resolveTransitions: SsgoiTransitionsFn =
     typeof transitions === "function" ? transitions : () => transitions;
 
+  // Construction can happen during an abandoned render or SSR. Acquire
+  // browser listeners only when register() observes a committed page.
   const swipeDetector = createSwipeBackDetector();
-  swipeDetector.initialize();
 
   // Single-path scroll identity, derived from the SAME `middleware` the matcher
   // uses, so an aliased/rewritten route records & restores scroll under one key.
@@ -129,9 +158,9 @@ export function createSggoiTransitionContext(
   const {
     initializeContext,
     beginTransition,
+    beginLeaving,
     disconnect: disconnectScroll,
     calculateScrollOffset,
-    evictScrollPosition,
     getScrollContainer,
     getPositionedParentElement,
     getScrollPosition,
@@ -204,6 +233,8 @@ export function createSggoiTransitionContext(
     currentPath: string;
     pendingOutPath: string | null;
     pathRevision: number;
+    /** A run has revealed this React-hidden node for its out-animation. */
+    revealed: boolean;
   };
   const hiddenState = new WeakMap<HTMLElement, HiddenState>();
   const owner = new WeakMap<HTMLElement, number>();
@@ -213,6 +244,35 @@ export function createSggoiTransitionContext(
   let releasePreparation: (() => void) | null = null;
   let disconnected = false;
   const restingStyles = new WeakMap<HTMLElement, string>();
+
+  // ── Lifecycle snapshot ──────────────────────────────────────────────────────
+  //
+  // `transitionState` is what the framework hooks read. It flips to
+  // "transitioning" when a matched run begins (preparation included, so it
+  // spans exactly the scroll-input lock) and back to "idle" when the LATEST run
+  // releases. A superseded run's late release must not clear the state its
+  // successor owns, so each run remembers the epoch it published under.
+  let transitionState: SsgoiTransitionState = IDLE_TRANSITION_STATE;
+  let transitionStateEpoch = 0;
+  const transitionListeners = new Set<(state: SsgoiTransitionState) => void>();
+
+  const publishTransitionState = (next: SsgoiTransitionState): void => {
+    if (
+      next.status === transitionState.status &&
+      next.from === transitionState.from &&
+      next.to === transitionState.to &&
+      next.direction === transitionState.direction
+    )
+      return;
+    transitionState = next;
+    for (const listener of [...transitionListeners]) {
+      try {
+        listener(next);
+      } catch (error) {
+        console.error("[ssgoi] transition state listener", error);
+      }
+    }
+  };
 
   const supersedePreparation = () => {
     navigationGeneration++;
@@ -250,6 +310,7 @@ export function createSggoiTransitionContext(
       el.style.cssText = state.savedCss;
       state.savedCss = null;
     }
+    state.revealed = false;
     if (state.intent === "hidden") {
       // Match React's own hidden form so a later React reveal is observable.
       state.vis.setDisplay("none", true);
@@ -263,30 +324,157 @@ export function createSggoiTransitionContext(
     }
   };
 
-  // handleHide reveals a React-hidden node before route matching so an OUT can
-  // start without a flash. Every path that decides not to run an animation must
-  // therefore settle that library-owned reveal explicitly; otherwise an
-  // unmatched/cancelled Activity navigation leaves the outgoing page visible.
-  // Claim the affected real nodes before completing a prior run, mirroring
-  // runTransition's ownership handoff, so the older cleanup cannot overwrite
-  // the latest React visibility intent.
-  const settleHiddenWithoutTransition = (
+  // ── Outgoing presence ───────────────────────────────────────────────────────
+  //
+  // The framework takes a page off screen before its successor is on screen:
+  // React hides it (`<Activity>` / cacheComponents) or removes it from the DOM,
+  // and the successor's segment can land a round trip later. SSGOI puts the
+  // page back on screen at once, out of flow at the offset the user left it,
+  // so what they were reading stays under the viewport until the run starts
+  // — nothing paints blank or from the top in between. How "on screen" is
+  // achieved is the one thing that differs per framework edge, so it is a
+  // strategy chosen at that edge; everything downstream calls it blind.
+
+  // The real node React hid: reveal it over `display:none !important` and
+  // return it to React's latest intent when done.
+  const hiddenPresence = (
+    element: HTMLElement,
+    state: HiddenState,
+  ): OutgoingPresence => ({
+    get restingCss() {
+      return state.savedCss ?? element.style.cssText;
+    },
+    present() {
+      // A concrete value, WITH !important, so an interrupting React reveal
+      // stays observable.
+      state.vis.setDisplay(state.computedDisplay || "block", true);
+      state.revealed = true;
+    },
+    withdraw() {
+      // Claim the node before completing a prior run, mirroring
+      // runTransition's ownership handoff, so the older cleanup cannot
+      // overwrite the latest React visibility intent.
+      const epoch = ++transitionEpoch;
+      owner.set(element, epoch);
+      host.complete();
+      reconcileResting(element, epoch);
+    },
+    settle(epoch) {
+      reconcileResting(element, epoch);
+    },
+  });
+
+  // The real node the framework removed: reinsert it at its old anchor and
+  // remove it when done.
+  const unmountPresence = (
+    element: HTMLElement,
+    anchor: ElementAnchor,
+  ): OutgoingPresence => {
+    const restingCss = element.style.cssText;
+    const remove = () => {
+      element.parentNode?.removeChild(element);
+    };
+    return {
+      restingCss,
+      present() {
+        const { parent, nextSibling } = anchor;
+        if (!parent || element.parentNode === parent) return;
+        if (nextSibling && parent.contains(nextSibling)) {
+          parent.insertBefore(element, nextSibling);
+        } else {
+          parent.appendChild(element);
+        }
+      },
+      withdraw: remove,
+      settle(epoch) {
+        if (owner.get(element) === epoch) owner.delete(element);
+        if (!owner.has(element)) remove();
+      },
+    };
+  };
+
+  // Place a departing node out of flow where the user left it: the position
+  // filed for its path, against a container scrolled to the top (the router
+  // or the browser scrolls the emptied container there anyway). The run
+  // re-expresses the same offset against the incoming page's scroll.
+  const placeDeparting = (element: HTMLElement, path: string): void => {
+    prepareOutgoing(element, { scrollOffset: getScrollPosition(path) });
+    getScrollContainer()?.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  };
+
+  // Present a departing node now and bound how long it may wait for a run:
+  // a page that leaves for good (a failed or abandoned navigation, a boundary
+  // unmounted for no navigation) must not stay on screen as a ghost. A pair
+  // that resolves later presents it again through the run.
+  const presentDeparting = (
+    presence: OutgoingPresence,
+    element: HTMLElement,
+    path: string,
+  ): OutgoingPresence => {
+    placeDeparting(element, path);
+    presence.present();
+    let timer: ReturnType<typeof setTimeout> | null = setTimeout(() => {
+      timer = null;
+      presence.withdraw();
+    }, PRESENCE_TIMEOUT_MS);
+    const claim = () => {
+      if (timer === null) return;
+      clearTimeout(timer);
+      timer = null;
+    };
+    return {
+      get restingCss() {
+        return presence.restingCss;
+      },
+      present() {
+        claim();
+        presence.present();
+      },
+      withdraw() {
+        claim();
+        presence.withdraw();
+      },
+      settle(epoch) {
+        claim();
+        presence.settle(epoch);
+      },
+    };
+  };
+
+  // Settle a node no run owns to React's latest intent, wiping any reveal or
+  // out-of-flow placement a hide left on it.
+  const settleUnowned = (element: HTMLElement): void => {
+    const epoch = ++transitionEpoch;
+    owner.set(element, epoch);
+    reconcileResting(element, epoch);
+  };
+
+  // A paired navigation that runs no animation (no rule owns it, or native
+  // swipe-back owns playback): the departing page goes off screen and a
+  // kept-alive incoming page returns to React's intent.
+  const settleWithoutTransition = (
     outSide: PendingSide,
     inSide?: PendingSide,
   ): void => {
-    if (outSide.mode !== "hidden") return;
+    outSide.presence?.withdraw();
+    if (inSide && hiddenState.has(inSide.element)) {
+      settleUnowned(inSide.element);
+    }
+  };
 
-    const elements = Array.from(
-      new Set([outSide.element, inSide?.element].filter(Boolean)),
-    ) as HTMLElement[];
-    const epoch = ++transitionEpoch;
-    for (const element of elements) owner.set(element, epoch);
-
-    host.complete();
-    for (const element of elements) reconcileResting(element, epoch);
+  // Whether `from` or a boundary above it is registered with this context and
+  // React-hidden (still hidden, revealed by us for its OUT, or about to be
+  // revealed by an edge the visibility observer has not dispatched yet).
+  const insideHiddenBoundary = (from: Node | null): boolean => {
+    for (let a = from; a; a = a.parentNode) {
+      if (hiddenState.get(a as HTMLElement)?.intent === "hidden") return true;
+    }
+    return false;
   };
 
   let connectionGeneration = 0;
+  // The route of the latest OUT still waiting for its IN.
+  let leavingPath: string | null = null;
 
   const runTransition = (
     config: AnyTransitionConfig,
@@ -295,7 +483,8 @@ export function createSggoiTransitionContext(
     toPath: string,
     outSide: PendingSide,
     inSide: PendingSide,
-    preserveScroll: PreserveScrollConfig,
+    // Whether the incoming page is restored to its saved scroll position.
+    restoreScroll: boolean,
   ): void => {
     const fromOriginal = outSide.element;
     const toElement = inSide.element;
@@ -306,6 +495,13 @@ export function createSggoiTransitionContext(
     const epoch = ++transitionEpoch;
     owner.set(toElement, epoch);
     owner.set(fromOriginal, epoch);
+    transitionStateEpoch = epoch;
+    publishTransitionState({
+      status: "transitioning",
+      from: fromPath,
+      to: toPath,
+      direction,
+    });
     // Acquire before superseding a pending predecessor: shared container locks
     // stay held continuously across interrupted preparations and host handoff.
     const finishScroll = beginTransition(options.scrollLock !== false);
@@ -314,33 +510,30 @@ export function createSggoiTransitionContext(
     preparation = new AbortController();
     const signal = preparation.signal;
     host.prepareHandoff();
-    for (const element of [fromOriginal, toElement]) {
-      if (!restingStyles.has(element)) {
-        restingStyles.set(
-          element,
-          hiddenState.get(element)?.savedCss ?? element.style.cssText,
-        );
-      }
+    // Clean inline styles to settle back to: the outgoing page's were
+    // snapshotted before it was placed, a kept-alive incoming page's before
+    // it was revealed.
+    if (!restingStyles.has(fromOriginal)) {
+      restingStyles.set(
+        fromOriginal,
+        outSide.presence?.restingCss ?? fromOriginal.style.cssText,
+      );
     }
-    const outMode: TransitionMode = outSide.mode ?? "unmount";
-    const isHidden = outMode === "hidden";
+    if (!restingStyles.has(toElement)) {
+      restingStyles.set(
+        toElement,
+        hiddenState.get(toElement)?.savedCss ?? toElement.style.cssText,
+      );
+    }
 
-    const { parent, nextSibling } = outSide.parent
-      ? { parent: outSide.parent, nextSibling: outSide.nextSibling }
-      : readAnchor(fromOriginal);
-
-    const scrollOffset = calculateScrollOffset(
-      fromPath,
-      toPath,
-      preserveScroll.to,
-    );
+    const scrollOffset = calculateScrollOffset(fromPath, toPath, restoreScroll);
 
     const ssgoiContext: SsgoiTransitionContext = {
       direction,
       scrollOffset,
       from: { scroll: getScrollPosition(fromPath) },
       to: {
-        scroll: getScrollPosition(toPath, preserveScroll.to),
+        scroll: getScrollPosition(toPath, restoreScroll),
       },
       get scrollingElement() {
         return getScrollContainer() || document.documentElement;
@@ -350,41 +543,23 @@ export function createSggoiTransitionContext(
       },
     };
 
-    // The element handed to the animation as `from`:
-    //  - unmount mode: the detached real node, reinserted after `prepare` and
-    //    removed on settle.
-    //  - hidden mode: the REAL outgoing node, already revealed + taken out of
-    //    flow by `handleHide`. Reusing it keeps page state alive AND lets a
-    //    follow-up navigation hand its motion back continuously (matchInto keys
-    //    on element identity) — a fresh clone every nav never could.
-    let fromElement: HTMLElement;
-    if (isHidden) {
-      fromElement = fromOriginal;
-      // scrollOffset is only known now — finish the out-of-flow placement begun
-      // in handleHide so the incoming page lines up with the prior scroll.
-      fromElement.style.top = `${-1 * (scrollOffset?.y ?? 0)}px`;
-      // Snapshot the incoming node's clean inline styles BEFORE `prepare` paints
-      // starting styles onto it, so settle can wipe transition leakage off this
-      // reused real node. (The outgoing node was snapshotted in handleHide.)
-      const toState = hiddenState.get(toElement);
-      if (toState && toState.savedCss === null) {
-        toState.savedCss = toElement.style.cssText;
-      }
-    } else {
-      // The host framework already detached the original. Reuse that exact
-      // node so DOM state (input values, canvas contents, media state, etc.)
-      // survives through the outgoing animation instead of being flattened by
-      // cloneNode().
-      fromElement = fromOriginal;
-      // Outgoing page goes absolute so the incoming page can take its slot.
-      // Style only; insertion is deferred until after `prepare`.
-      prepareOutgoing(fromElement, ssgoiContext);
+    // The element handed to the animation as `from` is the REAL outgoing node,
+    // so DOM state (input values, canvas contents, media state) survives the
+    // out-animation and a follow-up navigation can hand its motion back
+    // continuously (matchInto keys on element identity). Its presence put it
+    // on screen when it departed; re-express its offset against the incoming
+    // page's scroll and make sure it is on screen again in case it was
+    // withdrawn while waiting for this pair.
+    const fromElement: HTMLElement = fromOriginal;
+    prepareOutgoing(fromElement, ssgoiContext);
+    outSide.presence?.present();
+    // Snapshot a kept-alive incoming node's clean inline styles BEFORE
+    // `prepare` paints starting styles onto it, so settle can wipe transition
+    // leakage off this reused real node.
+    const toState = hiddenState.get(toElement);
+    if (toState && toState.savedCss === null) {
+      toState.savedCss = toElement.style.cssText;
     }
-
-    // The OUT page has already contributed its original position to the
-    // transition context. Only now is it safe to discard a non-preserved
-    // position; resetting earlier would flatten the outgoing animation.
-    if (!preserveScroll.from) evictScrollPosition(fromPath);
 
     const fromPromise: Promise<HTMLElement> = Promise.resolve(fromElement);
     const toPromise: Promise<HTMLElement> = Promise.resolve(toElement);
@@ -438,6 +613,10 @@ export function createSggoiTransitionContext(
       // Remove the outgoing scroll extent BEFORE unlocking. Never restore
       // the departure position over the incoming page's scroll policy.
       finishScroll();
+      // Only the latest run speaks for the provider; a retired predecessor
+      // releasing late must not report idle under its successor.
+      if (transitionStateEpoch === epoch)
+        publishTransitionState(IDLE_TRANSITION_STATE);
     };
     const restoreOwnedPages = () => {
       for (const element of [fromOriginal, toElement]) {
@@ -445,7 +624,11 @@ export function createSggoiTransitionContext(
         const baseline = restingStyles.get(element);
         if (baseline !== undefined) element.style.cssText = baseline;
         restingStyles.delete(element);
-        reconcileResting(element, epoch);
+        if (element === fromOriginal && outSide.presence) {
+          outSide.presence.settle(epoch);
+        } else {
+          reconcileResting(element, epoch);
+        }
       }
     };
     releasePreparation = () => {
@@ -470,7 +653,6 @@ export function createSggoiTransitionContext(
       // failed plan, so settle the whole scope to its resting state.
       host.cancel({ reason: "disposed", owns: () => true });
       restoreOwnedPages();
-      if (!isHidden) fromElement.remove();
       finishRun();
       console.error("[SSGOI] Page transition failed", error);
     };
@@ -508,17 +690,6 @@ export function createSggoiTransitionContext(
         attached = true;
         clearTimeout(prepareTimer);
         releasePreparation = null;
-        // Now that prepare's microtasks have all run (initial styles, extras
-        // built), drop the outgoing node into place. Order is:
-        //   prepare → out insert → animation create/play
-        // Hidden mode skips insertion: the real node is already in place.
-        if (!isHidden && parent) {
-          if (nextSibling && parent.contains(nextSibling)) {
-            parent.insertBefore(fromElement, nextSibling);
-          } else {
-            parent.appendChild(fromElement);
-          }
-        }
 
         const animation = config.animation({
           from: resolvedFrom,
@@ -560,16 +731,14 @@ export function createSggoiTransitionContext(
               const baseline = restingStyles.get(element);
               if (baseline !== undefined) element.style.cssText = baseline;
               restingStyles.delete(element);
-              if (hiddenState.has(element)) reconcileResting(element, epoch);
-              else owner.delete(element);
+              if (element === fromOriginal && outSide.presence) {
+                outSide.presence.settle(epoch);
+              } else if (hiddenState.has(element)) {
+                reconcileResting(element, epoch);
+              } else {
+                owner.delete(element);
+              }
             }
-            if (
-              !isHidden &&
-              disposal.owns(fromElement) &&
-              fromElement.parentNode &&
-              !owner.has(fromElement)
-            )
-              fromElement.parentNode.removeChild(fromElement);
           } finally {
             finishRun();
           }
@@ -616,15 +785,27 @@ export function createSggoiTransitionContext(
 
     // .then chain — handleArrival returns immediately, dispatcher never blocks.
     detector.arrive(path, side, pendingSide).then((pair) => {
+      // The OUT's hold ends here whatever happened to it; a paired run holds
+      // the container itself from this same microtask on.
+      if (side === "out") pendingSide.releaseLeaving?.();
       if (disconnected || generation !== connectionGeneration) return;
       if (side === "in") swipeDetector.onPageEnter();
       if (!pair) {
-        // A hidden OUT was already revealed by handleHide. If pairing rejects
-        // it (same-path mismatch, superseded side, or a late duplicate), return
-        // the real node to React's latest visible/hidden intent.
-        if (side === "out") settleHiddenWithoutTransition(pendingSide);
+        // The OUT was put on screen when it departed. If pairing rejects it
+        // (same-path mismatch, superseded side, or a late duplicate), take it
+        // off screen again.
+        if (side === "out") pendingSide.presence?.withdraw();
+        // The page that just left is revealed again before its successor
+        // ever arrived (the user returned while a slow route was still
+        // loading): no navigation happened, so it keeps the position it left
+        // with. Only a reveal qualifies — the first page's own pending IN is
+        // also voided by its OUT, and that page is leaving, not returning.
+        if (side === "in" && pendingSide.revealed && path === leavingPath) {
+          pendingSide.applyScrollPolicy?.(true);
+        }
         return;
       }
+      leavingPath = null;
 
       // Only the IN side drives the run — by then both sides have arrived.
       if (side !== "in") return;
@@ -642,7 +823,7 @@ export function createSggoiTransitionContext(
         pair.to,
       );
 
-      const resolved = navigationResolver.resolve(
+      const navigation = navigationResolver.resolve(
         pair.from,
         pair.to,
         (historyDirection) =>
@@ -653,33 +834,22 @@ export function createSggoiTransitionContext(
             historyDirection,
           ),
       );
+      const resolved = navigation.rule;
 
-      // Reset is the safe fallback when no rule owns this navigation. The
-      // decision is applied to the IN registration only; OUT has kept its
-      // original scroll until this paired point.
-      if (!resolved) {
-        pair.in.applyScrollPolicy?.(false);
-        evictScrollPosition(pair.from);
-        // This paired navigation supersedes any preparation still pending.
-        supersedePreparation();
-        settleHiddenWithoutTransition(pair.out, pair.in);
-        host.complete();
-        return;
-      }
-
+      // The decision is applied to the IN registration only; OUT has kept its
+      // original scroll until this paired point. Its position stays filed so
+      // a later browser Back/Forward can return to it.
       pair.in.applyScrollPolicy?.(
-        resolved.shareScroll ? "shared" : resolved.preserveScroll.to,
+        resolved?.shareScroll ? "shared" : navigation.restoreScroll,
         pair.from,
       );
 
-      // Native swipe-back owns playback, but the same resolved rule still owns
-      // scroll restoration and semantic history.
-      if (isSwipeBack) {
-        if (!resolved.preserveScroll.from) {
-          evictScrollPosition(pair.from);
-        }
+      // No rule owns this navigation (nothing animates), or native swipe-back
+      // owns playback. Scroll restoration above still applies to both.
+      if (!resolved || isSwipeBack) {
+        // This paired navigation supersedes any preparation still pending.
         supersedePreparation();
-        settleHiddenWithoutTransition(pair.out, pair.in);
+        settleWithoutTransition(pair.out, pair.in);
         host.complete();
         return;
       }
@@ -691,17 +861,15 @@ export function createSggoiTransitionContext(
         pair.to,
         pair.out,
         pair.in,
-        resolved.preserveScroll,
+        resolved.shareScroll || navigation.restoreScroll,
       );
     });
   };
 
   // React drove `element` to display:none (an <Activity> went mode="hidden").
-  // Reveal the REAL node immediately — synchronously, inside the observer's
-  // microtask, before the browser paints — so it animates out from where it sat
-  // instead of flashing away, and take it out of flow so the incoming page
-  // claims its slot. The run itself starts once the IN side pairs.
-  const handleHide = (element: HTMLElement, path: string) => {
+  // Like a node the framework removed, it is put back on screen at once, out
+  // of flow where the user left it, and waits there for its successor.
+  const handleHide = (element: HTMLElement, path: string, nested = false) => {
     const state = hiddenState.get(element);
     if (!state) return;
     // React's <Activity> can commit the SAME hide more than once (dev re-commit
@@ -712,6 +880,19 @@ export function createSggoiTransitionContext(
     const alreadyHidden = state.intent === "hidden";
     state.intent = "hidden";
 
+    // Hidden inside an ancestor boundary that is itself hidden, or that
+    // changes visibility in the same commit (a route group re-entered from
+    // another group hides its last page as it reveals): this page was not on
+    // screen to animate out, and the ancestor's edge is the navigation. Leave
+    // React's hide in place and send no OUT — an OUT here has no partner and
+    // would wait, revealed, until it mis-pairs with a later navigation. A run
+    // that still owns the node reconciles it to this intent when it ends.
+    if (nested && !alreadyHidden) {
+      state.pendingOutPath = null;
+      if (!owner.has(element)) settleUnowned(element);
+      return;
+    }
+
     // Snapshot inline styles once, on idle→active entry, so settle can wipe
     // transition leakage off this reused node. These are the node's resting
     // styles except for React's just-applied `display:none` — which is fine,
@@ -719,24 +900,20 @@ export function createSggoiTransitionContext(
     // If already mid-flight (savedCss set), keep the original snapshot.
     if (state.savedCss === null) state.savedCss = element.style.cssText;
 
-    // (Re-)reveal over React's `display:none !important`, every time — so the
-    // node stays visible for its out-animation even when React re-asserts the
-    // hide. A concrete computed value WITH !important keeps our reveal
-    // observably distinct from React's plain `display:` reveal, so an
-    // interrupting React reveal is still caught.
-    state.vis.setDisplay(state.computedDisplay || "block", true);
-    element.style.position = "absolute";
-    element.style.width = "100%";
-    element.style.left = "0";
-
-    if (alreadyHidden) return; // duplicate hide — kept revealed, don't re-pair
+    if (alreadyHidden) {
+      // Duplicate hide (dev re-commit / follow-up render). If a run has this
+      // node on screen for its out-animation, keep it there; don't re-pair.
+      if (state.revealed) {
+        state.vis.setDisplay(state.computedDisplay || "block", true);
+      }
+      return;
+    }
 
     const anchor = readAnchor(element);
     const pendingSide: PendingSide = {
       element,
       parent: anchor.parent,
       nextSibling: anchor.nextSibling,
-      mode: "hidden",
     };
     // A usePathname-driven boundary can receive its NEXT route id in the same
     // React commit that hides it. Repeated register() calls preserve the route
@@ -744,13 +921,20 @@ export function createSggoiTransitionContext(
     // attribute here would turn a real B -> A navigation into A -> A.
     const currentPath = state.pendingOutPath ?? state.currentPath ?? path;
     state.pendingOutPath = null;
+    leavingPath = currentPath;
+    pendingSide.releaseLeaving = beginLeaving(currentPath);
+    pendingSide.presence = presentDeparting(
+      hiddenPresence(element, state),
+      element,
+      currentPath,
+    );
     handleArrival(currentPath, "out", pendingSide);
   };
 
   // React revealed `element` (an <Activity> went mode="visible"): it is entering
   // again, with its state preserved. Drive an IN exactly like a fresh mount,
   // minus the mount.
-  const handleShow = (element: HTMLElement, path: string) => {
+  const handleShow = (element: HTMLElement, path: string, nested = false) => {
     const state = hiddenState.get(element);
     if (!state) return;
     // Dedupe redundant reveals (see handleHide): only an intent flip enters.
@@ -776,6 +960,7 @@ export function createSggoiTransitionContext(
     // visible display (the snapshot carries React's display:none from the hide).
     // savedCss is kept for the eventual settle; the spring handoff (matchInto)
     // carries motion continuity, so wiping the stale inline transform is fine.
+    state.revealed = false;
     if (state.savedCss !== null) {
       element.style.cssText = state.savedCss;
       if (state.visibleDisplay) {
@@ -785,6 +970,18 @@ export function createSggoiTransitionContext(
       }
     }
 
+    // Revealed inside an ancestor boundary that is hidden or changes
+    // visibility in the same commit: the ancestor carries it, like a boundary
+    // mounted inside another one of the same batch (`enter: false`).
+    if (nested) {
+      // An OUT this node still waits with in the detector is void now: React
+      // shows it again and no IN of its own follows to cancel that OUT.
+      if (state.savedCss !== null && !owner.has(element)) {
+        detector.cancel((pendingSide) => pendingSide.element === element);
+      }
+      return;
+    }
+
     const currentPath = state.currentPath;
     const applyScrollPolicy = initializeContext(element, currentPath);
     const pendingSide: PendingSide = {
@@ -792,6 +989,7 @@ export function createSggoiTransitionContext(
       parent: element.parentElement,
       nextSibling: element.nextElementSibling,
       applyScrollPolicy,
+      revealed: true,
     };
     handleArrival(currentPath, "in", pendingSide);
   };
@@ -826,12 +1024,22 @@ export function createSggoiTransitionContext(
     if (!emit) return;
 
     const anchor = removalAnchor ?? readAnchor(element);
+    // Removed from inside a React-hidden boundary (Next.js evicting a page kept
+    // alive in a hidden route group): it was off screen, not navigated away
+    // from, and its OUT would pair with whatever arrives next.
+    if (insideHiddenBoundary(anchor.parent)) return;
     const pendingSide: PendingSide = {
       element,
       parent: anchor.parent,
       nextSibling: anchor.nextSibling,
-      mode: "unmount",
     };
+    leavingPath = removalPath;
+    pendingSide.releaseLeaving = beginLeaving(removalPath);
+    pendingSide.presence = presentDeparting(
+      unmountPresence(element, anchor),
+      element,
+      removalPath,
+    );
     handleArrival(removalPath, "out", pendingSide);
   };
 
@@ -879,8 +1087,8 @@ export function createSggoiTransitionContext(
     // the rest of its life. The node is registered ONCE; subsequent OUT/IN come
     // from these handlers (display:none flips), not from mount/unmount.
     const vis = watchVisibility(element, {
-      onHide: () => handleHide(element, path),
-      onShow: () => handleShow(element, path),
+      onHide: (edge) => handleHide(element, path, edge?.nested),
+      onShow: (edge) => handleShow(element, path, edge?.nested),
     });
     visibilityHandles.add(vis);
     const state: HiddenState = {
@@ -892,14 +1100,17 @@ export function createSggoiTransitionContext(
       currentPath: path,
       pendingOutPath: null,
       pathRevision: 0,
+      revealed: false,
     };
     hiddenState.set(element, state);
 
     // A node that mounts already hidden (e.g. an inactive Activity sibling) is
     // not "entering" — set it up but don't fire an IN until React reveals it.
+    // Neither is one that mounts inside a React-hidden boundary: it is off
+    // screen, or the ancestor's reveal in this same commit is the IN.
     if (!vis.isHidden) {
       captureVisibleDisplay(element, state);
-      if (enter) {
+      if (enter && !insideHiddenBoundary(element.parentNode)) {
         const applyScrollPolicy = initializeContext(element, path);
         const pendingSide: PendingSide = {
           element,
@@ -939,9 +1150,21 @@ export function createSggoiTransitionContext(
     return cb;
   };
 
+  const getTransitionState: SsgoiContext["getTransitionState"] = () =>
+    transitionState;
+
+  const subscribe: SsgoiContext["subscribe"] = (listener) => {
+    transitionListeners.add(listener);
+    return () => {
+      transitionListeners.delete(listener);
+    };
+  };
+
   return {
     register,
     refFor,
+    getTransitionState,
+    subscribe,
     disconnect() {
       disconnected = true;
       connectionGeneration++;
@@ -950,6 +1173,7 @@ export function createSggoiTransitionContext(
       try {
         host.cancel({ reason: "disposed", owns: () => true });
       } finally {
+        publishTransitionState(IDLE_TRANSITION_STATE);
         for (const visibility of visibilityHandles) visibility.stop();
         visibilityHandles.clear();
         for (const stopUnmount of unmountHandles.values()) stopUnmount();

@@ -1,7 +1,7 @@
 {
   "name": "@ssgoi/qwik",
-  "version": "7.4.0",
-  "description": "Qwik bindings for SSGOI - Native app-like page transitions for Qwik and Qwik City applications",
+  "version": "8.0.0-beta.0",
+  "description": "Native app-like page transitions for Qwik and Qwik City. Make a web app, PWA or WebView app feel native.",
   "private": false,
   "sideEffects": false,
   "type": "module",
@@ -23,11 +23,6 @@
       "types": "./lib-types/view-transitions.d.ts",
       "import": "./lib/view-transitions.qwik.mjs",
       "require": "./lib/view-transitions.qwik.cjs"
-    },
-    "./qwik-city": {
-      "types": "./lib-types/routers/qwik-city.d.ts",
-      "import": "./lib/qwik-city.qwik.mjs",
-      "require": "./lib/qwik-city.qwik.cjs"
     }
   },
   "files": [
@@ -37,18 +32,18 @@
   "scripts": {
     "build": "pnpm run build.lib && pnpm run build.types",
     "build.lib": "vite build --mode lib",
-    "build.types": "tsc --emitDeclarationOnly",
+    "build.types": "tsc --emitDeclarationOnly && node ../../scripts/fix-dts-extensions.mjs lib-types",
     "dev": "vite build --watch --mode lib",
     "watch": "vite build --watch --mode lib",
     "lint": "eslint \"src/**/*.ts*\"",
+    "test": "vitest run",
     "prepublishOnly": "pnpm run build"
   },
   "dependencies": {
     "@ssgoi/core": "workspace:^"
   },
   "peerDependencies": {
-    "@builder.io/qwik": "^1.20.0",
-    "@builder.io/qwik-city": "*"
+    "@builder.io/qwik": "^1.20.0"
   },
   "devDependencies": {
     "@builder.io/qwik": "^1.20.0",
@@ -61,6 +56,7 @@
     "typescript-eslint": "^8.35.1",
     "vite": "^7.0.4",
     "vite-tsconfig-paths": "^5.1.4",
+    "vitest": "^3.2.4",
     "@builder.io/qwik-city": "^1.20.0"
   },
   "keywords": [
@@ -68,15 +64,24 @@
     "qwik-city",
     "page-transition",
     "page-transitions",
+    "route-transition",
+    "navigation-animation",
+    "native-app",
+    "app-like",
+    "mobile-web",
+    "webview",
+    "pwa",
+    "capacitor",
+    "react-native-webview",
+    "hybrid-app",
     "view-transitions",
     "view-transition-api-alternative",
-    "animation",
-    "ssgoi",
-    "spring-physics",
-    "cross-browser",
-    "navigation-animation",
+    "shared-element-transition",
     "hero-transition",
-    "shared-element-transition"
+    "spring-physics",
+    "web-animations",
+    "animation",
+    "ssgoi"
   ],
   "author": "MeurSyphus <tmdeoans@snu.ac.kr>",
   "license": "MIT",
@@ -94,10 +99,5 @@
   },
   "engines": {
     "node": ">=18.0.0"
-  },
-  "peerDependenciesMeta": {
-    "@builder.io/qwik-city": {
-      "optional": true
-    }
   }
 }

@@ -16,7 +16,6 @@ export {
   LinearIntegrator,
   IntegratorProvider,
 } from "./animation/integrator";
-export type { TrackPatch } from "./animation/multi-animation";
 export type {
   Integrator,
   IntegratorState,
@@ -36,6 +35,7 @@ export type {
   SsgoiOnTransitionRule,
   SsgoiPairTransitionRule,
   SsgoiOrderedTransitionRule,
+  SsgoiLayoutScope,
   PathPatterns,
   NavigationDirection,
   TransitionConfig,
@@ -43,6 +43,8 @@ export type {
   AnimationFactoryArgs,
   CreateElement,
   SsgoiTransitionContext,
+  SsgoiTransitionState,
+  SsgoiTransitionStatus,
   Pose,
   Timeline,
   TimelineFrame,

@@ -32,8 +32,6 @@
     "template:qwik": "pnpm --filter ssgoi-qwik-template dev",
     "lint": "pnpm -r lint",
     "format": "pnpm -r format",
-    "legacy-docs": "pnpm --filter legacy-docs dev",
-    "legacy-docs:build": "pnpm --filter legacy-docs build",
     "version:bump": "node scripts/bump-version.mjs",
     "release:build": "pnpm -r --filter \"./packages/*\" run build",
     "release:publish": "pnpm -r --filter \"./packages/*\" publish --access public --no-git-checks",
@@ -44,6 +42,7 @@
     "test:transition-examples": "node scripts/check-transition-examples.mjs",
     "test:transition-parity:prepare": "node scripts/prepare-transition-parity.mjs",
     "test:router-exports": "node scripts/check-router-exports.mjs",
+    "test:dts-resolution": "node scripts/check-dts-resolution.mjs",
     "test:router-docs": "node scripts/check-router-docs.mjs",
     "test:router-isolation": "node scripts/check-router-isolation.mjs && node scripts/check-isolated-platforms.mjs && node scripts/check-native-isolation.mjs"
   },

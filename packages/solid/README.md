@@ -1,6 +1,6 @@
 # @ssgoi/solid
 
-Solid and SolidStart bindings for SSGOI.
+Native app-like page transitions for Solid and SolidStart. Make a web app, PWA or WebView app (Capacitor, Tauri, Ionic) feel like a native app without replacing your router.
 
 [![SSGOI live showcase](https://ssgoi.dev/readme.png)](https://ssgoi.dev)
 
@@ -12,15 +12,48 @@ npm install @ssgoi/solid
 
 Agent setup guide: https://ssgoi.dev/llms/solid.txt
 
-## Router helpers
+## Layout boundary
 
-Install this framework package once; router helpers are optional subpaths.
-These router helpers are experimental APIs and may change.
+Pass a reactive route getter to `<Ssgoi>` once (inside `<Router>`, see [Root](#root)),
+then wrap routed content in `SsgoiLayoutBoundary`.
 
-| Router       | Import                      | API                  |
-| ------------ | --------------------------- | -------------------- |
-| Solid Router | `@ssgoi/solid/solid-router` | `SsgoiRouteBoundary` |
-| SolidStart   | `@ssgoi/solid/solidstart`   | `SsgoiRouteBoundary` |
+```tsx
+import { SsgoiLayoutBoundary } from "@ssgoi/solid";
+
+export default function ProductsLayout(props) {
+  return (
+    <SsgoiLayoutBoundary as="section">
+      <div>{props.children}</div>
+    </SsgoiLayoutBoundary>
+  );
+}
+```
+
+Each boundary marks the current path with `data-ssgoi-transition`. Nest them
+freely: depth is automatic. Declare which paths share a layout in
+`config.layouts`; the scope matched at a boundary's depth keeps its DOM, and
+past the declared scopes a boundary remounts on every path change (the default
+without `layouts`).
+
+```ts
+const TOP_LEVEL = ["/home", "/search", "/profile"];
+const config = {
+  layouts: [
+    { paths: TOP_LEVEL }, // tabs share one depth-0 layout
+    {
+      paths: "/**",
+      except: TOP_LEVEL,
+      layouts: [{ paths: "/products/**" }], // depth-1 scope inside details
+    },
+  ],
+  transitions: [/* ... */],
+};
+```
+
+The first matching scope at each level wins. Single-segment captures (`*`,
+`:id`, `[id]`) split instances, so `/projects/:id/**` keeps one layout per
+project; `**` tails do not. `SsgoiLayoutBoundary` takes no SSGOI props (`as`
+sets the element) and throws without `framework` on `<Ssgoi>`.
 
 See the [framework guide](https://ssgoi.dev/docs/frameworks/solid) for wiring and limits.
 
@@ -29,7 +62,7 @@ See the [framework guide](https://ssgoi.dev/docs/frameworks/solid) for wiring an
 Use one `<Ssgoi>` around file routes.
 
 ```tsx
-import { Router } from "@solidjs/router";
+import { Router, useLocation, type RouteSectionProps } from "@solidjs/router";
 import { FileRoutes } from "@solidjs/start/router";
 import { Ssgoi } from "@ssgoi/solid";
 import { drill } from "@ssgoi/solid/view-transitions";
@@ -38,15 +71,24 @@ const config = {
   transitions: [{ on: "/posts/**", except: "/posts", transition: drill() }],
 };
 
+function Root(props: RouteSectionProps) {
+  const location = useLocation();
+
+  return (
+    <main class="relative z-0 min-h-dvh overflow-x-clip">
+      <Ssgoi
+        config={config}
+        framework={{ getRoute: () => ({ pathname: location.pathname }) }}
+      >
+        {props.children}
+      </Ssgoi>
+    </main>
+  );
+}
+
 export default function App() {
   return (
-    <Router
-      root={(props) => (
-        <main class="relative z-0 min-h-dvh overflow-x-clip">
-          <Ssgoi config={config}>{props.children}</Ssgoi>
-        </main>
-      )}
-    >
+    <Router root={Root}>
       <FileRoutes />
     </Router>
   );
@@ -115,10 +157,12 @@ const config = {
 };
 ```
 
-Scroll is automatic: `on` and `from`/`to` restore `from` and reset `to`;
-`ordered` restores both. Override with
-`preserveScroll: { from: boolean, to: boolean }`, or share one position across
-the rule's pages with `preserveScroll: "shared"`.
+Scroll is automatic. With `on` and `from`/`to`, a page you return to is
+restored, and a page you open starts at the top unless the browser went
+Back/Forward to it. `ordered` pages always keep their place. Override per rule
+with `preserveScroll`: `"never"`, `"history"` (browser Back/Forward only) or
+`"always"`, as one value or as `{ forward, backward }`. `"shared"` gives the
+rule's pages one scroll position.
 
 ## Effect index
 
@@ -129,9 +173,7 @@ the rule's pages with `preserveScroll: "shared"`.
 - `zoom` or `hero`: shared-element details.
 - `scroll`: vertical sequences.
 
-All effects: https://ssgoi.dev/llms.txt#7-transition-index
-
-`SsgoiTransition` is deprecated. Use the data attribute directly.
+All effects: https://ssgoi.dev/llms/transitions.txt
 
 ## License
 

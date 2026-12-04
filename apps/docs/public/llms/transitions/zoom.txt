@@ -35,11 +35,18 @@ Use the same stable value on the collapsed and expanded media:
 <img data-zoom-enter-key={photo.id} src={photo.full} />
 ```
 
-- The source page may contain many exit markers, but every key must be unique.
-  If an exit key is duplicated, the first element in DOM order is used.
-- The destination page must contain exactly one enter marker.
-- An empty, missing, or mismatched key is a no-op. Zero or more than one enter
-  marker on the destination is also a no-op.
+- The source page may contain many exit markers, but every key must be unique
+  inside the boundary that moves. When routes are kept alive (React
+  `<Activity>`, Next.js `cacheComponents`), that includes every hidden route
+  inside it, not only the visible page: a group boundary that moves carries
+  its hidden sibling routes with it.
+- If a key is on more than one element, the first rendered one is used (the
+  first in DOM order when none is rendered). Development builds warn once per
+  key and name the boundary each element is in.
+- The destination page must contain exactly one rendered enter marker. Enter
+  markers of hidden kept-alive routes are ignored.
+- An empty, missing, or mismatched key is a no-op. Zero or more than one
+  rendered enter marker on the destination is also a no-op.
 
 ## Shared-image crossfade
 
@@ -50,19 +57,104 @@ Both visuals share the page's motion and clipping. This applies to every type an
 variant, including backward navigation. The copy is removed and original opacity
 is restored when the transition completes.
 
+## Page chrome: data-zoom-chrome
+
+Optional. The detail page is the tile: the whole page scales up from the card
+behind a window that opens from the shared image. A bar pinned to the viewport
+(a sticky action bar, a fixed footer, a floating button) is part of that page
+and can show inside the small tile. Mark it to keep it out:
+
+```tsx
+<footer data-zoom-chrome className="sticky bottom-0">
+  <button>Add to cart</button>
+</footer>
+```
+
+- A marked element inside the page that is the tile (the detail page) is not
+  painted while that page is moving. On open it stays hidden through the move
+  and fades in over 150 ms as the tile comes to rest; on back it is hidden from
+  the first frame. Every type and variant.
+- Only inline `opacity` is written. It is put back exactly as it was when the
+  transition ends or is interrupted. Layout, focus and unmarked elements are
+  not touched. `data-zoom-chrome="false"` counts as unmarked.
+- The marker is read when the transition starts. An element inserted
+  mid-transition is picked up from the next transition on.
+- Do not put it on an ancestor of the `data-zoom-enter-key` element.
+
+### Sticky bars and WebKit
+
+WebKit (Safari, every iOS browser) resolves `position: sticky` against the
+scaled box of a scroll container that is the zoomed page or is inside it. At
+tile scale `s`, a `bottom: 0` bar sits `height * s * (1 - s)` above the page's
+bottom edge, over the image, for the whole transition. Chromium keeps it on
+the edge. Zoom never rewrites sticky or fixed elements on its own. Without the
+marker, two layouts keep the bar in place:
+
+- The page is a flex column; the bar comes after the page's inner scroller as a
+  normal (non-sticky) element. It stays on the page's bottom edge, which the
+  tile window reaches last.
+- A scroller outside the page's boundary does the scrolling. WebKit then places
+  the sticky bar correctly, but on a page taller than the viewport the bar is
+  mid-page and the tile window passes it part-way through, in every browser.
+
+`data-zoom-chrome` covers both cases.
+
 ## Automatic image geometry
 
 A keyed image or a wrapper with one direct image child automatically supplies
-intrinsic dimensions and centered CSS object-fit: cover/contain. Clipping
-ancestors inside the page supply rectangular overflow crops and simple uniform
-pixel radii, including when the key is on an image inside a rounded wrapper.
-Partially visible cards retain their surviving rounded corners. No
-data-zoom-radius is needed; legacy radius values remain explicit overrides.
+intrinsic dimensions and centered CSS object-fit: cover/contain. Its own
+`border-radius` and clipping ancestors inside the page supply rectangular
+overflow crops and pixel radii, including when the key is on an image inside a
+rounded wrapper. Each corner is read and animated separately, so a card image
+with a rounded top and square bottom (`rounded-t-2xl`,
+`border-radius: 16px 16px 0 0`, or the top of an `overflow-hidden rounded-2xl`
+card) keeps its bottom corners square while the tile opens. Radii larger than
+the box (`rounded-full`) are clamped the way CSS paints them. Partially
+visible cards retain their surviving rounded corners.
 
 Inference stays conservative for ambiguous media, incompatible intrinsic
 ratios, custom object-position, and complex clipping. Bordered clipping
-ancestors, reserved scrollbar gutters, nonuniform/percentage radii, and clips
-that cut partway through a rounded corner retain the existing geometry path.
+ancestors, reserved scrollbar gutters, elliptical (`16px / 8px`) or percentage
+radii, and clips that cut partway through a rounded corner retain the existing
+geometry path.
+
+## Setting the corners: data-zoom-radius
+
+Corners are read from CSS by default. If that is not the shape you want, state
+the corners on the keyed element:
+
+```tsx
+<img
+  data-zoom-exit-key={photo.id}
+  data-zoom-radius="16 16 0 0"
+  src={photo.thumbnail}
+/>
+```
+
+- The value is the `border-radius` shorthand with one to four px lengths, with
+  or without `px`: `"16"`, `"16px"`, `"16 16 0 0"`, `"16px 16px 0 0"`. The order
+  is the CSS order: top-left, top-right, bottom-right, bottom-left. Two values
+  mean top-left/bottom-right then top-right/bottom-left; three mean top-left,
+  top-right/bottom-left, bottom-right.
+- It goes on the element that carries `data-zoom-exit-key` or
+  `data-zoom-enter-key` and sets that end only. The other end keeps its own
+  attribute, or its CSS reading.
+- A valid value replaces every radius read from CSS for that element: its own
+  `border-radius`, its image's, and those of rounded clipping ancestors. `"0"`
+  means square corners. It also works where nothing is read from CSS:
+  percentage or elliptical radii, a shape made with `clip-path` or a mask, a
+  letterboxed `object-fit: contain` image.
+- Values larger than the box are clamped the way CSS paints them, so `"9999"`
+  is a pill or circle.
+- Overflow crops still apply: a corner that a scroller edge cuts off is square.
+- Percentages, elliptical values (`"16 / 8"`), negative numbers, other units
+  and a fifth value are not valid. An invalid value is ignored and the CSS
+  reading is used.
+- On the `data-zoom-exit-key` element it sets the corners of the card: where
+  the tile starts on the way in and lands on the way back.
+- On the `data-zoom-enter-key` element it sets the corners of the opened tile,
+  the detail page at the end of the motion. Without it they are square unless
+  the keyed element fills the page.
 
 ## Example
 

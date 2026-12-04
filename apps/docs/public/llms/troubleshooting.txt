@@ -57,6 +57,21 @@ Scroll behavior belongs to the matched route relationship, not to an effect.
 Read the automatic policy before overriding it:
 https://ssgoi.dev/llms/scroll-restoration.txt
 
+A nav link reopens a page mid-scroll: the rule resolves that link as backward
+and restores the page, as it would for a back button. Set
+`preserveScroll: "history"` on the rule so only browser Back/Forward restore.
+
+If the arriving page scrolls itself (anchor jump, scrollIntoView, focus),
+defer that until the provider's transition state is `idle`: `useSsgoiTransition`
+in React, Vue, Solid and Qwik, `getSsgoiTransition` in Svelte,
+`injectSsgoiTransition` in Angular.
+
+## After upgrading from 7.x
+
+A build error naming a removed subpath or export, or a preset option that no
+longer changes anything, is an 8.0 removal:
+https://ssgoi.dev/llms/migration-v8.txt
+
 ## Debug the mechanism
 
 Read this only when the checklist is insufficient:

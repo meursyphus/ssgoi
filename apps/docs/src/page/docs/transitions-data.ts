@@ -86,6 +86,21 @@ export type TransitionIdentitySpec = {
   code: string;
 };
 
+/** An opt-in marker for chrome of the moving page, with the constraint behind it. */
+export type TransitionPageChromeSpec = {
+  attribute: "data-zoom-chrome";
+  lead: string;
+  rules: string[];
+  code: string;
+  /** The engine behavior the marker works around, and layouts that avoid it. */
+  constraint: {
+    title: string;
+    body: string;
+    structures: string[];
+    note: string;
+  };
+};
+
 export type TransitionDoc = {
   name: string;
   /** One-liner used on the catalog card. */
@@ -99,6 +114,8 @@ export type TransitionDoc = {
   ruleStyle: "stack" | "target" | "pair" | "ordered" | "fallback";
   /** Shared identity markers required by Hero and Zoom. */
   identity?: TransitionIdentitySpec;
+  /** Zoom: chrome of the detail page that must stay out of the tile. */
+  pageChrome?: TransitionPageChromeSpec;
   variants: TransitionVariant[];
 };
 
@@ -495,8 +512,10 @@ export const TRANSITION_DOCS: TransitionDoc[] = [
         "The attribute value is the element's stable identity. Source and destination values must match exactly.",
       rules: [
         "You may mark multiple distinct key pairs; Hero animates every pair it can match.",
-        "Keep each identity unique on a page. If a key is duplicated, the first element in DOM order is used.",
+        "Keep each key unique inside the boundary that moves. When routes are kept alive (React Activity, Next.js cacheComponents), that includes every hidden route inside it, not only the visible page.",
+        "If a key is on more than one element, the first rendered one is used (the first in DOM order when none is rendered), and development builds warn once per key.",
         "Pairs without a matching key on the other page are skipped.",
+        'Corners are read from the CSS border-radius, each corner separately. To state them yourself, add data-hero-radius to the keyed element: "16", or "16 16 0 0" in border-radius order.',
       ],
       failure:
         "With no matching pairs, Hero has no shared element to animate and becomes a no-op.",
@@ -602,12 +621,13 @@ export const TRANSITION_DOCS: TransitionDoc[] = [
       keyRole:
         "The value identifies the selected entity. The destination key must exactly match the source card or image that opened it.",
       rules: [
-        "A list may contain many exit markers as long as each key is unique.",
-        "The detail page must contain exactly one enter marker.",
-        "If the same exit key is duplicated, the first element in DOM order is used.",
+        "A list may contain many exit markers as long as each key is unique inside the boundary that moves. When routes are kept alive (React Activity, Next.js cacheComponents), that includes every hidden route inside it, not only the visible page.",
+        "The detail page must contain exactly one rendered enter marker. Enter markers of hidden kept-alive routes are ignored.",
+        "If a key is on more than one element, the first rendered one is used (the first in DOM order when none is rendered), and development builds warn once per key.",
+        'Corners are read from the CSS border-radius, each corner separately. To state them yourself, add data-zoom-radius to the keyed element: "16", or "16 16 0 0" in border-radius order.',
       ],
       failure:
-        "An empty, missing, or mismatched key is a no-op. Zero or more than one enter marker on the destination is also a no-op.",
+        "An empty, missing, or mismatched key is a no-op. Zero or more than one rendered enter marker on the destination is also a no-op.",
       code: `{/* Source: many unique cards are allowed */}
 <img
   data-zoom-exit-key={photo.id}
@@ -621,6 +641,36 @@ export const TRANSITION_DOCS: TransitionDoc[] = [
   src={photo.full}
   alt={photo.alt}
 />`,
+    },
+    pageChrome: {
+      attribute: "data-zoom-chrome",
+      lead: "The detail page is the tile: the whole page scales up from the card, behind a window that opens from the shared image. A bar pinned to the viewport is part of that page, so it can show inside the small tile. Mark it and Zoom does not paint it while its page is moving.",
+      rules: [
+        "On open, a marked element stays hidden through the move and fades in over 150 ms as the tile comes to rest. On back it is hidden from the first frame.",
+        "It applies to the page that is the tile, the detail page, in every type and variant. Unmarked elements are never touched.",
+        "Only inline opacity is written, so layout and focus do not change, and the value is put back exactly as it was when the transition ends or is interrupted.",
+        "The marker is read when the transition starts. Render the element with the page: one inserted mid-transition is picked up from the next transition on.",
+      ],
+      code: `{/* Detail page */}
+<img
+  data-zoom-enter-key={product.id}
+  src={product.photo}
+  alt={product.name}
+/>
+
+{/* Not painted while this page is the zoom tile */}
+<footer data-zoom-chrome className="sticky bottom-0">
+  <button>Add to cart</button>
+</footer>`,
+      constraint: {
+        title: "Sticky bars and WebKit",
+        body: "WebKit, the engine behind Safari and every iOS browser, resolves position: sticky against the scaled box of a scroll container that is the zoomed page, or is inside it. While the tile is at scale s, a bar with bottom: 0 sits height × s × (1 − s) above the page's bottom edge, over the image, and moves at a different rate than the tile. Chromium keeps it on the edge. This is engine behavior, not something Zoom rewrites: it never changes the position of your sticky or fixed elements. Two layouts keep an unmarked bar where it belongs:",
+        structures: [
+          "Make the page a flex column and put the bar after the page's inner scroller, as a normal element instead of a sticky one. It stays on the page's bottom edge, where the tile window only reaches it near full size.",
+          "Let a scroller outside the page's boundary do the scrolling. WebKit then places the sticky bar correctly, but on a page taller than the screen the bar sits mid-page, and the tile window passes it part-way through the move in every browser.",
+        ],
+        note: "data-zoom-chrome is the direct fix for both: the bar is out of the picture until the page is at rest.",
+      },
     },
     variants: [
       {

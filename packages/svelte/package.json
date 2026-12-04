@@ -1,13 +1,13 @@
 {
   "name": "@ssgoi/svelte",
-  "version": "7.4.0",
-  "description": "Svelte bindings for SSGOI - Native app-like page transitions for Svelte and SvelteKit applications",
+  "version": "8.0.0-beta.0",
+  "description": "Native app-like page transitions for Svelte and SvelteKit. Make a web app, PWA or WebView app feel native.",
   "private": false,
   "main": "./dist/index.js",
   "module": "./dist/index.js",
   "scripts": {
     "watch": "svelte-package --watch",
-    "build": "svelte-package",
+    "build": "svelte-package && node ../../scripts/fix-dts-extensions.mjs dist",
     "format": "prettier --write .",
     "lint": "prettier --check . && eslint .",
     "prepublishOnly": "pnpm run build",
@@ -25,8 +25,7 @@
     "@ssgoi/core": "workspace:^"
   },
   "peerDependencies": {
-    "svelte": "^5.0.0",
-    "@sveltejs/kit": "*"
+    "svelte": "^5.0.0"
   },
   "devDependencies": {
     "@eslint/compat": "^1.2.5",
@@ -55,15 +54,24 @@
     "sveltekit",
     "page-transition",
     "page-transitions",
+    "route-transition",
+    "navigation-animation",
+    "native-app",
+    "app-like",
+    "mobile-web",
+    "webview",
+    "pwa",
+    "capacitor",
+    "react-native-webview",
+    "hybrid-app",
     "view-transitions",
     "view-transition-api-alternative",
-    "animation",
-    "ssgoi",
-    "spring-physics",
-    "cross-browser",
-    "navigation-animation",
+    "shared-element-transition",
     "hero-transition",
-    "shared-element-transition"
+    "spring-physics",
+    "web-animations",
+    "animation",
+    "ssgoi"
   ],
   "author": "MeurSyphus <tmdeoans@snu.ac.kr>",
   "license": "MIT",
@@ -97,16 +105,6 @@
       "types": "./dist/view-transitions.d.ts",
       "svelte": "./dist/view-transitions.js",
       "import": "./dist/view-transitions.js"
-    },
-    "./sveltekit": {
-      "types": "./dist/routers/sveltekit/index.d.ts",
-      "svelte": "./dist/routers/sveltekit/index.js",
-      "import": "./dist/routers/sveltekit/index.js"
-    }
-  },
-  "peerDependenciesMeta": {
-    "@sveltejs/kit": {
-      "optional": true
     }
   }
 }

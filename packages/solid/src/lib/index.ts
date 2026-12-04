@@ -1,5 +1,6 @@
 export * from "./types";
 export { Ssgoi } from "./ssgoi";
-/** @deprecated Set `data-ssgoi-transition` directly on an element inside `<Ssgoi>` instead. */
-export { SsgoiTransition } from "./ssgoi-transition";
+export { useSsgoiTransition } from "./context";
+export { SsgoiLayoutBoundary } from "./layout-boundary";
+export type { SsgoiLayoutBoundaryProps } from "./layout-boundary";
 export * from "@ssgoi/core";

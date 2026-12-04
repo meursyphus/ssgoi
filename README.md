@@ -1,6 +1,6 @@
 # SSGOI
 
-Native app-like page transitions for mobile web apps.
+Native app-like page transitions for mobile web apps, PWAs, and WebView apps.
 
 **Router agnostic · Cross-browser · SSR ready · Web Animations API powered**
 
@@ -62,8 +62,8 @@ app's existing router and layout structure.
 
 ## Or add it in just two files
 
-The Next.js setup is one config, one provider, and one simple
-ready-made route boundary.
+The Next.js setup is one config, one provider that knows how to read the
+Next.js route, and one ready-made layout boundary.
 
 ```bash
 npm install @ssgoi/react
@@ -74,31 +74,57 @@ npm install @ssgoi/react
 "use client";
 
 import { type ReactNode } from "react";
-import { Ssgoi } from "@ssgoi/react";
+import { usePathname, useSelectedLayoutSegments } from "next/navigation";
+import { Ssgoi, type SsgoiFramework } from "@ssgoi/react";
 import { drill } from "@ssgoi/react/view-transitions";
 
 const config = {
   transitions: [{ on: "/**", except: "/", transition: drill() }],
 };
 
+const INTERCEPTION_PREFIX = /^(?:\(\.\.\.\)|\(\.\.\)|\(\.\))+/;
+
+const framework: SsgoiFramework = {
+  useRoute: () => {
+    const pathname = usePathname();
+    // The page the children slot renders. During a soft intercept it is still
+    // the background page, so no background boundary moves.
+    const segments = useSelectedLayoutSegments();
+    if (pathname == null) return null;
+    const renderedPath = `/${segments
+      .filter((segment) => !(segment.startsWith("(") && segment.endsWith(")")))
+      .map((segment) => segment.replace(INTERCEPTION_PREFIX, ""))
+      .filter(Boolean)
+      .join("/")}`;
+    return { pathname, renderedPath };
+  },
+};
+
 export function SsgoiProvider({ children }: { children: ReactNode }) {
-  return <Ssgoi config={config}>{children}</Ssgoi>;
+  return (
+    <Ssgoi config={config} framework={framework}>
+      {children}
+    </Ssgoi>
+  );
 }
 ```
 
-Import the route boundary directly; it reads the pathname and handles URL-hook Suspense:
+Import the layout boundary from the same package. It takes no props: the first
+boundary reads the route for the ones inside it (and throws without a
+`framework`), and
+`renderedPath` keeps an intercepted modal's background in place:
 
 ```tsx
-import { SsgoiRouteBoundary } from "@ssgoi/react/nextjs";
+import { SsgoiLayoutBoundary } from "@ssgoi/react";
 
-<SsgoiRouteBoundary>{children}</SsgoiRouteBoundary>;
+<SsgoiLayoutBoundary>{children}</SsgoiLayoutBoundary>;
 ```
 
 ```tsx
 // app/layout.tsx
 import { type ReactNode } from "react";
+import { SsgoiLayoutBoundary } from "@ssgoi/react";
 import { SsgoiProvider } from "./ssgoi-provider";
-import { SsgoiRouteBoundary } from "@ssgoi/react/nextjs";
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
@@ -106,7 +132,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body>
         <main className="relative z-0 min-h-dvh overflow-x-clip">
           <SsgoiProvider>
-            <SsgoiRouteBoundary>{children}</SsgoiRouteBoundary>
+            <SsgoiLayoutBoundary>{children}</SsgoiLayoutBoundary>
           </SsgoiProvider>
         </main>
       </body>
@@ -119,11 +145,13 @@ The class string above is Tailwind shorthand. Without Tailwind, apply
 `position: relative; z-index: 0; min-height: 100dvh; overflow-x: clip` to the
 shell. Use `100vh` only where `dvh` is unsupported.
 
-That is enough for a simple app. Router subpaths use optional peers, so importing
-`@ssgoi/react` does not install or load Next.js. Other frameworks use the same small boundary
-model with their own router state. For complete files, persistent layouts,
-nested boundaries, and framework-specific setup, see the
-[documentation](https://ssgoi.dev/docs/install).
+That is enough for a simple app. `@ssgoi/react` never imports Next.js; it calls
+the `useRoute` hook you wrote. Other frameworks use the same small boundary
+model with their own router state passed as `framework`. For complete files,
+persistent layouts, nested boundaries, and framework-specific setup, see the
+[documentation](https://ssgoi.dev/docs/install). Upgrading from 7.x, where
+router subpaths such as `@ssgoi/react/nextjs` were still available? See the
+[8.0 migration guide](https://ssgoi.dev/docs/migration-v8).
 
 ---
 
@@ -139,6 +167,11 @@ These are core Web Animations API runtime targets. The blur types in Sheet and
 Zoom also use `backdrop-filter` (Firefox 103+); earlier Firefox keeps the
 transition, scale, and dimming but omits the backdrop blur.
 
+The same build runs inside WebView shells — Capacitor, Ionic, Tauri, React
+Native WebView — and as an installed PWA, with no native plugin. iOS and Android
+back swipes are left to the OS.
+[Make a web app feel native →](https://ssgoi.dev/docs/native-app-feel)
+
 It observes the DOM lifecycle your framework already owns, so routing and SSR
 stay with your existing stack.
 
@@ -148,10 +181,14 @@ stay with your existing stack.
 React · Svelte · Vue · Solid · Angular · Qwik · framework-agnostic core
 
 An experimental [React Native / Expo Router integration](./packages/react-native/README.md)
-adds native `fade`/`slide` transitions with the same `SsgoiRouteBoundary` naming.
+adds native `fade`/`slide` transitions with the same `SsgoiLayoutBoundary` naming.
 Try the [Expo template](./templates/expo) for the current implementation and device checks.
 
 [See complete compatibility and framework guides →](https://ssgoi.dev/docs/compatibility)
+
+Need the app screens too? [Comwit UI](https://library.comwit.io/ui) is a mobile
+app component kit built on SSGOI: app shell, app bar, bottom nav, bottom sheet,
+pull to refresh, and page transitions.
 
 ---
 

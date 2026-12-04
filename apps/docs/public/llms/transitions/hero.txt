@@ -35,25 +35,70 @@ animate multiple distinct pairs in one transition:
 <img data-hero-enter-key={item.id} src={item.full} />
 ```
 
-- Keep each key unique on each page. If a key is duplicated, the first element
-  in DOM order is used.
+- Keep each key unique inside the boundary that moves. When routes are kept
+  alive (React `<Activity>`, Next.js `cacheComponents`), that includes every
+  hidden route inside it, not only the visible page: a group boundary that
+  moves carries its hidden sibling routes with it.
+- If a key is on more than one element, the first rendered one is used (the
+  first in DOM order when none is rendered). Development builds warn once per
+  key and name the boundary each element is in.
 - Pairs without a matching key on the other page are skipped.
 - If no matching pair exists, Hero is a no-op.
 
 ## Automatic image geometry
 
 A keyed image or a wrapper with one direct image child automatically supplies
-intrinsic dimensions and centered CSS object-fit: cover/contain. Clipping
-ancestors inside the page supply rectangular overflow crops and simple uniform
-pixel radii, including when the key is on an image inside a rounded wrapper.
-Partially visible cards retain their surviving rounded corners. Nested scroll
-and translated rows are measured at their visible positions. No data-hero-radius
-is needed; legacy radius values remain explicit overrides.
+intrinsic dimensions and centered CSS object-fit: cover/contain. Its own
+`border-radius` and clipping ancestors inside the page supply rectangular
+overflow crops and pixel radii, including when the key is on an image inside a
+rounded wrapper. Each corner is read and animated separately, so an image with
+a rounded top and square bottom (`rounded-t-2xl`,
+`border-radius: 16px 16px 0 0`, or the top of an `overflow-hidden rounded-2xl`
+card) keeps its bottom corners square through the flight. Radii larger than
+the box (`rounded-full`) are clamped the way CSS paints them. Partially
+visible cards retain their surviving rounded corners. Nested scroll and
+translated rows are measured at their visible positions.
 
 Inference stays conservative for ambiguous media, incompatible intrinsic
 ratios, custom object-position, and complex clipping. Bordered clipping
-ancestors, reserved scrollbar gutters, nonuniform/percentage radii, and clips
-that cut partway through a rounded corner retain the existing geometry path.
+ancestors, reserved scrollbar gutters, elliptical (`16px / 8px`) or percentage
+radii, and clips that cut partway through a rounded corner retain the existing
+geometry path.
+
+## Setting the corners: data-hero-radius
+
+Corners are read from CSS by default. If that is not the shape you want, state
+the corners on the keyed element:
+
+```tsx
+<img
+  data-hero-exit-key={photo.id}
+  data-hero-radius="16 16 0 0"
+  src={photo.thumbnail}
+/>
+```
+
+- The value is the `border-radius` shorthand with one to four px lengths, with
+  or without `px`: `"16"`, `"16px"`, `"16 16 0 0"`, `"16px 16px 0 0"`. The order
+  is the CSS order: top-left, top-right, bottom-right, bottom-left. Two values
+  mean top-left/bottom-right then top-right/bottom-left; three mean top-left,
+  top-right/bottom-left, bottom-right.
+- It goes on the element that carries `data-hero-exit-key` or
+  `data-hero-enter-key` and sets that end only. The other end keeps its own
+  attribute, or its CSS reading.
+- A valid value replaces every radius read from CSS for that element: its own
+  `border-radius`, its image's, and those of rounded clipping ancestors. `"0"`
+  means square corners. It also works where nothing is read from CSS:
+  percentage or elliptical radii, a shape made with `clip-path` or a mask, a
+  letterboxed `object-fit: contain` image.
+- Values larger than the box are clamped the way CSS paints them, so `"9999"`
+  is a pill or circle.
+- Overflow crops still apply: a corner that a scroller edge cuts off is square.
+- Percentages, elliptical values (`"16 / 8"`), negative numbers, other units
+  and a fifth value are not valid. An invalid value is ignored and the CSS
+  reading is used.
+- Hero morphs the corners when it knows both ends. If the other end's corners
+  cannot be read from CSS either, set the attribute there too.
 
 ## Example
 
@@ -102,8 +147,7 @@ escapes list chrome and nested carousel clipping while preserving the measured
 crop and corner geometry. Both real endpoints stay hidden until completion;
 cleanup removes the layer and restores their original opacity.
 
-Endpoint keys determine enter/exit independently of history direction. Legacy
-data-hero-key pairs use backward history navigation to select the exit layer.
+Endpoint keys determine enter/exit independently of history direction.
 
 Layout is always authored by the application. A fixed-ratio frame can contain an
 image positioned absolutely from the initial render; the frame then owns its

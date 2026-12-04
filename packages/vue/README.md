@@ -1,6 +1,6 @@
 # @ssgoi/vue
 
-Vue and Nuxt bindings for SSGOI.
+Native app-like page transitions for Vue and Nuxt. Make a web app, PWA or WebView app (Capacitor, Tauri, Ionic) feel like a native app without replacing your router.
 
 [![SSGOI live showcase](https://ssgoi.dev/readme.png)](https://ssgoi.dev)
 
@@ -12,15 +12,56 @@ npm install @ssgoi/vue
 
 Agent setup guide: https://ssgoi.dev/llms/vue.txt
 
-## Router helpers
+## Layout boundary
 
-Install this framework package once; router helpers are optional subpaths.
-These router helpers are experimental APIs and may change.
+Pass a reactive route getter to `<Ssgoi>` once, then wrap routed content in
+`SsgoiLayoutBoundary`.
 
-| Router     | Import                  | API                  |
-| ---------- | ----------------------- | -------------------- |
-| Vue Router | `@ssgoi/vue/vue-router` | `SsgoiRouteBoundary` |
-| Nuxt       | `@ssgoi/vue/nuxt`       | `SsgoiRouteBoundary` |
+```vue
+<script setup lang="ts">
+import { useRouter } from "vue-router"; // Nuxt: auto-imported
+import { Ssgoi, SsgoiLayoutBoundary } from "@ssgoi/vue";
+
+const router = useRouter();
+const framework = {
+  getRoute: () => ({ pathname: router.currentRoute.value.path }),
+};
+</script>
+
+<template>
+  <Ssgoi :config="config" :framework="framework">
+    <SsgoiLayoutBoundary>
+      <RouterView />
+    </SsgoiLayoutBoundary>
+  </Ssgoi>
+</template>
+```
+
+Each boundary marks the current path with `data-ssgoi-transition`. Nest them
+freely: depth is automatic. Declare which paths share a layout in
+`config.layouts`; the scope matched at a boundary's depth keeps its DOM, and
+past the declared scopes a boundary remounts on every path change (the default
+without `layouts`).
+
+```ts
+const TOP_LEVEL = ["/home", "/search", "/profile"];
+const config = {
+  layouts: [
+    { paths: TOP_LEVEL }, // tabs share one depth-0 layout
+    {
+      paths: "/**",
+      except: TOP_LEVEL,
+      layouts: [{ paths: "/products/**" }], // depth-1 scope inside details
+    },
+  ],
+  transitions: [/* ... */],
+};
+```
+
+The first matching scope at each level wins. Single-segment captures (`*`,
+`:id`, `[id]`) split instances, so `/projects/:id/**` keeps one layout per
+project; `**` tails do not. `SsgoiLayoutBoundary` takes no SSGOI props (`as`
+sets the element) and throws without `framework` on `<Ssgoi>`.
 
 See the [framework guide](https://ssgoi.dev/docs/frameworks/vue) for wiring and limits.
 
@@ -31,6 +72,10 @@ See the [framework guide](https://ssgoi.dev/docs/frameworks/vue) for wiring and 
 import { Ssgoi } from "@ssgoi/vue";
 import { drill } from "@ssgoi/vue/view-transitions";
 
+const router = useRouter();
+const framework = {
+  getRoute: () => ({ pathname: router.currentRoute.value.path }),
+};
 const config = {
   transitions: [{ on: "/posts/**", except: "/posts", transition: drill() }],
 };
@@ -38,7 +83,7 @@ const config = {
 
 <template>
   <main class="ssgoi-shell">
-    <Ssgoi :config="config">
+    <Ssgoi :config="config" :framework="framework">
       <NuxtPage />
     </Ssgoi>
   </main>
@@ -123,10 +168,12 @@ const config = {
 };
 ```
 
-Scroll is automatic: `on` and `from`/`to` restore `from` and reset `to`;
-`ordered` restores both. Override with
-`preserveScroll: { from: boolean, to: boolean }`, or share one position across
-the rule's pages with `preserveScroll: "shared"`.
+Scroll is automatic. With `on` and `from`/`to`, a page you return to is
+restored, and a page you open starts at the top unless the browser went
+Back/Forward to it. `ordered` pages always keep their place. Override per rule
+with `preserveScroll`: `"never"`, `"history"` (browser Back/Forward only) or
+`"always"`, as one value or as `{ forward, backward }`. `"shared"` gives the
+rule's pages one scroll position.
 
 ## Effect index
 
@@ -137,9 +184,7 @@ the rule's pages with `preserveScroll: "shared"`.
 - `zoom` or `hero`: shared-element details.
 - `scroll`: vertical sequences.
 
-All effects: https://ssgoi.dev/llms.txt#7-transition-index
-
-`SsgoiTransition` is deprecated. Use the data attribute directly.
+All effects: https://ssgoi.dev/llms/transitions.txt
 
 ## License
 

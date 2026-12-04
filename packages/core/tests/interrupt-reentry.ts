@@ -71,7 +71,7 @@ function setup(effect: Effect) {
         {
           on: "/**",
           transition: factory(options),
-          preserveScroll: { from: true, to: true },
+          preserveScroll: "always",
         },
       ],
     },

@@ -1,6 +1,6 @@
 # @ssgoi/core
 
-Framework-agnostic route transition engine for SSGOI.
+Framework-agnostic engine behind SSGOI's native app-like page transitions. Make a web app, PWA or WebView app (Capacitor, Tauri, Ionic) feel like a native app without replacing your router.
 
 [![SSGOI live showcase](https://ssgoi.dev/readme.png)](https://ssgoi.dev)
 
@@ -52,11 +52,12 @@ Rule forms:
 - Web Back reverses the effect recorded for the exact visited entry pair;
   Forward replays it. Fresh push/replace rematch these rules. Unrecorded returns
   also rematch. See [history behavior](https://ssgoi.dev/llms/route-rules.txt).
-- Scroll is automatic: `on` and `from`/`to` restore the forward `from` side
-  and reset `to`; `ordered` restores both. Use
-  `preserveScroll: { from: boolean, to: boolean }` for an exact override, or
-  `preserveScroll: "shared"` so the rule's pages share one scroll position
-  (tabs under one header).
+- Scroll is automatic. With `on` and `from`/`to`, a page you return to is
+  restored, and a page you open starts at the top unless the browser went
+  Back/Forward to it. `ordered` pages always keep their place. Override per
+  rule with `preserveScroll`: `"never"`, `"history"` (browser Back/Forward
+  only) or `"always"`, as one value or as `{ forward, backward }`. `"shared"`
+  gives the rule's pages one scroll position (tabs under one header).
 
 Path patterns:
 
@@ -64,9 +65,8 @@ Path patterns:
 - `/posts/*`: exactly one arbitrary segment.
 - `/posts/**`: the parent and every descendant.
 
-A bare `*` remains a compatibility alias for `/**`. Named single-segment forms
-remain supported and rank above a single-segment `*` when rules overlap, but
-their names are not captured or exposed.
+Named single-segment forms remain supported and rank above a single-segment `*`
+when rules overlap, but their names are not captured or exposed.
 
 ## Boundary model
 
@@ -92,17 +92,20 @@ Keep the preset's defaults and change only the selected direction or named group
 ```ts
 import { axis, spring } from "@ssgoi/core";
 
-const tuned = axis({ type: "x" }, {
-  override: {
-    forward({ animation }) {
-      const out = animation.select("out");
-      animation.select("in").set({
-        integrator: spring({ stiffness: 320, damping: 30 }),
-        startAt: { after: out, at: 0.3 },
-      });
+const tuned = axis(
+  { type: "x" },
+  {
+    override: {
+      forward({ animation }) {
+        const out = animation.select("out");
+        animation.select("in").set({
+          integrator: spring({ stiffness: 320, damping: 30 }),
+          startAt: { after: out, at: 0.3 },
+        });
+      },
     },
   },
-});
+);
 ```
 
 The callback receives `{ animation, context }`. Named children are inferred from
@@ -164,7 +167,7 @@ closures and restore styles when reusable page nodes finish animating.
 - `scroll`: vertical sequences.
 - `strip`, `film`, `rotate`, `blind`, `jaemin`: expressive transitions.
 
-Effect references: https://ssgoi.dev/llms.txt#7-transition-index
+Effect references: https://ssgoi.dev/llms/transitions.txt
 
 ## Layout requirements
 

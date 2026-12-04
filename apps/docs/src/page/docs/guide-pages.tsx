@@ -7,6 +7,7 @@ import {
   caption,
   DocsTable,
   Figure,
+  Heading3,
   inlineCode,
   link,
   measure,
@@ -55,7 +56,7 @@ export function WhySsgoiBody() {
           className="mt-6"
           language="text"
           code={`app/
-  ssgoi-provider.tsx         # new — config + <Ssgoi>
+  ssgoi-provider.tsx         # new — config + framework + <Ssgoi>
   layout.tsx                 # already yours — wrap routed content`}
         />
         <p className={`mt-4 ${body}`}>
@@ -324,8 +325,10 @@ export function BoundariesBody() {
       <p className={body}>
         A route boundary is the real DOM element that owns a changing page. The
         framework creates and removes it; SSGOI observes that lifetime and
-        animates the region. Router helpers are optional conveniences around
-        this pattern, so a router does not need a dedicated SSGOI package.
+        animates the region. The layout boundary each package ships builds this
+        element from the route your provider&apos;s{" "}
+        <code className={inlineCode}>framework</code> object reads, so a router
+        does not need a dedicated SSGOI package.
       </p>
       <CodeBlock
         className="mt-6"
@@ -337,12 +340,14 @@ export function BoundariesBody() {
       <p className={`mt-6 ${body}`}>
         Place the boundary inside one provider. Get the pathname from the router
         in the same render as its children; a mount-time window.location read or
-        an effect-delayed key can miss the outgoing page. Ready-made helpers are
-        listed within each{" "}
+        an effect-delayed key can miss the outgoing page. The ready-made{" "}
+        <code className={inlineCode}>SsgoiLayoutBoundary</code> does this for
+        you and throws if its provider has no{" "}
+        <code className={inlineCode}>framework</code>; each{" "}
         <Link href="/docs/frameworks" className={link}>
           framework guide
-        </Link>
-        .
+        </Link>{" "}
+        shows the object for its router.
       </p>
 
       <Section
@@ -377,6 +382,13 @@ export function BoundariesBody() {
             remount triggers it.
           </Note>
         </div>
+        <p className={`mt-6 ${body}`}>
+          <code className={inlineCode}>SsgoiLayoutBoundary</code> takes no SSGOI
+          props and sets both itself. The id is always the route path. The key
+          is the <code className={inlineCode}>config.layouts</code> scope that
+          matches at the boundary&apos;s depth — the number of boundaries above
+          it — and the route path when no scope matches there.
+        </p>
       </Section>
 
       <Section
@@ -426,7 +438,8 @@ export function RouteBoundary({ children, pathname, routeKey, ...props }: Props)
           A bottom-nav app is the usual case. Tab → tab should remount only the
           page content; tab → detail should remount the whole shell and take the
           nav with it. That needs an outer shell boundary and an inner content
-          boundary.
+          boundary, plus one <code className={inlineCode}>config.layouts</code>{" "}
+          scope that lists the tab routes so the outer key holds across them.
         </p>
         <p className={`mt-4 ${body}`}>
           When both change in the same navigation, the outer one owns the
@@ -439,6 +452,78 @@ export function RouteBoundary({ children, pathname, routeKey, ...props }: Props)
           <Note>
             Keep one <code className={inlineCode}>&lt;Ssgoi&gt;</code> provider.
             Add boundaries to express ownership; never nest providers.
+          </Note>
+        </div>
+      </Section>
+
+      <Section
+        title="When the framework hides instead of unmounting"
+        id="cache-components"
+        lead="Next.js Cache Components keeps visited routes alive, so there is no remount for a key to trigger."
+      >
+        <p className={`mt-4 ${body}`}>
+          With <code className={inlineCode}>cacheComponents</code> enabled,
+          Next.js keeps a route you leave mounted inside React{" "}
+          <code className={inlineCode}>&lt;Activity&gt;</code> and hides it, so
+          Back brings it back with its state. SSGOI treats that hide as the
+          route leaving and the reveal as it arriving.{" "}
+          <code className={inlineCode}>SsgoiLayoutBoundary</code> would defeat
+          this: its key change remounts the route and discards the state.
+        </p>
+        <p className={`mt-4 ${body}`}>
+          <code className={inlineCode}>SsgoiPageBoundary</code> is the exception
+          to the note above: it sets only the id and never a key, because the
+          lifetime comes from the hide, not from a remount. Its id is the
+          route&apos;s <code className={inlineCode}>pathname</code> and follows
+          it only while the boundary is visible, so a hidden group boundary
+          still names the route the user left from. It uses the same provider
+          and <code className={inlineCode}>framework</code>, takes no SSGOI
+          props, ignores <code className={inlineCode}>config.layouts</code>, and
+          throws if its provider has no{" "}
+          <code className={inlineCode}>framework</code>.
+        </p>
+        <p className={`mt-4 ${body}`}>
+          The root layout keeps the provider with no boundary. Every route-group
+          layout wraps its whole content in{" "}
+          <code className={inlineCode}>SsgoiPageBoundary</code>, bottom nav
+          included, so the nav leaves with its group. Every page wraps itself in
+          one too. Intercepted <code className={inlineCode}>@modal</code> pages
+          are not wrapped. The{" "}
+          <Link href="/docs/frameworks/react#nextjs" className={link}>
+            Next.js guide
+          </Link>{" "}
+          shows the files.
+        </p>
+        <DocsTable
+          head={["Navigation", "What happens"]}
+          rows={[
+            [
+              "Tab → tab",
+              "The group stays visible; only the page boundary swaps, so the nav stays.",
+            ],
+            [
+              "Tab → detail",
+              "The whole tab group is hidden and leaves with its nav.",
+            ],
+            ["Detail → detail", "The detail group stays; only the page swaps."],
+            [
+              "Back",
+              "The hidden route is revealed with its state intact and animates in.",
+            ],
+          ]}
+          minWidth="560px"
+        />
+        <p className={`mt-6 ${body}`}>
+          Wrap it once in your own screen component, such as an{" "}
+          <code className={inlineCode}>AppScreen</code> every page returns, so
+          no page can forget it.
+        </p>
+        <div className="mt-6">
+          <Note>
+            Do not mix <code className={inlineCode}>SsgoiLayoutBoundary</code>{" "}
+            and <code className={inlineCode}>SsgoiPageBoundary</code> in the
+            same region. A layout boundary&apos;s key change remounts the routes
+            the page boundaries rely on staying alive.
           </Note>
         </div>
       </Section>
@@ -617,7 +702,7 @@ export function RouteRulesBody() {
               <code key="e" className={inlineCode}>
                 {"/**"}
               </code>,
-              "Every path. A bare * is an alias for it.",
+              "Every path.",
             ],
           ]}
           minWidth="560px"
@@ -672,11 +757,9 @@ export function RouteRulesBody() {
           about the score.
         </p>
         <p className={`mt-4 ${body}`}>
-          If nothing matches, nothing animates — and the navigation is not
-          side-effect free. The arriving page is reset to the top, and the page
-          you left has its recorded scroll position discarded, so an unmatched
-          navigation also costs you the restore on the way back. Keep broad
-          fallbacks at a low priority so they fill that gap.
+          If nothing matches, nothing animates. Scroll still follows the
+          browser: a link opens at the top, and Back or Forward restores the
+          page you return to.
         </p>
       </Section>
 
@@ -727,28 +810,28 @@ export function ScrollRestorationBody() {
 
       <Section
         title="The automatic policy"
-        lead="from and to name the rule's forward relationship, not the current navigation. Going backward swaps which page is physically leaving and arriving."
+        lead="Two things decide it: the direction the rule resolved, and whether the browser made a new navigation or went back or forward through history."
       >
         <DocsTable
-          head={["Rule", "Forward from", "Forward to"]}
+          head={["Value", "Link, push, replace", "Browser Back / Forward"]}
           rows={[
             [
               <code key="a" className={inlineCode}>
-                on
+                &quot;never&quot;
               </code>,
-              "restore",
-              "reset",
+              "top",
+              "top",
             ],
             [
               <code key="b" className={inlineCode}>
-                from / to
+                &quot;history&quot;
               </code>,
+              "top",
               "restore",
-              "reset",
             ],
             [
               <code key="c" className={inlineCode}>
-                ordered
+                &quot;always&quot;
               </code>,
               "restore",
               "restore",
@@ -757,15 +840,57 @@ export function ScrollRestorationBody() {
           minWidth="480px"
         />
         <p className={`mt-6 ${body}`}>
-          Reset and restore only ever run on the page that is arriving. The
-          leaving page keeps animating at the scroll position it already had.
+          Each rule holds one of those values per direction. The value applies
+          to the page that arrives in that direction.
+        </p>
+        <DocsTable
+          head={["Rule", "forward", "backward"]}
+          rows={[
+            [
+              <code key="a" className={inlineCode}>
+                on
+              </code>,
+              "history",
+              "always",
+            ],
+            [
+              <code key="b" className={inlineCode}>
+                from / to
+              </code>,
+              "history",
+              "always",
+            ],
+            [
+              <code key="c" className={inlineCode}>
+                ordered
+              </code>,
+              "always",
+              "always",
+            ],
+            ["no matching rule", "history", "history"],
+          ]}
+          minWidth="480px"
+        />
+        <p className={`mt-6 ${body}`}>
+          So a page you open starts at the top, and a page you return to is
+          restored. The return is restored even on a link, because a link from a
+          detail page back to its list is usually a back button. Browser Back
+          and Forward restore everywhere except under{" "}
+          <code className={inlineCode}>&quot;never&quot;</code>.
         </p>
         <p className={`mt-4 ${body}`}>
-          When both routes are already inside the same{" "}
-          <code className={inlineCode}>on</code> scope, both count as the{" "}
-          <code className={inlineCode}>to</code> side and both reset. For stack
-          UX, use <code className={inlineCode}>except</code> to keep the source
-          route outside the scope.
+          Backward is the rule&apos;s direction, not the browser&apos;s Back
+          button. A link from a photo to its gallery is backward and a new
+          navigation; browser Back is backward and a history traversal. Inside
+          one <code className={inlineCode}>on</code> scope a new navigation is
+          forward and browser Back is backward, so a link opens at the top and
+          Back restores.
+        </p>
+        <p className={`mt-4 ${body}`}>
+          Reset and restore only ever run on the page that is arriving. The
+          leaving page keeps animating at the scroll position it already had.
+          Positions are saved per path: if one path appears twice in the history
+          stack, both entries restore the position that path was last left at.
         </p>
       </Section>
 
@@ -804,16 +929,74 @@ export function ScrollRestorationBody() {
       </Section>
 
       <Section
-        title="Override one relationship"
-        lead="Reach for preserveScroll only when the automatic behaviour is wrong for that rule. Both keys are required."
+        title="Wait for the transition from your code"
+        lead="A page that scrolls itself on arrival, such as an anchor jump or scrollIntoView, fights the animation and the scroll policy. Read the provider's transition state and act once it is idle."
       >
+        <CodeBlock
+          className="mt-6"
+          language="tsx"
+          code={`import { useEffect } from "react";
+import { useSsgoiTransition } from "@ssgoi/react";
+
+export function Comments({ anchor }: { anchor: string }) {
+  const { status } = useSsgoiTransition();
+  useEffect(() => {
+    if (status !== "idle") return;
+    document.getElementById(anchor)?.scrollIntoView();
+  }, [status, anchor]);
+  return null;
+}`}
+        />
+        <p className={`mt-6 ${body}`}>
+          The status is <code className={inlineCode}>idle</code> or{" "}
+          <code className={inlineCode}>transitioning</code>; while transitioning
+          it also carries <code className={inlineCode}>from</code>,{" "}
+          <code className={inlineCode}>to</code> and{" "}
+          <code className={inlineCode}>direction</code>. It flips as soon as the
+          navigation is paired, one microtask after the DOM changed, and returns
+          to idle when the run releases, the same span the scroll-input lock
+          covers. A navigation without a matching rule never leaves idle.
+        </p>
+        <p className={`mt-4 ${body}`}>
+          The same snapshot is{" "}
+          <code className={inlineCode}>getSsgoiTransition()</code> in Svelte (a
+          store), <code className={inlineCode}>useSsgoiTransition()</code> in
+          Vue (a ref), Solid (a signal) and Qwik (a store), and{" "}
+          <code className={inlineCode}>injectSsgoiTransition()</code> in Angular
+          (a signal). Each{" "}
+          <Link href="/docs/frameworks" className={link}>
+            framework guide
+          </Link>{" "}
+          shows its form.
+        </p>
+      </Section>
+
+      <Section
+        title="Override one relationship"
+        lead="Reach for preserveScroll only when the default is wrong for that rule. One value applies to both directions."
+      >
+        <CodeBlock
+          className="mt-6"
+          language="ts"
+          code={`// A persistent nav link returns to "/": a fresh visit, not a back button.
+// The link opens at the top; browser Back still restores.
+{
+  from: "/",
+  to: ["/weddings", "/events"],
+  preserveScroll: "history",
+  transition: drill(),
+}`}
+        />
+        <p className={`mt-6 ${body}`}>
+          Or set each direction. Both keys are required in the object form.
+        </p>
         <CodeBlock
           className="mt-6"
           language="ts"
           code={`{
   from: "/gallery",
   to: "/photo/*",
-  preserveScroll: { from: true, to: true },
+  preserveScroll: { forward: "always", backward: "always" },
   transition: zoom(),
 }`}
         />
@@ -860,7 +1043,7 @@ export function ScrollRestorationBody() {
         {
           from: "/posts",
           to: "/posts/*",
-          preserveScroll: { from: true, to: false },
+          preserveScroll: "history",
           transition: fade(),
         },
       ]`}
@@ -1052,6 +1235,7 @@ const TROUBLE_CHECKS: Array<{ title: string; items: ReactNode[] }> = [
       "Check middleware if the visible URL and the logical route id differ.",
       "Remove preserveScroll and confirm the automatic default first.",
       "Define the config object outside render, or memoize it. A new object on every render rebuilds the context and drops every recorded scroll position.",
+      "If the arriving page scrolls itself (anchor jump, scrollIntoView, focus), defer it until the provider's transition state is idle. See Scroll restoration.",
     ],
   },
 ];
@@ -1148,12 +1332,24 @@ export function FrameworksIndexBody() {
   return (
     <div className="mt-8">
       <p className={body}>
-        Choose your rendering framework first, then the helper for your router.
-        Transition factories and route rules are identical everywhere; the
-        provider and boundary wiring differ per stack — Qwik takes a QRL config
-        factory, Angular an <code className={inlineCode}>ssgoi</code> directive.
+        Choose your rendering framework first, then give the provider a{" "}
+        <code className={inlineCode}>framework</code> object that reads your
+        router and wrap routed content in the package&apos;s layout boundary.
+        Boundaries take no SSGOI props and key themselves from{" "}
+        <code className={inlineCode}>config.layouts</code>. Transition factories
+        and route rules are identical everywhere; the provider and boundary
+        wiring differ per stack — Qwik takes a QRL config factory, Angular an{" "}
+        <code className={inlineCode}>ssgoi</code> directive.
       </p>
-
+      <p className={`mt-4 ${body}`}>
+        Coming from a 7.x router subpath such as{" "}
+        <code className={inlineCode}>@ssgoi/react/nextjs</code>? 8.0 removed
+        them; the{" "}
+        <Link href="/docs/migration-v8" className={link}>
+          migration guide
+        </Link>{" "}
+        shows the framework object that replaces each one.
+      </p>
       <ul className="mt-8 divide-y divide-line border-y border-line">
         {FRAMEWORK_DOCS.map((doc) => {
           const href = `/docs/frameworks/${doc.slug}`;
@@ -1226,6 +1422,193 @@ export function FrameworksIndexBody() {
             href: "/docs/boundaries",
             title: "Route boundaries",
             body: "The key and the route id, before you add persistent layouts.",
+          },
+        ]}
+      />
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Native app feel                                                            */
+/* -------------------------------------------------------------------------- */
+
+const COMWIT_UI_URL = "https://library.comwit.io/ui";
+
+/** Rendered on the page and reused verbatim as its FAQPage JSON-LD. */
+export const NATIVE_APP_FEEL_FAQ = [
+  {
+    question: "How do I make my web app feel like a native app?",
+    answer:
+      "Most of the difference is navigation. Native apps move between screens with direction: a detail screen pushes in from the side, a temporary task rises as a sheet, tabs slide in order, and Back reverses the motion and returns to the same scroll position. SSGOI adds those page transitions to an existing web app without replacing its router, so the same app feels native in a mobile browser, as an installed PWA or inside a WebView.",
+  },
+  {
+    question:
+      "Does SSGOI work inside a WebView app built with Capacitor, Tauri or React Native WebView?",
+    answer:
+      "Yes. SSGOI runs inside the web app itself, so any WebView that renders that app runs it too: Capacitor and Ionic, Tauri, React Native WebView, Flutter WebView and in-app browsers. There is no native plugin to install. It needs the Web Animations API, which WKWebView on iOS and the Chromium-based Android System WebView both provide.",
+  },
+  {
+    question: "Does SSGOI conflict with the iOS or Android back swipe?",
+    answer:
+      "No. An edge swipe from either side of the screen (iOS swipe-back, including inside WKWebView, and the Android system back gesture) is detected as a native gesture, and SSGOI skips its own transition for that navigation so the page never animates twice.",
+  },
+  {
+    question: "Can I add native-style page transitions to a PWA?",
+    answer:
+      "Yes. A PWA is the same web app with an install icon, so SSGOI works unchanged. Use transitions({ isMobile }) to give phones drill and sheet navigation while desktop keeps a lighter fade.",
+  },
+] as const;
+
+export function NativeAppFeelBody() {
+  return (
+    <div className="mt-8">
+      <p className={body}>
+        Capacitor, Tauri, Ionic, React Native WebView and Flutter&apos;s WebView
+        all render your web app as it is, and so does a PWA added to the home
+        screen. The pages still swap instantly, and an instant swap is the
+        clearest sign that a screen is a web page. SSGOI adds what a native
+        navigation stack gives you for free: the next screen arrives from a
+        direction, the previous one leaves, and that direction tells the user
+        where they are.
+      </p>
+      <p className={`mt-4 ${body}`}>
+        It does this inside the web app, with the router you already have. There
+        is no native plugin, no bridge and no second codebase, so the same build
+        behaves the same in Mobile Safari, Chrome, an installed PWA and every
+        WebView shell.
+      </p>
+
+      <Section
+        title="What native navigation does"
+        lead="Each behaviour is a route rule or an option in SSGOI, not code you write per page."
+      >
+        <DocsTable
+          head={["Native behaviour", "In SSGOI"]}
+          rows={[
+            [
+              "A detail screen pushes in; Back pops it",
+              <>
+                <Link href="/docs/transitions/drill" className={link}>
+                  Drill
+                </Link>{" "}
+                on the list and everything under it. Back plays the same motion
+                in reverse.
+              </>,
+            ],
+            [
+              "A compose or filter screen rises as a sheet",
+              <>
+                <Link href="/docs/transitions/sheet" className={link}>
+                  Sheet
+                </Link>{" "}
+                on that route only, above the page that opened it.
+              </>,
+            ],
+            [
+              "Tabs move in their order",
+              <>
+                An <code className={inlineCode}>ordered</code> rule with{" "}
+                <Link href="/docs/transitions/slide" className={link}>
+                  Slide
+                </Link>
+                , so direction follows tab position.
+              </>,
+            ],
+            [
+              "The tab bar stays put",
+              <>
+                Keep the bottom nav outside an inner boundary with{" "}
+                <Link href="/docs/nested-boundaries" className={link}>
+                  persistent layouts
+                </Link>
+                .
+              </>,
+            ],
+            [
+              "Back returns to the same scroll position",
+              <>
+                <Link href="/docs/scroll-restoration" className={link}>
+                  Scroll behavior
+                </Link>{" "}
+                restores the page you come back to and resets the one you open.
+              </>,
+            ],
+            [
+              "The OS owns the back swipe",
+              "Edge swipes on iOS (Safari and WKWebView) and the Android back gesture are detected, and SSGOI stays out of the way.",
+            ],
+          ]}
+          minWidth="560px"
+        />
+      </Section>
+
+      <Section
+        title="Phones and desktop from one config"
+        lead="A PWA or responsive web app usually wants stack navigation on a phone and something quieter on a wide screen."
+      >
+        <p className={`mt-4 ${body}`}>
+          Pass a function to{" "}
+          <code className={inlineCode}>{"transitions({ isMobile })"}</code> and
+          return a different rule set for each.{" "}
+          <Link href="/docs/route-rules" className={link}>
+            Route rules
+          </Link>{" "}
+          has the full example.
+        </p>
+      </Section>
+
+      <Section
+        title="App screens to go with it"
+        lead="Transitions are the motion between screens. The screens themselves still need app chrome."
+      >
+        <p className={`mt-4 ${body}`}>
+          <a
+            href={COMWIT_UI_URL}
+            target="_blank"
+            rel="noreferrer"
+            className={link}
+          >
+            Comwit UI
+          </a>{" "}
+          is a mobile app component kit built on SSGOI: app shell, app bar,
+          bottom nav, bottom sheet, pull to refresh and a page transition
+          component that wires SSGOI in for you.
+        </p>
+        <p className={`mt-4 ${body}`}>
+          A React Native or Expo app can ship these transitions today by
+          rendering the web app in{" "}
+          <code className={inlineCode}>react-native-webview</code>. To animate
+          native screens instead, the{" "}
+          <Link href="/docs/frameworks/react-native" className={link}>
+            React Native package
+          </Link>{" "}
+          shares the same route matching and physics. It is still experimental.
+        </p>
+      </Section>
+
+      <Section title="FAQ">
+        <div className="mt-6 flex flex-col gap-8">
+          {NATIVE_APP_FEEL_FAQ.map((qa) => (
+            <div key={qa.question}>
+              <Heading3>{qa.question}</Heading3>
+              <p className={`mt-3 ${body}`}>{qa.answer}</p>
+            </div>
+          ))}
+        </div>
+      </Section>
+
+      <NextLinks
+        links={[
+          {
+            href: "/docs/install",
+            title: "Quick start",
+            body: "One provider file and one layout edit.",
+          },
+          {
+            href: "/docs/transitions",
+            title: "Transitions",
+            body: "Pick the motion for each kind of navigation.",
           },
         ]}
       />

@@ -20,37 +20,19 @@ export default defineConfig({
     lib: {
       entry: {
         index: resolve(__dirname, "src/index.ts"),
-        nextjs: resolve(__dirname, "src/routers/nextjs/index.ts"),
-        "react-router": resolve(__dirname, "src/routers/react-router.tsx"),
-        "tanstack-router": resolve(
-          __dirname,
-          "src/routers/tanstack-router.tsx",
-        ),
-        remix: resolve(__dirname, "src/routers/remix.tsx"),
         types: resolve(__dirname, "src/types.ts"),
         "view-transitions": resolve(__dirname, "src/view-transitions.ts"),
-        "unplugin/index": resolve(__dirname, "src/unplugin/index.ts"),
-        "unplugin/webpack": resolve(__dirname, "src/unplugin/webpack.ts"),
-        "unplugin/vite": resolve(__dirname, "src/unplugin/vite.ts"),
-        "unplugin/rollup": resolve(__dirname, "src/unplugin/rollup.ts"),
-        "unplugin/esbuild": resolve(__dirname, "src/unplugin/esbuild.ts"),
       },
       formats: ["es", "cjs"],
     },
     rollupOptions: {
       external: [
-        /^@remix-run\/react(?:\/|$)/,
-        /^next(?:\/|$)/,
-        /^react-router(?:\/|$)/,
-        /^@tanstack\/react-router(?:\/|$)/,
         "react",
         "react-dom",
         "react/jsx-runtime",
         "@ssgoi/core",
         "@ssgoi/core/internal",
         "@ssgoi/core/types",
-        "unplugin",
-        "@babel/core",
       ],
       output: {
         preserveModules: true,

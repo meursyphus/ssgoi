@@ -1,7 +1,7 @@
 {
   "name": "@ssgoi/angular",
-  "version": "7.4.0",
-  "description": "Angular bindings for SSGOI - Native app-like page transitions for Angular applications",
+  "version": "8.0.0-beta.0",
+  "description": "Native app-like page transitions for Angular. Make a web app, PWA or WebView app feel native.",
   "private": false,
   "type": "module",
   "module": "./dist/fesm2022/ssgoi-angular.mjs",
@@ -20,10 +20,6 @@
     },
     "./package.json": {
       "default": "./package.json"
-    },
-    "./router": {
-      "types": "./dist/router/index.d.ts",
-      "default": "./dist/fesm2022/ssgoi-angular-router.mjs"
     }
   },
   "scripts": {
@@ -39,8 +35,7 @@
   },
   "peerDependencies": {
     "@angular/common": "^20.0.0",
-    "@angular/core": "^20.0.0",
-    "@angular/router": "*"
+    "@angular/core": "^20.0.0"
   },
   "devDependencies": {
     "@angular-eslint/builder": "^20.3.0",
@@ -65,11 +60,28 @@
   },
   "keywords": [
     "angular",
+    "angular-router",
+    "standalone",
     "page-transition",
-    "animation",
-    "ssgoi",
+    "page-transitions",
+    "route-transition",
+    "navigation-animation",
+    "native-app",
+    "app-like",
+    "mobile-web",
+    "webview",
+    "pwa",
+    "capacitor",
+    "react-native-webview",
+    "hybrid-app",
+    "view-transitions",
+    "view-transition-api-alternative",
+    "shared-element-transition",
+    "hero-transition",
     "spring-physics",
-    "standalone"
+    "web-animations",
+    "animation",
+    "ssgoi"
   ],
   "author": "MeurSyphus <tmdeoans@snu.ac.kr>",
   "license": "MIT",
@@ -88,10 +100,5 @@
   "engines": {
     "node": ">=18.0.0"
   },
-  "sideEffects": false,
-  "peerDependenciesMeta": {
-    "@angular/router": {
-      "optional": true
-    }
-  }
+  "sideEffects": false
 }

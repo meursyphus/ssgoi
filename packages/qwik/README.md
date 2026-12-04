@@ -1,6 +1,6 @@
 # @ssgoi/qwik
 
-Qwik and Qwik City bindings for SSGOI.
+Native app-like page transitions for Qwik and Qwik City. Make a web app, PWA or WebView app (Capacitor, Tauri, Ionic) feel like a native app without replacing your router.
 
 [![SSGOI live showcase](https://ssgoi.dev/readme.png)](https://ssgoi.dev)
 
@@ -12,14 +12,11 @@ npm install @ssgoi/qwik
 
 Agent setup guide: https://ssgoi.dev/llms/qwik.txt
 
-## Router helpers
+## Router integration
 
-Install this framework package once; router helpers are optional subpaths.
-These router helpers are experimental APIs and may change.
-
-| Router    | Import                  | API                     |
-| --------- | ----------------------- | ----------------------- |
-| Qwik City | `@ssgoi/qwik/qwik-city` | `useSsgoiRouteBoundary` |
+Pass Qwik City's location store to the root as `framework`; the layout
+boundary hook reads it from SSGOI's context. The store is a value, so it
+serializes like any other Qwik state.
 
 See the [framework guide](https://ssgoi.dev/docs/frameworks/qwik) for wiring and limits.
 
@@ -29,6 +26,7 @@ Qwik configs contain functions, so pass a QRL factory.
 
 ```tsx
 import { $, Slot, component$, useSignal } from "@builder.io/qwik";
+import { useLocation } from "@builder.io/qwik-city";
 import { useSsgoi } from "@ssgoi/qwik";
 import { drill } from "@ssgoi/qwik/view-transitions";
 
@@ -38,7 +36,7 @@ const config$ = $(() => ({
 
 export default component$(() => {
   const root = useSignal<HTMLElement>();
-  useSsgoi(root, { config$ });
+  useSsgoi(root, { config$, framework: { location: useLocation() } });
 
   return (
     <main ref={root} class="relative z-0 min-h-dvh overflow-x-clip">
@@ -48,16 +46,20 @@ export default component$(() => {
 });
 ```
 
-## Route boundary
+With concrete children, `<Ssgoi config$={config$} framework={{ location: useLocation() }}>`
+does the same.
 
-Use the experimental Qwik City helper on the page's own root:
+## Layout boundary
+
+Call the layout boundary hook in a route page or layout and apply it to that
+component's own root. It takes no arguments:
 
 ```tsx
 import { component$ } from "@builder.io/qwik";
-import { useSsgoiRouteBoundary } from "@ssgoi/qwik/qwik-city";
+import { useSsgoiLayoutBoundary } from "@ssgoi/qwik";
 
 export default component$(() => {
-  const boundary = useSsgoiRouteBoundary();
+  const boundary = useSsgoiLayoutBoundary();
   return (
     <section key={boundary.value.key} data-ssgoi-transition={boundary.value.id}>
       Page
@@ -66,30 +68,49 @@ export default component$(() => {
 });
 ```
 
-The key replaces the root when City reuses a parameterized page. A stable key
-can be passed for a persistent shell. Keep Slot ownership in the route/layout.
+The id is the route path. Depth is automatic: a boundary under another one is
+one level deeper. Its key is that depth's scope instance from `config.layouts`,
+or the route path when the chain is shorter, so without `layouts` every
+boundary replaces its root on each path change, including parameterized pages
+City reuses. Without `framework` on the root, the hook throws.
 
-## Persistent layouts
+A boundary whose root wraps `<Slot />` must keep its key while that layout is
+mounted: when a keyed element around `<Slot />` is replaced, Qwik moves the
+projected content into the new element and the outgoing one animates empty.
+Give such a layout a scope that covers all of its child routes (below), and
+let City replace the layout itself when navigation leaves it.
 
-Put an outer marker in the persistent route layout and markers on child route
-roots:
+## Layout scopes
+
+Declare the layout tree in the config. At each level the first matching scope
+wins; `layouts` nests inside it. A boundary stays mounted while navigation
+stays inside its depth's scope instance (values captured by `*` / `:id` are
+part of the instance; `**` tails are not):
 
 ```tsx
-export default component$(() => {
-  const location = useLocation();
-  const pathname = location.url.pathname.replace(/\/$/, "");
+const TOP_LEVEL = ["/posts", "/products"];
 
-  return (
-    <section data-ssgoi-transition={pathname}>
-      <ProductTabs />
-      <Slot />
-    </section>
-  );
-});
+const config$ = $(() => ({
+  layouts: [
+    { paths: TOP_LEVEL },
+    { paths: "/**", except: TOP_LEVEL, layouts: [{ paths: "/products/*/**" }] },
+  ],
+  transitions: [/* ... */],
+}));
 ```
 
-Qwik City replaces child route roots under `<Slot />`. Child navigation uses
-the child boundary; leaving the layout uses the outer boundary.
+With `routes/(top-level)/layout.tsx` and `routes/(detail)/layout.tsx` each
+putting a depth-0 boundary on their own root (around `<Slot />`), and pages
+putting a depth-1 boundary on theirs:
+
+- tab ↔ tab keeps the `(top-level)` layout, including a bottom nav outside the
+  pages, and moves only the page roots;
+- a tab → a detail page replaces the whole `(top-level)` layout, bottom nav
+  included;
+- inside `/products/:category/...` the depth-1 key stays the same across that
+  category's pages.
+
+The root layout only calls `useSsgoi`.
 
 ## Config
 
@@ -117,10 +138,12 @@ const config$ = $(() => ({
 }));
 ```
 
-Scroll is automatic: `on` and `from`/`to` restore `from` and reset `to`;
-`ordered` restores both. Override with
-`preserveScroll: { from: boolean, to: boolean }`, or share one position across
-the rule's pages with `preserveScroll: "shared"`.
+Scroll is automatic. With `on` and `from`/`to`, a page you return to is
+restored, and a page you open starts at the top unless the browser went
+Back/Forward to it. `ordered` pages always keep their place. Override per rule
+with `preserveScroll`: `"never"`, `"history"` (browser Back/Forward only) or
+`"always"`, as one value or as `{ forward, backward }`. `"shared"` gives the
+rule's pages one scroll position.
 
 ## Effect index
 
@@ -131,7 +154,7 @@ the rule's pages with `preserveScroll: "shared"`.
 - `zoom` or `hero`: shared-element details.
 - `scroll`: vertical sequences.
 
-All effects: https://ssgoi.dev/llms.txt#7-transition-index
+All effects: https://ssgoi.dev/llms/transitions.txt
 
 `Ssgoi` remains available for concrete projected children. In Qwik City route
 layouts, prefer `useSsgoi()` so `<Slot />` stays directly under the observed

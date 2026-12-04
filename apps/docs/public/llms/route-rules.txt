@@ -7,12 +7,13 @@ Main setup: https://ssgoi.dev/llms.txt
 
 ## Browser Back and Forward
 
-On web, SSGOI remembers the selected effect, semantic direction, and physical
-scroll policy for each observed pushed history entry. Back to that entry's
-source reuses the same effect with its direction and scroll endpoints reversed.
-Forward to that entry replays the original selection. This also works when the
-entry rule has `bidirectional: false`: undoing an observed visit does not need
-another matching rule.
+On web, SSGOI remembers the selected effect, semantic direction, and scroll
+policy for each observed pushed history entry. Back to that entry's source
+reuses the same effect with its direction reversed. Forward to that entry
+replays the original selection. Either way the arriving page follows the
+rule's scroll policy for that direction, as a history traversal. This also
+works when the entry rule has `bidirectional: false`: undoing an observed
+visit does not need another matching rule.
 
 Links, push, and replace always match the current rules below. A fresh push to
 the same URL is a new visit; it does not reuse an older visit's effect. The rule
@@ -112,7 +113,8 @@ Both routes must be present in the array.
 | `/posts/**` | `/posts` and all descendants |
 
 Higher `priority` wins first, then more-specific paths, then declaration order.
-A bare `*` remains a compatibility alias for `/**`.
+Write `/**` for every path. A bare `*` is not an alias for it: it is read as
+`/*` and matches only single-segment paths such as `/posts`.
 
 ```ts
 const config = {

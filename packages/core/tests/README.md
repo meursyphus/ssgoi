@@ -1,11 +1,77 @@
+# Tests
+
+All of core's tests live under this folder, not next to the source. Vitest only
+collects `tests/**/*.test.ts`, so a test placed in `src/` does not run.
+
+## Unit tests
+
+`tests/lib/` mirrors `src/lib/`: the test for `src/lib/motion/spring.ts` is
+`tests/lib/motion/spring.test.ts`. Run them with:
+
+```sh
+pnpm --filter @ssgoi/core test:run
+```
+
 # Browser regressions
 
-Playwright suites live here. Run them with:
+Playwright suites (`tests/*.spec.ts`) and their fixtures live at the top of this
+folder. Run them with:
 
 ```sh
 pnpm --filter @ssgoi/core exec playwright install chromium webkit
 pnpm --filter @ssgoi/core test:browser
 ```
+
+## Detached animation pages (`animation-retention`, #447)
+
+The fixture creates fresh 257-node pages, keeps only `WeakRef`s to departed
+nodes, and runs real WAAPI animations and the real SSGOI transition context.
+Playwright requests GC four times after each cycle, in separate browser tasks
+from creating or reading the weak references. The suite checks natural
+completion and mid-flight cancellation/navigation, plus a no-animation control.
+It checks a fixed retention bound independent of how many transitions have
+run: the context's most recent outgoing page (two for interrupted transitions),
+plus one conservative GC survivor, with additional GC requests at the end to
+let transient survivors clear. GC is not guaranteed to collect every
+unreachable object immediately, including in the no-animation control.
+It also weakly tracks native animations and requires
+zero detached targets reachable through their effects after settling, and that
+the released `Animation` objects themselves do not pile up with the number of
+transitions.
+
+```sh
+pnpm --filter @ssgoi/core exec playwright test animation-retention --workers=2
+```
+
+Each test attaches JSON measurements at 5/10/15/20 cycles. Interrupted context
+cycles navigate twice and assert the second navigation really interrupts an
+active transition. The fixture also asserts one attached page and no remaining
+WAAPI effects after settling.
+
+For engine-only controls, open `/tests/animation-retention.html?mode=raw` or
+`?mode=raw-cleared` / `?mode=raw-released` (append `&interrupted` for cancellation) and drive
+`window.animationRetention.cycle()` / `.measure()` using Playwright's
+`page.evaluate()` and `page.requestGC()`. Those modes differ only in removing
+the finish handler and, for `raw-released`, clearing the canceled animation's
+effect. They do not use SSGOI to animate the departing page.
+
+Reproduction on macOS 26.5.1, Playwright 1.58.2, WebKit 26.0 (build 2248), and
+Chromium 145.0.7632.6 confirmed linear retention in npm 7.0.1 and 7.4.0:
+after 10/20/30/40 departures WebKit retained 2,570/5,140/7,710/10,280 nodes,
+including after 20 additional GC requests. Chromium retained a fixed 257 nodes
+(514 with interrupted pairs). The raw WAAPI control reproduced the growth;
+clearing its handler reduced retained DOM wrappers to zero, but all 40 native
+effects could still return their original detached target subtrees. Clearing
+the canceled effect too removes that remaining path. The fix applies this
+cleanup to both playback animations and the paused holds used in handoffs.
+These measurements
+establish the tested WebKit behavior, not a direct physical iOS Safari test or
+a claim about every browser version or every native allocation.
+
+WebKit also keeps the emptied `Animation` object for as long as it has a
+timeline: after 40 departures 80 of them were still alive (276 with
+interrupted pairs), about 1.1 KB each by process footprint, where Chromium
+kept none. Detaching the timeline on release lets them go (0 in both engines).
 
 ## Shared crossfade (`shared-crossfade`)
 
@@ -40,6 +106,40 @@ above the list's chrome too, so the copies must ride above that layer.
 For manual testing, run `pnpm --filter @ssgoi/core dev`, open
 `/tests/zoom-chrome.html`, and drive `window.zoomChrome` from the console.
 
+## Zoom over a positioned detail, sticky bars (`zoom-positioned-root`, #405)
+
+A product tile zooms open into a detail that is an overlay portaled into a
+persistent host: positioned and scrollable from its own CSS, with a sticky
+header, the keyed media, a long body and a `position: sticky; bottom: 0`
+action bar (pure magenta, so screenshots can count its pixels). The fixture
+drives the real transition context and samples the detail root, its media and
+the bar on every frame; `hold` / `seek` park the real WAAPI keyframes at a
+given progress.
+
+- The detail root keeps the `position` its CSS gives it (`absolute`, `fixed`)
+  for the whole run: no inline `position` write, the same layout box at rest,
+  mid-run and after cleanup, and the first frame on the card it opens from.
+- An unmarked bar rides inside the tile. The suite pins down what each engine
+  then does, because zoom does not rewrite the app's sticky layout: Chromium
+  keeps the bar on the page's bottom edge, where the tile window reaches it
+  only near full size; WebKit resolves `sticky` against the scaled box of the
+  scroller and paints the bar over the media for the whole run; and on a tall
+  normal-flow detail (`?layout=flow`) the window passes the viewport-bottom
+  bar mid-run in both. With the bar as a normal element after the page's
+  inner scroller (`?layout=column`) both engines keep it on the edge.
+- A bar marked `data-zoom-chrome` (`?chrome=1`) is not painted while its page
+  is the tile: zero bar pixels at 15 / 30 / 50 / 70 % in both directions and
+  both structures; on open, while its opacity is above 0.05 it is within 3 px
+  of its resting box; on back it is at opacity 0 from the first frame; at
+  rest it is opaque on the viewport's bottom edge with nothing left inline
+  (its own inline `opacity` is given back as it was). Interrupted runs (open
+  then back, back then open) never show it in the tile, and a marked bar
+  inserted mid-run is left alone until the next run.
+
+For manual testing, run `pnpm --filter @ssgoi/core dev`, open
+`/tests/zoom-positioned-root.html?chrome=1`, and drive
+`window.zoomPositionedRoot` from the console.
+
 ## In-place hero (`hero-in-place`)
 
 Hero enter animates the real destination image in its own parent without a
@@ -72,6 +172,21 @@ browsers serialize as huge pixel lengths (`3.35544e+07px` in Chromium, a
 that media geometry resolves them (and a legacy `9999px` pill) to the circle or
 pill they paint, and seeks hero and zoom between a circular avatar and a square
 photo: the avatar end must not paint its bbox corners and the photo end must.
+
+## Per-corner radii (`corner-radii`, #423)
+
+A card image with a rounded top and square bottom flies to a full-bleed square
+photo, with hero and zoom, in both directions. The rounded top comes either
+from the image's own `border-radius: 40px 40px 0 0`, from the
+`overflow: hidden` card it is the top of, or from a `clip-path` that is not
+read from CSS, with `data-hero-radius` / `data-zoom-radius="40px 40px 0 0"`
+stating the corners. The suite seeks the real WAAPI
+keyframes and reads the computed `clip-path` of every layer that animates one:
+the top corners morph 40px → 0 as circles on screen, the bottom corners stay
+`0` at the card end, mid-flight and the detail end, and no CSS `border-radius`
+rounds the bottom of a moving layer. Mid-flight screenshots confirm it in
+pixels: 3px inside a top corner shows what lies behind the layer, 3px inside a
+bottom corner shows the layer.
 
 ## Interrupted entry (`interrupt-reentry`)
 

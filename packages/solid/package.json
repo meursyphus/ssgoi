@@ -1,7 +1,7 @@
 {
   "name": "@ssgoi/solid",
-  "version": "7.4.0",
-  "description": "Solid.js bindings for SSGOI - Native app-like page transitions for Solid applications",
+  "version": "8.0.0-beta.0",
+  "description": "Native app-like page transitions for Solid and SolidStart. Make a web app, PWA or WebView app feel native.",
   "private": false,
   "type": "module",
   "files": [
@@ -36,30 +36,17 @@
       "import": "./dist/view-transitions.js",
       "require": "./dist/view-transitions.cjs",
       "default": "./dist/view-transitions.js"
-    },
-    "./solidstart": {
-      "solid": "./src/lib/routers/solidstart.ts",
-      "types": "./dist/routers/solidstart.d.ts",
-      "import": "./dist/solidstart.js",
-      "require": "./dist/solidstart.cjs",
-      "default": "./dist/solidstart.js"
-    },
-    "./solid-router": {
-      "solid": "./src/lib/routers/solid-router.tsx",
-      "types": "./dist/routers/solid-router.d.ts",
-      "import": "./dist/solid-router.js",
-      "require": "./dist/solid-router.cjs",
-      "default": "./dist/solid-router.js"
     }
   },
   "scripts": {
     "dev": "vite build --watch",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && node ../../scripts/fix-dts-extensions.mjs dist",
     "watch": "vite build --watch",
     "lint": "eslint .",
     "preview": "vite preview",
     "package": "vite build",
-    "prepublishOnly": "pnpm run build"
+    "prepublishOnly": "pnpm run build",
+    "test:run": "vitest run"
   },
   "dependencies": {
     "@ssgoi/core": "workspace:^"
@@ -69,6 +56,7 @@
     "@types/node": "^24.10.1",
     "eslint": "^9.30.1",
     "globals": "^16.3.0",
+    "jsdom": "^26.1.0",
     "rollup-plugin-preserve-directives": "^0.4.0",
     "solid-js": "^1.9.13",
     "typescript": "~5.9.3",
@@ -76,19 +64,36 @@
     "vite": "^7.2.4",
     "vite-plugin-dts": "^4.5.4",
     "vite-plugin-solid": "^2.11.10",
-    "@solidjs/router": "^0.16.1"
+    "vitest": "^3.2.4"
   },
   "peerDependencies": {
-    "solid-js": "^1.0.0",
-    "@solidjs/router": "*"
+    "solid-js": "^1.0.0"
   },
   "keywords": [
     "solid",
     "solidjs",
+    "solid-router",
+    "solidstart",
     "page-transition",
+    "page-transitions",
+    "route-transition",
+    "navigation-animation",
+    "native-app",
+    "app-like",
+    "mobile-web",
+    "webview",
+    "pwa",
+    "capacitor",
+    "react-native-webview",
+    "hybrid-app",
+    "view-transitions",
+    "view-transition-api-alternative",
+    "shared-element-transition",
+    "hero-transition",
+    "spring-physics",
+    "web-animations",
     "animation",
-    "ssgoi",
-    "spring-physics"
+    "ssgoi"
   ],
   "author": "MeurSyphus <tmdeoans@snu.ac.kr>",
   "license": "MIT",
@@ -106,10 +111,5 @@
   },
   "engines": {
     "node": ">=18.0.0"
-  },
-  "peerDependenciesMeta": {
-    "@solidjs/router": {
-      "optional": true
-    }
   }
 }

@@ -1,12 +1,11 @@
 {
   "name": "@ssgoi/react",
-  "version": "7.4.0",
-  "description": "React bindings for SSGOI - Native app-like page transitions for React applications",
+  "version": "8.0.0-beta.0",
+  "description": "Native app-like page transitions for React and Next.js. Make a web app, PWA or WebView app feel native, with Remix, React Router and TanStack Router support.",
   "private": false,
   "type": "module",
   "files": [
     "dist",
-    "plugin",
     "!dist/**/*.test.*",
     "!dist/**/*.spec.*"
   ],
@@ -31,65 +30,11 @@
       "import": "./dist/view-transitions.js",
       "require": "./dist/view-transitions.cjs",
       "default": "./dist/view-transitions.js"
-    },
-    "./unplugin": {
-      "types": "./dist/unplugin/index.d.ts",
-      "import": "./dist/unplugin/index.js",
-      "require": "./dist/unplugin/index.cjs",
-      "default": "./dist/unplugin/index.js"
-    },
-    "./unplugin/webpack": {
-      "types": "./dist/unplugin/webpack.d.ts",
-      "import": "./dist/unplugin/webpack.js",
-      "require": "./dist/unplugin/webpack.cjs",
-      "default": "./dist/unplugin/webpack.js"
-    },
-    "./unplugin/vite": {
-      "types": "./dist/unplugin/vite.d.ts",
-      "import": "./dist/unplugin/vite.js",
-      "require": "./dist/unplugin/vite.cjs",
-      "default": "./dist/unplugin/vite.js"
-    },
-    "./unplugin/rollup": {
-      "types": "./dist/unplugin/rollup.d.ts",
-      "import": "./dist/unplugin/rollup.js",
-      "require": "./dist/unplugin/rollup.cjs",
-      "default": "./dist/unplugin/rollup.js"
-    },
-    "./unplugin/esbuild": {
-      "types": "./dist/unplugin/esbuild.d.ts",
-      "import": "./dist/unplugin/esbuild.js",
-      "require": "./dist/unplugin/esbuild.cjs",
-      "default": "./dist/unplugin/esbuild.js"
-    },
-    "./nextjs": {
-      "types": "./dist/routers/nextjs/index.d.ts",
-      "import": "./dist/nextjs.js",
-      "require": "./dist/nextjs.cjs",
-      "default": "./dist/nextjs.js"
-    },
-    "./react-router": {
-      "types": "./dist/routers/react-router.d.ts",
-      "import": "./dist/react-router.js",
-      "require": "./dist/react-router.cjs",
-      "default": "./dist/react-router.js"
-    },
-    "./tanstack-router": {
-      "types": "./dist/routers/tanstack-router.d.ts",
-      "import": "./dist/tanstack-router.js",
-      "require": "./dist/tanstack-router.cjs",
-      "default": "./dist/tanstack-router.js"
-    },
-    "./remix": {
-      "types": "./dist/routers/remix.d.ts",
-      "import": "./dist/remix.js",
-      "require": "./dist/remix.cjs",
-      "default": "./dist/remix.js"
     }
   },
   "scripts": {
     "dev": "vite build --watch",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && node ../../scripts/fix-dts-extensions.mjs dist",
     "watch": "vite build --watch",
     "lint": "eslint .",
     "preview": "vite preview",
@@ -98,14 +43,9 @@
     "test:run": "vitest run"
   },
   "dependencies": {
-    "@ssgoi/core": "workspace:^",
-    "unplugin": "^2.3.2",
-    "@babel/core": "^7.26.10"
+    "@ssgoi/core": "workspace:^"
   },
   "devDependencies": {
-    "@babel/traverse": "7.28.5",
-    "@babel/types": "7.28.5",
-    "@types/babel__core": "^7.20.5",
     "@eslint/js": "^9.30.1",
     "@types/react": "^19.1.8",
     "@types/react-dom": "^19.1.6",
@@ -120,32 +60,41 @@
     "typescript-eslint": "^8.35.1",
     "vite": "^7.0.4",
     "vite-plugin-dts": "^4.5.4",
-    "next": "16.1.0",
     "react-router": "7.10.1",
-    "@tanstack/react-router": "^1.93.0",
     "react": "18.3.1",
     "react-dom": "18.3.1",
     "vitest": "^3.2.4",
-    "jsdom": "^26.1.0",
-    "@remix-run/react": "2.17.5"
+    "jsdom": "^26.1.0"
   },
   "keywords": [
     "react",
-    "page-transition",
-    "page-transitions",
-    "view-transitions",
-    "view-transition-api-alternative",
-    "animation",
-    "ssgoi",
-    "spring-physics",
     "nextjs",
     "next-js",
-    "cross-browser",
-    "navigation-animation",
-    "hero-transition",
-    "shared-element-transition",
+    "next.js",
+    "remix",
+    "react-router",
+    "tanstack-router",
+    "drill-transition",
+    "page-transition",
+    "page-transitions",
     "route-transition",
-    "drill-transition"
+    "navigation-animation",
+    "native-app",
+    "app-like",
+    "mobile-web",
+    "webview",
+    "pwa",
+    "capacitor",
+    "react-native-webview",
+    "hybrid-app",
+    "view-transitions",
+    "view-transition-api-alternative",
+    "shared-element-transition",
+    "hero-transition",
+    "spring-physics",
+    "web-animations",
+    "animation",
+    "ssgoi"
   ],
   "author": "MeurSyphus <tmdeoans@snu.ac.kr>",
   "license": "MIT",
@@ -165,25 +114,7 @@
     "node": ">=18.0.0"
   },
   "peerDependencies": {
-    "next": "*",
-    "react-router": "*",
-    "@tanstack/react-router": "*",
     "react": "^18.0.0 || ^19.0.0",
-    "react-dom": "^18.0.0 || ^19.0.0",
-    "@remix-run/react": "*"
-  },
-  "peerDependenciesMeta": {
-    "next": {
-      "optional": true
-    },
-    "react-router": {
-      "optional": true
-    },
-    "@tanstack/react-router": {
-      "optional": true
-    },
-    "@remix-run/react": {
-      "optional": true
-    }
+    "react-dom": "^18.0.0 || ^19.0.0"
   }
 }

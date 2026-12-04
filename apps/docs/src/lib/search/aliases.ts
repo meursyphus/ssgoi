@@ -34,6 +34,15 @@ export const DOCS_ALIASES: Record<string, string[]> = {
     "setup",
   ],
   "/docs/transitions": ["presets", "all transitions"],
+  "/docs/native-app-feel": [
+    "webview",
+    "pwa",
+    "capacitor",
+    "tauri",
+    "ionic",
+    "hybrid app",
+    "native app",
+  ],
   "/docs/route-rules": [
     "SsgoiConfig",
     "config rules",
@@ -41,8 +50,9 @@ export const DOCS_ALIASES: Record<string, string[]> = {
     "specificity",
   ],
   "/docs/boundaries": [
-    "SsgoiRouteBoundary",
-    "routeKey",
+    "SsgoiLayoutBoundary",
+    "framework",
+    "config.layouts",
     "data-ssgoi-transition",
   ],
   "/docs/motion": [
@@ -55,7 +65,12 @@ export const DOCS_ALIASES: Record<string, string[]> = {
     "physics",
   ],
   "/docs/custom-transitions": ["defineTransition", "make your own transition"],
-  "/docs/scroll-restoration": ["scroll position", "preserveScroll"],
+  "/docs/scroll-restoration": [
+    "scroll position",
+    "preserveScroll",
+    "back button scroll",
+    "scroll to top on navigation",
+  ],
   "/docs/nested-boundaries": ["nested layout", "tab bar", "parallel routes"],
   "/docs/view-transition-api": ["startViewTransition", "view transitions api"],
   "/docs/compatibility": [
@@ -67,6 +82,14 @@ export const DOCS_ALIASES: Record<string, string[]> = {
     "android",
   ],
   "/docs/troubleshooting": ["debug", "not working", "no animation", "broken"],
+  "/docs/migration-v8": [
+    "upgrade",
+    "migration",
+    "8.0",
+    "breaking changes",
+    "SsgoiRouteBoundary",
+    "SsgoiTransition",
+  ],
 };
 
 /**

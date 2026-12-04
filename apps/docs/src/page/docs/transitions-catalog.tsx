@@ -181,9 +181,9 @@ export function TransitionsCatalog() {
         <p className={`mt-4 ${measure} ${prose}`}>
           Each form also carries a scroll default:{" "}
           <code className={inlineCode}>from / to</code> and{" "}
-          <code className={inlineCode}>on</code> restore the source and reset
-          the destination, <code className={inlineCode}>ordered</code> restores
-          both.{" "}
+          <code className={inlineCode}>on</code> restore the page you return to
+          and open a new page at the top,{" "}
+          <code className={inlineCode}>ordered</code> pages keep their place.{" "}
           <Link href="/docs/scroll-restoration" className={link}>
             Scroll behavior
           </Link>{" "}
