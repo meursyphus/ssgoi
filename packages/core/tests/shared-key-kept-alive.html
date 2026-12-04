@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SSGOI shared keys across kept-alive routes</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      font: 16px system-ui;
+    }
+    #scene {
+      position: relative;
+      width: 600px;
+      height: 600px;
+    }
+    [data-name] {
+      display: block;
+      width: 600px;
+      background: #fff;
+    }
+    [data-group] > [data-name] {
+      height: 600px;
+      padding: 40px;
+    }
+    [data-role="exit"] {
+      display: block;
+      width: 120px;
+      height: 120px;
+    }
+    [data-role="enter"] {
+      display: block;
+      width: 400px;
+      height: 400px;
+    }
+  </style>
+  <main id="scene"></main>
+  <script type="module" src="./shared-key-kept-alive.ts"></script>
+</html>

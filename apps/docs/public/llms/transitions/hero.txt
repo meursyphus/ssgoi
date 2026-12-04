@@ -35,8 +35,13 @@ animate multiple distinct pairs in one transition:
 <img data-hero-enter-key={item.id} src={item.full} />
 ```
 
-- Keep each key unique on each page. If a key is duplicated, the first element
-  in DOM order is used.
+- Keep each key unique inside the boundary that moves. When routes are kept
+  alive (React `<Activity>`, Next.js `cacheComponents`), that includes every
+  hidden route inside it, not only the visible page: a group boundary that
+  moves carries its hidden sibling routes with it.
+- If a key is on more than one element, the first rendered one is used (the
+  first in DOM order when none is rendered). Development builds warn once per
+  key and name the boundary each element is in.
 - Pairs without a matching key on the other page are skipped.
 - If no matching pair exists, Hero is a no-op.
 

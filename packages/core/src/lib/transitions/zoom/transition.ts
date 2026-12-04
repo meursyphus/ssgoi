@@ -31,6 +31,7 @@ import type {
 } from "./types";
 import { PAGE_CONTAIN } from "../containment";
 import { ZOOM_ENTER_KEY, ZOOM_EXIT_KEY, ZOOM_RADIUS } from "./keys";
+import { pickSharedElement, warnSharedKeyCollision } from "../shared-key";
 import { isRendered, waitForSharedTarget } from "../shared-target";
 
 export type { ZoomType, ZoomVariant, NormalizedZoomOptions } from "./types";
@@ -48,20 +49,33 @@ function sameRect(
   );
 }
 
+// Both lookups follow the shared-key rule (see shared-key.ts): a node that
+// moves can hold kept-alive sibling routes, whose markers are not on screen.
+
+/** The one enter marker of the page: a hidden sibling route's does not count. */
 function findZoomEnter(node: HTMLElement): HTMLElement | null {
-  const elements = node.querySelectorAll(`[${ZOOM_ENTER_KEY}]`);
-  if (elements.length !== 1) return null;
-  return elements[0] as HTMLElement;
+  const elements = Array.from(
+    node.querySelectorAll<HTMLElement>(`[${ZOOM_ENTER_KEY}]`),
+  );
+  const rendered = elements.filter(isRendered);
+  const candidates = rendered.length > 0 ? rendered : elements;
+  if (candidates.length !== 1) return null;
+  const enterEl = candidates[0]!;
+  const key = enterEl.getAttribute(ZOOM_ENTER_KEY);
+  const sameKey = elements.filter(
+    (element) => element.getAttribute(ZOOM_ENTER_KEY) === key,
+  );
+  if (key && sameKey.length > 1) {
+    warnSharedKeyCollision(ZOOM_ENTER_KEY, key, sameKey);
+  }
+  return enterEl;
 }
 
 function findZoomExit(node: HTMLElement, key: string): HTMLElement | null {
-  const elements = node.querySelectorAll(`[${ZOOM_EXIT_KEY}]`);
-  for (const element of elements) {
-    if (element.getAttribute(ZOOM_EXIT_KEY) === key) {
-      return element as HTMLElement;
-    }
-  }
-  return null;
+  const candidates = Array.from(
+    node.querySelectorAll<HTMLElement>(`[${ZOOM_EXIT_KEY}]`),
+  ).filter((element) => element.getAttribute(ZOOM_EXIT_KEY) === key);
+  return pickSharedElement(ZOOM_EXIT_KEY, key, candidates) ?? null;
 }
 
 export function resolveZoom(

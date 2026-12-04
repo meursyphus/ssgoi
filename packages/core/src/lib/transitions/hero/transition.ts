@@ -17,6 +17,7 @@ import {
   type MediaGeometry,
   type MediaRect,
 } from "../media-geometry";
+import { collectKeyed, pickSharedElement } from "../shared-key";
 import { isRendered, waitForSharedTarget } from "../shared-target";
 import { createHeroExitLayer, usesHeroExitLayer } from "./exit-layer";
 import {
@@ -87,21 +88,6 @@ function getHeroRect(
  * Pair resolution — shared by every strategy.
  * ──────────────────────────────────────────────────────────────────────────── */
 
-function collectByAttr(
-  page: HTMLElement,
-  attr: string,
-): Map<string, HTMLElement> {
-  const map = new Map<string, HTMLElement>();
-  const nodes = page.querySelectorAll<HTMLElement>(`[${attr}]`);
-  for (const node of Array.from(nodes)) {
-    const key = node.getAttribute(attr);
-    if (!key) continue;
-    if (map.has(key)) continue;
-    map.set(key, node);
-  }
-  return map;
-}
-
 /**
  * Resolve new-style hero pairs from `data-hero-enter-key` (detail side) and
  * `data-hero-exit-key` (list side). Direction-agnostic: enter elements on
@@ -115,28 +101,34 @@ export function resolvePairs(
   toNode: HTMLElement,
 ): HeroPair[] {
   const pairs: HeroPair[] = [];
+  // Either node can hold kept-alive sibling routes that carry the same key:
+  // each end resolves to its rendered element (see shared-key.ts).
+  const enterEl = (key: string, candidates: HTMLElement[]) =>
+    pickSharedElement(HERO_ENTER_KEY, key, candidates)!;
+  const exitEl = (key: string, candidates: HTMLElement[]) =>
+    pickSharedElement(HERO_EXIT_KEY, key, candidates)!;
 
-  const toEnters = collectByAttr(toNode, HERO_ENTER_KEY);
-  const fromExits = collectByAttr(fromNode, HERO_EXIT_KEY);
-  for (const [key, toEl] of toEnters) {
-    const fromEl = fromExits.get(key);
-    if (!fromEl) continue;
+  const toEnters = collectKeyed(toNode, HERO_ENTER_KEY);
+  const fromExits = collectKeyed(fromNode, HERO_EXIT_KEY);
+  for (const [key, enters] of toEnters) {
+    const exits = fromExits.get(key);
+    if (!exits) continue;
     pairs.push({
       key,
-      fromEl,
-      toEl,
+      fromEl: exitEl(key, exits),
+      toEl: enterEl(key, enters),
     });
   }
 
-  const fromEnters = collectByAttr(fromNode, HERO_ENTER_KEY);
-  const toExits = collectByAttr(toNode, HERO_EXIT_KEY);
-  for (const [key, fromEl] of fromEnters) {
-    const toEl = toExits.get(key);
-    if (!toEl) continue;
+  const fromEnters = collectKeyed(fromNode, HERO_ENTER_KEY);
+  const toExits = collectKeyed(toNode, HERO_EXIT_KEY);
+  for (const [key, enters] of fromEnters) {
+    const exits = toExits.get(key);
+    if (!exits) continue;
     pairs.push({
       key,
-      fromEl,
-      toEl,
+      fromEl: enterEl(key, enters),
+      toEl: exitEl(key, exits),
     });
   }
 
