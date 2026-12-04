@@ -413,7 +413,7 @@ import { drill } from "@ssgoi/svelte/view-transitions";`,
           },
           {
             heading: "SvelteKit before 2.12",
-            body: "Without $app/state, read the page store instead. SsgoiLayoutBoundary throws if <Ssgoi> has no framework.",
+            body: "Without $app/state (SvelteKit 2 before 2.12), read the page store instead. SvelteKit 3 removed $app/stores, so keep $app/state on 2.12 and later. SsgoiLayoutBoundary throws if <Ssgoi> has no framework.",
             language: "ts",
             code: `import { get } from "svelte/store";
 import { page } from "$app/stores";

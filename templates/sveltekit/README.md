@@ -63,8 +63,8 @@ export const ssgoiConfig = {
 ```
 
 `page` comes from `$app/state` and `onNavigate` from `$app/navigation`; the
-package itself never imports `@sveltejs/kit`. On SvelteKit < 2.12 (no
-`$app/state`), use the store instead:
+package itself never imports `@sveltejs/kit`. On SvelteKit 2 < 2.12 (no
+`$app/state`), use the store instead (SvelteKit 3 removed `$app/stores`):
 `getRoute: () => ({ pathname: get(page).url.pathname })`
 with `page` from `$app/stores` and `get` from `svelte/store`.
 

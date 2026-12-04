@@ -58,7 +58,8 @@ See the [framework guide](https://ssgoi.dev/docs/frameworks/svelte) for wiring a
 }
 ```
 
-SvelteKit before 2.12 has no `$app/state`; read the store instead:
+SvelteKit 2 before 2.12 has no `$app/state`; read the store instead (SvelteKit 3
+removed `$app/stores`, so keep `$app/state` on 2.12 and later):
 
 ```svelte
 <script lang="ts">
