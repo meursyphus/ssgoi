@@ -1,79 +1,105 @@
 ---
-title: "SSGOI 8.0: Removing the Compatibility Layer"
-description: "SSGOI 8.0.0 removes the router subpaths, SsgoiTransition, the React unplugin and the old option names that 7.x kept for compatibility, and makes scroll restoration tell a link from browser Back."
-date: "2026-11-16"
+title: "SSGOI 8.0 Is on the Way: One Interface, Better Defaults"
+description: "SSGOI 8.0.0 is in beta. It removes the interfaces 7.x kept for compatibility, drops the router dependencies, and makes the defaults read more from the page, so a short config behaves well in kept-alive routes, positioned detail pages and nav-link navigation."
+date: "2026-12-04"
 author: "MeurSyphus"
-tags: ["ssgoi", "release", "migration", "page transition", "breaking changes"]
+tags: ["ssgoi", "release", "beta", "migration", "page transition", "breaking changes"]
 ---
 
-SSGOI 8.0.0 is a major release with almost nothing new in it. Code written against the current interface behaves as it did in 7.5: the presets play the same motion, the config format is the same, and the route rules match the same paths. One behavior changes, [scroll restoration](#one-behavior-change-scroll-restoration). Beyond that, what changes is the size of the public surface: the compatibility code that 7.x carried for older apps is gone.
-
-If your app already gives `<Ssgoi>` a `framework` object and uses `SsgoiLayoutBoundary`, upgrading is a version bump. If it still imports a router subpath such as `@ssgoi/react/nextjs`, the [migration guide](/docs/migration-v8) has a before and after for every removed API.
-
-## Why a major release for removals
-
-SSGOI 7.5 changed how the packages connect to a router. Before it, every router had its own entry point, `@ssgoi/react/nextjs`, `@ssgoi/svelte/sveltekit`, `@ssgoi/vue/nuxt` and so on, and each one imported its router and exported a `SsgoiRouteBoundary`. In 7.5 the provider started reading the route through a `framework` object that the application passes in, and one `SsgoiLayoutBoundary` from the package root replaced the per-router boundaries. Persistent shells moved from a `routeKey` prop to `config.layouts`.
-
-7.5 kept the old entries working and marked them as deprecated, so apps could move one call site at a time. The same applied to older leftovers: option spellings such as `drill({ type: "crossfade" })` that had been renamed to the `{ type, variant, options }` shape, the symmetric `data-hero-key`, and hints such as `data-hero-aspect-ratio` that the presets no longer needed because they read the geometry from the DOM and CSS.
-
-Each of those paths stayed in the published packages: a second boundary implementation per adapter, routers listed as optional peer dependencies, branches in the presets that translated old option names, and documentation that described both interfaces. Removing them breaks code that still uses them, so it waited for a major version.
-
-## What 8.0 removes
-
-- **Router subpaths and their boundaries.** `@ssgoi/react/nextjs`, `/remix`, `/react-router` and `/tanstack-router`; `@ssgoi/svelte/sveltekit`; `@ssgoi/vue/vue-router` and `/nuxt`; `@ssgoi/solid/solid-router` and `/solidstart`; `@ssgoi/qwik/qwik-city`; `@ssgoi/angular/router`; `@ssgoi/react-native/expo-router`. With them go `SsgoiRouteBoundary`, `useSsgoiRouteBoundary`, the Angular `*ssgoiRouteBoundary` directive, and their `routeKey` and `resolve` props.
-- **`SsgoiTransition`** in every framework, including Angular's `[ssgoiTransition]`. It only wrote `data-ssgoi-transition`, which you can write yourself.
-- **`@ssgoi/react/unplugin`** and its bundler entries. It injected keys into an element-level `transition()` helper that the packages no longer export.
-- **Old preset option names:** axis `feel`, drill type `"crossfade"`, sheet type `"background-scale"` and zoom `fade`. Their replacements, `variant: "snappy"`, `type: "slide"`, `type: "scale"` and `variant: "fade"`, play the same motion.
-- **Legacy shared-element attributes:** `data-hero-key` and `data-hero-aspect-ratio`. Hero pairs elements with `data-hero-exit-key` and `data-hero-enter-key`, and both presets read the image's ratio, fit and corner radius from the page. `data-hero-radius` and `data-zoom-radius` stay, for stating the corners yourself.
-- **Two motion helpers:** `IntegratorProvider.fromSpring()` and the two-argument `MultiAnimation.set(name, patch)`. Use `IntegratorProvider.from({ spring })` and `animation.select(name).set({ integrator })`.
-- **The bare `"*"` route pattern alias.** Write `"/**"` for every path.
-
-A few type-only exports that described these APIs are removed with them, such as `TrackPatch` and `SsgoiTransitionsOption`. The [migration guide](/docs/migration-v8#removed-types) lists each one with its replacement.
-
-Removing the subpaths also shortens what the packages declare. No package lists a router as an optional peer dependency anymore, and `@ssgoi/react` no longer depends on `unplugin` or `@babel/core`.
-
-## One behavior change: scroll restoration
-
-In 7.x a rule decided scroll from its direction alone. That could not tell a link from the browser's Back button, and it left two gaps: browser Back inside one `on` scope opened the page at the top, and a rule could not say "open at the top on a link, restore on Back".
-
-8.0 separates the two. A rule still resolves forward or backward, and the page that arrives follows one of three policies: `"never"`, `"history"` (restore on browser Back and Forward only) or `"always"`. `preserveScroll` takes those values instead of booleans, as one value or per direction:
-
-```ts
-// A persistent nav link returns to "/": a fresh visit, not a back button.
-{ from: "/", to: "/weddings", preserveScroll: "history", transition: drill() }
-```
-
-The defaults keep what 7.x did on a link: a page you open starts at the top, and a page you return to is restored. What they add is the browser's own behavior. Back inside an `on` scope, Forward, and Back after a navigation no rule matched now restore the page. The [scroll behavior guide](/docs/scroll-restoration) has the tables, and the [migration guide](/docs/migration-v8#scroll-restoration) maps the 7.x values.
-
-## How to upgrade
-
-All `@ssgoi/*` packages are versioned together, so move every one you install to 8:
+SSGOI 8.0.0 is being prepared. The first beta, `8.0.0-beta.0`, is on npm under the `beta` tag for every `@ssgoi/*` package; `latest` stays on 7.5 until the stable release.
 
 ```bash
-npm install @ssgoi/react@8
+npm install @ssgoi/react@beta
 ```
 
-Use the framework package you already have: `@ssgoi/svelte`, `@ssgoi/vue`, `@ssgoi/solid`, `@ssgoi/qwik`, `@ssgoi/angular` or `@ssgoi/react-native`. If you also import `@ssgoi/core` directly, upgrade it too.
+8.0 has three goals:
 
-Most removals fail loudly. A removed subpath or export breaks the build, TypeScript rejects the removed options, and `SsgoiLayoutBoundary` throws an `SSGOI:` error when the provider has no `framework`. A few do not. In untyped code, `drill({ type: "crossfade" })` falls back to the default parallax drill, `data-hero-key` leaves Hero with no pair, and a bare `"*"` now matches only single-segment paths. The guide starts with search commands that surface these call sites before you upgrade.
+- **One interface.** The APIs that 7.x kept working for older apps are removed.
+- **Less coupling to a framework.** No package imports a router anymore.
+- **Defaults that need less config.** SSGOI reads more from the page and from the navigation, so a rule with only `from`, `to` and `transition` does the right thing in more cases, including several that needed workarounds in 7.x.
 
-For a router subpath, the change is a small object on the provider and a different import for the boundary. In Next.js:
+The presets play the same motion as in 7.5 and the config format is the same. If your app already gives `<Ssgoi>` a `framework` object and uses `SsgoiLayoutBoundary`, the upgrade is small. If it still imports a router subpath such as `@ssgoi/react/nextjs`, the [migration guide](/docs/migration-v8) has a before and after for every removed API.
+
+## One interface
+
+SSGOI 7.5 changed how the packages connect to a router. Before it, every router had its own entry point, `@ssgoi/react/nextjs`, `@ssgoi/svelte/sveltekit`, `@ssgoi/vue/nuxt` and so on, and each exported its own `SsgoiRouteBoundary`. In 7.5 the provider started reading the route through a `framework` object the application passes in, and one `SsgoiLayoutBoundary` from the package root replaced the per-router boundaries.
+
+7.5 kept both interfaces so apps could move one call site at a time. That meant a second boundary implementation per adapter, branches in the presets that translated old option names, and documentation that described two ways to do everything. 8.0 keeps one. It removes:
+
+- **Router subpaths and their boundaries**: `@ssgoi/react/nextjs`, `/remix`, `/react-router`, `/tanstack-router`, `@ssgoi/svelte/sveltekit`, `@ssgoi/vue/vue-router`, `/nuxt`, `@ssgoi/solid/solid-router`, `/solidstart`, `@ssgoi/qwik/qwik-city`, `@ssgoi/angular/router` and `@ssgoi/react-native/expo-router`, with `SsgoiRouteBoundary`, `routeKey` and `resolve`.
+- **`SsgoiTransition`** in every framework. It only wrote `data-ssgoi-transition`, which you can write yourself.
+- **`@ssgoi/react/unplugin`** and its bundler entries.
+- **Old preset option names**: axis `feel`, drill type `"crossfade"`, sheet type `"background-scale"` and zoom `fade`.
+- **Legacy shared-element attributes**: `data-hero-key` and `data-hero-aspect-ratio`.
+- **Two motion helpers**, `IntegratorProvider.fromSpring()` and the two-argument `MultiAnimation.set(name, patch)`, and the bare `"*"` route pattern.
+
+Every one of these already had a replacement in 7.5. The [migration guide](/docs/migration-v8) lists them side by side.
+
+## Less coupling to a framework
+
+In 7.x each adapter imported the router it supported, so the packages listed routers as optional peer dependencies and had to follow each router's releases. In 8.0 the application tells SSGOI where the route is:
 
 ```tsx
-// 7.x
-import { SsgoiRouteBoundary } from "@ssgoi/react/nextjs";
+import { useLocation } from "react-router";
+import { Ssgoi, SsgoiLayoutBoundary, type SsgoiFramework } from "@ssgoi/react";
 
-<SsgoiRouteBoundary>{children}</SsgoiRouteBoundary>
-
-// 8.0
-import { SsgoiLayoutBoundary } from "@ssgoi/react";
+const framework: SsgoiFramework = { useRoute: () => useLocation() };
 
 <Ssgoi config={config} framework={framework}>
   <SsgoiLayoutBoundary>{children}</SsgoiLayoutBoundary>
 </Ssgoi>
 ```
 
-The `framework` object for each router, from Next.js to Expo Router, is in the [migration guide](/docs/migration-v8#router-subpaths-and-ssgoirouteboundary) and the [framework guides](/docs/frameworks).
+That object is the whole integration. No package lists a router as a peer dependency, `@ssgoi/react` no longer depends on `unplugin` or `@babel/core`, and a router SSGOI has never heard of works as long as you can read its current path. The [framework guides](/docs/frameworks) have the object for each router, from Next.js to Expo Router.
+
+## Defaults that need less config
+
+Most of the work in 8.0 went into what happens when you do not configure something.
+
+**Scroll restoration.** In 7.x a rule decided scroll from its direction alone, with one boolean per side. It could not tell a link from the browser's Back button. In 8.0 the default depends on how the page was reached:
+
+| Navigation | 7.x | 8.0 |
+| --- | --- | --- |
+| Link to a page | top | top |
+| Link or Back to the `from` side of a rule | restored | restored |
+| Browser Back inside one `on` scope | top | restored |
+| Browser Forward | top | restored |
+| Back or Forward with no matching rule | top | restored |
+
+So a list-to-detail rule needs no scroll option at all:
+
+```ts
+{ from: "/posts", to: "/posts/:id", transition: drill() }
+```
+
+When the default is not what you want, `preserveScroll` takes `"never"`, `"history"` (restore on browser Back and Forward only) or `"always"` instead of booleans, as one value or per direction. The [scroll behavior guide](/docs/scroll-restoration) has the full tables.
+
+**Shared element geometry.** Hero and zoom read the image's ratio, `object-fit` and corner radius from the page, which is why `data-hero-aspect-ratio` is gone. 8.0 also reads each corner separately, so a card with only its top corners rounded morphs corner by corner. `data-hero-radius` and `data-zoom-radius` stay for the cases where you want to state the corners yourself, and now take the `border-radius` shorthand (`"16 16 0 0"`).
+
+**Which element a key means.** A shared key now resolves to the element that is actually rendered. When a router keeps previous routes mounted but hidden, the same key can exist on a hidden page, and 7.x could pick that one and drop the animation.
+
+## Harder cases that now work
+
+These came from apps that pushed past the common list-and-detail setup:
+
+- **Kept-alive routes.** With React `<Activity>` or Next.js Cache Components, hidden routes stay in the DOM. Hero and zoom pair the visible elements, and a kept-alive detail page no longer turns zoom into a no-op.
+- **Detail pages with their own positioning.** Zoom no longer overrides `position` on a page the app already positions, such as an `absolute; inset: 0` overlay.
+- **Sticky bars inside a zoomed page.** A bar marked with `data-zoom-chrome` stays out of the moving tile and fades in when the page settles. Unmarked elements are untouched.
+- **Nav links that return to a page.** A persistent nav link back to `/` is a fresh visit, not a back button. `preserveScroll: "history"` on that rule opens it at the top on a link and restores it on browser Back.
+
+## Trying the beta
+
+All `@ssgoi/*` packages are versioned together, so move every one you install to the same version:
+
+```bash
+npm install @ssgoi/react@beta
+```
+
+Use the framework package you already have: `@ssgoi/svelte`, `@ssgoi/vue`, `@ssgoi/solid`, `@ssgoi/qwik`, `@ssgoi/angular` or `@ssgoi/react-native`. If you also import `@ssgoi/core` directly, upgrade it too.
+
+Most removals fail loudly: a removed subpath or export breaks the build, and TypeScript rejects the removed options. A few do not. In untyped code, `drill({ type: "crossfade" })` falls back to the default parallax drill, `data-hero-key` leaves Hero with no pair, a bare `"*"` now matches only single-segment paths, and a boolean `preserveScroll` is ignored. The [migration guide](/docs/migration-v8) starts with search commands that find these call sites.
+
+The interface can still change before 8.0.0 is final. If something breaks or a default surprises you, [open an issue](https://github.com/meursyphus/ssgoi/issues); that is what the beta is for.
 
 ## Staying on 7.5
 
