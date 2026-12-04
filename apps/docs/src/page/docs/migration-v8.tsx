@@ -21,6 +21,8 @@ import {
   MEDIA_HINTS_BEFORE,
   MOTION_AFTER,
   MOTION_BEFORE,
+  PRESERVE_SCROLL_AFTER,
+  PRESERVE_SCROLL_BEFORE,
   PRESET_OPTIONS_AFTER,
   PRESET_OPTIONS_BEFORE,
   ROUTER_EXAMPLES,
@@ -138,6 +140,10 @@ const SILENT: ReactNode[][] = [
     </>,
   ],
   [
+    <>{c("preserveScroll: { from, to }")} with booleans</>,
+    "Ignored; the rule type's default applies.",
+  ],
+  [
     c('animation.set("in", { … })'),
     "The string is taken as an empty patch; nothing changes.",
   ],
@@ -232,8 +238,12 @@ export function MigrationV8Body() {
   return (
     <div className="mt-8">
       <p className={body}>
-        SSGOI 8.0.0 is a cleanup release. It adds no new behavior: it deletes
-        the compatibility code 7.x kept for older code. Every removed API
+        SSGOI 8.0.0 is a cleanup release. It deletes the compatibility code 7.x
+        kept for older code, and changes one behavior:{" "}
+        <Link href="#scroll-restoration" className={link}>
+          scroll restoration
+        </Link>{" "}
+        now tells a link from browser Back and Forward. Every removed API
         already had a replacement in 7.x, so if your app uses{" "}
         {c("<Ssgoi framework>")} with {c("SsgoiLayoutBoundary")} and none of the
         names below, the upgrade is a version bump.
@@ -457,6 +467,37 @@ export function MigrationV8Body() {
           Check {c("on")}, {c("except")}, {c("from")}, {c("to")} and{" "}
           {c("config.layouts")} paths. A bare {c('"*"')} left in place is read
           as {c("/*")}, which matches only single-segment paths.
+        </p>
+      </Section>
+
+      <Section
+        title="Scroll restoration"
+        lead="preserveScroll takes three named values instead of booleans, and browser Back and Forward restore in more places."
+      >
+        <BeforeAfter
+          before={PRESERVE_SCROLL_BEFORE}
+          after={PRESERVE_SCROLL_AFTER}
+          language="ts"
+        />
+        <p className={`mt-5 ${body}`}>
+          A direction takes {c('"never"')}, {c('"history"')} (restore on browser
+          Back and Forward only) or {c('"always"')}. One value applies to both
+          directions; the object form is {c("{ forward, backward }")}, where{" "}
+          {c("from")} became {c("backward")} and {c("to")} became {c("forward")}
+          . For the exact 7.x behavior, {c("true")} is {c('"always"')} and{" "}
+          {c("false")} is {c('"never"')}.
+        </p>
+        <p className={`mt-5 ${body}`}>
+          Three defaults change without touching the config. Browser Back inside
+          one {c("on")} scope restores the page it returns to, browser Forward
+          restores the page it reopens, and a navigation no rule matches
+          restores on Back and Forward. 7.x opened all three at the top. A link
+          still opens a page at the top, and returning to the {c("from")} side
+          of a rule still restores it.{" "}
+          <Link href="/docs/scroll-restoration" className={link}>
+            Scroll behavior
+          </Link>{" "}
+          has the full table.
         </p>
       </Section>
 

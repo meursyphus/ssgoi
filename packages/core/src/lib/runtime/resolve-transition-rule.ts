@@ -1,7 +1,9 @@
 import type {
   NavigationDirection,
   PreserveScrollConfig,
+  PreserveScrollOption,
   RouteRule,
+  ScrollRestore,
 } from "./types";
 import { getBestPathMatch } from "../ssgoi-transition/path-pattern";
 
@@ -13,10 +15,10 @@ export type ResolvedTransitionRule<TTransition = unknown> = {
   specificity: number;
   reason: "on-enter" | "on-leave" | "on-history" | "pair" | "ordered";
   /**
-   * Scroll policy mapped to this navigation's physical endpoints.
-   * `from` is the outgoing page and `to` is the incoming page.
+   * The rule's scroll policy, keyed by direction. `scroll[direction]` is the
+   * policy of the page arriving on this navigation.
    */
-  preserveScroll: PreserveScrollConfig;
+  scroll: PreserveScrollConfig;
   /**
    * `preserveScroll: "shared"`: the incoming page adopts the container's
    * current scroll, and both pages keep that one position.
@@ -26,19 +28,52 @@ export type ResolvedTransitionRule<TTransition = unknown> = {
 
 type Candidate<TTransition> = ResolvedTransitionRule<TTransition>;
 
+// A page opened forward starts at the top unless the browser itself went
+// back or forward to it. A page returned to keeps its place even on a link:
+// that link is usually a back button, not top-level navigation.
 const STACK_SCROLL_DEFAULT: PreserveScrollConfig = {
-  from: true,
-  to: false,
+  forward: "history",
+  backward: "always",
 };
+// Ordered pages are peers (tabs, steps); each keeps its own place.
 const ORDERED_SCROLL_DEFAULT: PreserveScrollConfig = {
-  from: true,
-  to: true,
+  forward: "always",
+  backward: "always",
 };
-// Neither side is reset or evicted; the shared position is applied on top.
+// Neither side is reset; the shared position is applied on top.
 const SHARED_SCROLL: PreserveScrollConfig = {
-  from: true,
-  to: true,
+  forward: "always",
+  backward: "always",
 };
+const SCROLL_RESTORE: Record<ScrollRestore, true> = {
+  never: true,
+  history: true,
+  always: true,
+};
+const isScrollRestore = (value: unknown): value is ScrollRestore =>
+  typeof value === "string" && value in SCROLL_RESTORE;
+
+/**
+ * Expand a rule's `preserveScroll` to both directions. Anything that is not
+ * a current value (a 7.x boolean pair, for example) falls back to the rule
+ * type's default.
+ */
+function resolveScroll(
+  option: PreserveScrollOption | undefined,
+  fallback: PreserveScrollConfig,
+): PreserveScrollConfig {
+  if (option === "shared") return SHARED_SCROLL;
+  if (isScrollRestore(option)) return { forward: option, backward: option };
+  if (
+    option &&
+    typeof option === "object" &&
+    isScrollRestore(option.forward) &&
+    isScrollRestore(option.backward)
+  ) {
+    return { forward: option.forward, backward: option.backward };
+  }
+  return fallback;
+}
 
 function isBetter<T>(
   candidate: Candidate<T>,
@@ -52,15 +87,6 @@ function isBetter<T>(
     return candidate.specificity > current.specificity;
   }
   return candidate.ruleIndex < current.ruleIndex;
-}
-
-function mapDirectionalScroll(
-  policy: PreserveScrollConfig,
-  direction: NavigationDirection,
-): PreserveScrollConfig {
-  return direction === "forward"
-    ? { from: policy.from, to: policy.to }
-    : { from: policy.to, to: policy.from };
 }
 
 /**
@@ -79,8 +105,6 @@ export function resolveTransitionRule<TTransition>(
   rules.forEach((rule, ruleIndex) => {
     const priority = rule.priority ?? 0;
     const shareScroll = rule.preserveScroll === "shared";
-    const preserveScroll =
-      rule.preserveScroll === "shared" ? SHARED_SCROLL : rule.preserveScroll;
     let candidate: Candidate<TTransition> | null = null;
 
     if (rule.on !== undefined) {
@@ -105,7 +129,6 @@ export function resolveTransitionRule<TTransition>(
             : fromMatch && !toMatch
               ? "on-leave"
               : "on-history";
-        const scrollPolicy = preserveScroll ?? STACK_SCROLL_DEFAULT;
         candidate = {
           transition: rule.transition,
           direction,
@@ -116,13 +139,7 @@ export function resolveTransitionRule<TTransition>(
             toMatch?.specificity ?? 0,
           ),
           reason,
-          // Both endpoints of an in-scope history navigation are semantic
-          // `to` pages. Enter/leave maps the outside and inside endpoints
-          // according to the resolved direction.
-          preserveScroll:
-            reason === "on-history"
-              ? { from: scrollPolicy.to, to: scrollPolicy.to }
-              : mapDirectionalScroll(scrollPolicy, direction),
+          scroll: resolveScroll(rule.preserveScroll, STACK_SCROLL_DEFAULT),
           shareScroll,
         };
       }
@@ -155,10 +172,7 @@ export function resolveTransitionRule<TTransition>(
           priority,
           specificity: fromSpecificity + toSpecificity,
           reason: "ordered",
-          preserveScroll: mapDirectionalScroll(
-            preserveScroll ?? ORDERED_SCROLL_DEFAULT,
-            direction,
-          ),
+          scroll: resolveScroll(rule.preserveScroll, ORDERED_SCROLL_DEFAULT),
           shareScroll,
         };
       }
@@ -192,10 +206,7 @@ export function resolveTransitionRule<TTransition>(
           priority,
           specificity: Math.max(directSpecificity, reverseSpecificity),
           reason: "pair",
-          preserveScroll: mapDirectionalScroll(
-            preserveScroll ?? STACK_SCROLL_DEFAULT,
-            direction,
-          ),
+          scroll: resolveScroll(rule.preserveScroll, STACK_SCROLL_DEFAULT),
           shareScroll,
         };
       }

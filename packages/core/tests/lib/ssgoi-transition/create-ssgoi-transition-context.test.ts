@@ -54,7 +54,6 @@ vi.mock("../../../src/lib/ssgoi-transition/create-context-manager", () => ({
     beginLeaving: () => () => {},
     disconnect: () => {},
     calculateScrollOffset: () => ({ x: 0, y: 0 }),
-    evictScrollPosition: () => {},
     getScrollContainer: () => null,
     getPositionedParentElement: () => null,
     getScrollPosition: () => ({ x: 0, y: 0 }),

@@ -360,14 +360,6 @@ export function createContextManager(options: ContextManagerOptions = {}) {
     };
   };
 
-  // Evict a saved scroll position. Caller invokes after OUT context is built
-  // for paths where preservation is disabled, so stale values don't leak
-  // across navigations.
-  const evictScrollPosition = (path: string) => {
-    scrollPositions.delete(getStorageKey(path));
-    leavingPositions.delete(getStorageKey(path));
-  };
-
   const getScrollContainer = () => scrollContainer;
 
   const getPositionedParentElement = () => {
@@ -411,7 +403,6 @@ export function createContextManager(options: ContextManagerOptions = {}) {
     initializeContext,
     beginLeaving,
     calculateScrollOffset,
-    evictScrollPosition,
     getScrollContainer,
     getPositionedParentElement,
     getScrollPosition,

@@ -65,7 +65,12 @@ export const DOCS_ALIASES: Record<string, string[]> = {
     "physics",
   ],
   "/docs/custom-transitions": ["defineTransition", "make your own transition"],
-  "/docs/scroll-restoration": ["scroll position", "preserveScroll"],
+  "/docs/scroll-restoration": [
+    "scroll position",
+    "preserveScroll",
+    "back button scroll",
+    "scroll to top on navigation",
+  ],
   "/docs/nested-boundaries": ["nested layout", "tab bar", "parallel routes"],
   "/docs/view-transition-api": ["startViewTransition", "view transitions api"],
   "/docs/compatibility": [

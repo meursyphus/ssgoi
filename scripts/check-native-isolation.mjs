@@ -122,7 +122,7 @@ import { View } from "react-native";
 const config: SsgoiConfig = { transitions: [{ on: "/posts/*", transition: slide() }] };
 export const app = <Ssgoi config={config}><View /></Ssgoi>;
 // @ts-expect-error Explicit scroll restoration is not part of the native MVP.
-const unsupported: SsgoiConfig = { transitions: [{ on: "/**", transition: slide(), preserveScroll: { from: true, to: true } }] };
+const unsupported: SsgoiConfig = { transitions: [{ on: "/**", transition: slide(), preserveScroll: "always" }] };
 `,
   );
   write("tsconfig.json", {

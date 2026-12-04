@@ -169,6 +169,7 @@ export type {
   PathPatterns,
   PreserveScrollConfig,
   PreserveScrollOption,
+  ScrollRestore,
   TransitionsResolverArgs,
 } from "../runtime/types";
 export type SsgoiOnTransitionRule =

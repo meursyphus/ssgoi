@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { SsgoiTransitionRule, TransitionConfig } from "@types";
 import { resolveTransitionRule } from "../../../src/lib/ssgoi-transition/resolve-transition-rule";
+import { restoresScroll } from "../../../src/lib/ssgoi-transition/navigation-transition";
 
 function transition(id: string): TransitionConfig {
   return { animation: (() => id) as unknown as TransitionConfig["animation"] };
@@ -13,6 +14,11 @@ function resolve(
   historyDirection: "forward" | "backward" = "forward",
 ) {
   return resolveTransitionRule(from, to, rules, historyDirection);
+}
+
+/** The scroll policy of the page arriving on this navigation. */
+function arriving(result: ReturnType<typeof resolve>) {
+  return result?.scroll[result.direction];
 }
 
 describe("on rules", () => {
@@ -28,16 +34,21 @@ describe("on rules", () => {
     const leave = resolve("/post/1", "/profile", [rule]);
 
     expect(enter?.direction).toBe("forward");
-    expect(enter?.preserveScroll).toEqual({ from: true, to: false });
+    expect(arriving(enter)).toBe("history");
     expect(leave?.direction).toBe("backward");
-    expect(leave?.preserveScroll).toEqual({ from: false, to: true });
+    expect(arriving(leave)).toBe("always");
   });
 
   it("uses semantic history only when both endpoints are members", () => {
-    const result = resolve("/post/1", "/post/2", [rule], "backward");
+    const push = resolve("/post/1", "/post/2", [rule], "forward");
+    const back = resolve("/post/2", "/post/1", [rule], "backward");
 
-    expect(result?.direction).toBe("backward");
-    expect(result?.preserveScroll).toEqual({ from: false, to: false });
+    expect(push?.direction).toBe("forward");
+    expect(arriving(push)).toBe("history");
+    // Back inside the scope is backward like any other return, so the page
+    // it returns to is restored (#476).
+    expect(back?.direction).toBe("backward");
+    expect(arriving(back)).toBe("always");
   });
 
   it("does not trigger when neither endpoint belongs to the scope", () => {
@@ -56,9 +67,9 @@ describe("ordered and pair rules", () => {
     const backward = resolve("/profile", "/search", rules);
 
     expect(forward?.direction).toBe("forward");
-    expect(forward?.preserveScroll).toEqual({ from: true, to: true });
+    expect(arriving(forward)).toBe("always");
     expect(backward?.direction).toBe("backward");
-    expect(backward?.preserveScroll).toEqual({ from: true, to: true });
+    expect(arriving(backward)).toBe("always");
     expect(resolve("/profile", "/post/1", rules)).toBeNull();
   });
 
@@ -76,9 +87,9 @@ describe("ordered and pair rules", () => {
     const backward = resolve("/photo/1", "/search", rules);
 
     expect(forward?.direction).toBe("forward");
-    expect(forward?.preserveScroll).toEqual({ from: true, to: false });
+    expect(arriving(forward)).toBe("history");
     expect(backward?.direction).toBe("backward");
-    expect(backward?.preserveScroll).toEqual({ from: false, to: true });
+    expect(arriving(backward)).toBe("always");
   });
 
   it("can disable the reverse pair", () => {
@@ -141,68 +152,104 @@ describe("scroll preservation policy", () => {
       ["/tabs/b", "/tabs/a"],
     ] as const) {
       expect(resolve(from, to, rules)).toMatchObject({
-        preserveScroll: { from: true, to: true },
+        scroll: { forward: "always", backward: "always" },
         shareScroll: true,
       });
     }
     expect(resolve("/gallery", "/photo/1", rules)?.shareScroll).toBe(false);
   });
 
-  it("maps an explicit on override to enter, leave, and in-scope history", () => {
-    const rules: SsgoiTransitionRule[] = [
-      {
-        on: "/posts/**",
-        except: "/posts",
-        transition: effect,
-        preserveScroll: { from: false, to: true },
-      },
-    ];
-
-    expect(resolve("/posts", "/posts/1", rules)?.preserveScroll).toEqual({
-      from: false,
-      to: true,
-    });
-    expect(resolve("/posts/1", "/posts", rules)?.preserveScroll).toEqual({
-      from: true,
-      to: false,
-    });
-    expect(resolve("/posts/1", "/posts/2", rules)?.preserveScroll).toEqual({
-      from: true,
-      to: true,
-    });
-  });
-
-  it("maps asymmetric pair and ordered overrides through backward navigation", () => {
+  it("applies a single value to both directions", () => {
     const rules: SsgoiTransitionRule[] = [
       {
         from: "/gallery",
         to: "/photo/:id",
         transition: effect,
-        preserveScroll: { from: false, to: true },
+        preserveScroll: "history",
+      },
+    ];
+
+    expect(resolve("/gallery", "/photo/1", rules)?.scroll).toEqual({
+      forward: "history",
+      backward: "history",
+    });
+    expect(arriving(resolve("/photo/1", "/gallery", rules))).toBe("history");
+  });
+
+  it("keys an on override by direction: enter, leave, and in-scope history", () => {
+    const rules: SsgoiTransitionRule[] = [
+      {
+        on: "/posts/**",
+        except: "/posts",
+        transition: effect,
+        preserveScroll: { forward: "never", backward: "history" },
+      },
+    ];
+
+    expect(arriving(resolve("/posts", "/posts/1", rules))).toBe("never");
+    expect(arriving(resolve("/posts/1", "/posts", rules))).toBe("history");
+    expect(arriving(resolve("/posts/1", "/posts/2", rules, "forward"))).toBe(
+      "never",
+    );
+    expect(arriving(resolve("/posts/2", "/posts/1", rules, "backward"))).toBe(
+      "history",
+    );
+  });
+
+  it("keys pair and ordered overrides by direction", () => {
+    const rules: SsgoiTransitionRule[] = [
+      {
+        from: "/gallery",
+        to: "/photo/:id",
+        transition: effect,
+        preserveScroll: { forward: "always", backward: "never" },
       },
       {
         ordered: ["/tabs/a", "/tabs/b"],
         transition: effect,
-        preserveScroll: { from: true, to: false },
+        preserveScroll: { forward: "history", backward: "never" },
       },
     ];
 
-    expect(resolve("/gallery", "/photo/1", rules)?.preserveScroll).toEqual({
-      from: false,
-      to: true,
+    expect(arriving(resolve("/gallery", "/photo/1", rules))).toBe("always");
+    expect(arriving(resolve("/photo/1", "/gallery", rules))).toBe("never");
+    expect(arriving(resolve("/tabs/a", "/tabs/b", rules))).toBe("history");
+    expect(arriving(resolve("/tabs/b", "/tabs/a", rules))).toBe("never");
+  });
+
+  it("falls back to the rule default for a value that is not current", () => {
+    const legacy = { from: false, to: false } as unknown as "never";
+    const rules: SsgoiTransitionRule[] = [
+      {
+        from: "/gallery",
+        to: "/photo/:id",
+        transition: effect,
+        preserveScroll: legacy,
+      },
+      {
+        ordered: ["/tabs/a", "/tabs/b"],
+        transition: effect,
+        preserveScroll: true as unknown as "never",
+      },
+    ];
+
+    expect(resolve("/gallery", "/photo/1", rules)?.scroll).toEqual({
+      forward: "history",
+      backward: "always",
     });
-    expect(resolve("/photo/1", "/gallery", rules)?.preserveScroll).toEqual({
-      from: true,
-      to: false,
+    expect(resolve("/tabs/a", "/tabs/b", rules)?.scroll).toEqual({
+      forward: "always",
+      backward: "always",
     });
-    expect(resolve("/tabs/a", "/tabs/b", rules)?.preserveScroll).toEqual({
-      from: true,
-      to: false,
-    });
-    expect(resolve("/tabs/b", "/tabs/a", rules)?.preserveScroll).toEqual({
-      from: false,
-      to: true,
-    });
+  });
+
+  it("restores by policy and by how the browser arrived", () => {
+    expect(restoresScroll("never", "push")).toBe(false);
+    expect(restoresScroll("never", "pop")).toBe(false);
+    expect(restoresScroll("history", "push")).toBe(false);
+    expect(restoresScroll("history", "pop")).toBe(true);
+    expect(restoresScroll("always", "push")).toBe(true);
+    expect(restoresScroll("always", "pop")).toBe(true);
   });
 });
 
@@ -223,7 +270,7 @@ describe("photo navigation direction", () => {
       "forward",
     );
     expect(result?.direction).toBe("backward");
-    expect(result?.preserveScroll).toEqual({ from: false, to: true });
+    expect(arriving(result)).toBe("always");
   });
 
   it("uses history for related photos whose pair patterns are equal", () => {
