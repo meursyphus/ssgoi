@@ -1,12 +1,12 @@
 ---
 title: "SSGOI 8.0: Removing the Compatibility Layer"
-description: "SSGOI 8.0.0 adds no new behavior. It removes the router subpaths, SsgoiTransition, the React unplugin and the old option names that 7.x kept for compatibility."
+description: "SSGOI 8.0.0 removes the router subpaths, SsgoiTransition, the React unplugin and the old option names that 7.x kept for compatibility, and makes scroll restoration tell a link from browser Back."
 date: "2026-11-16"
 author: "MeurSyphus"
 tags: ["ssgoi", "release", "migration", "page transition", "breaking changes"]
 ---
 
-SSGOI 8.0.0 is a major release with nothing new in it. Code written against the current interface behaves exactly as it did in 7.5: the presets play the same motion, the config format is the same, and the route rules match the same paths. What changes is the size of the public surface: the compatibility code that 7.x carried for older apps is gone.
+SSGOI 8.0.0 is a major release with almost nothing new in it. Code written against the current interface behaves as it did in 7.5: the presets play the same motion, the config format is the same, and the route rules match the same paths. One behavior changes, [scroll restoration](#one-behavior-change-scroll-restoration). Beyond that, what changes is the size of the public surface: the compatibility code that 7.x carried for older apps is gone.
 
 If your app already gives `<Ssgoi>` a `framework` object and uses `SsgoiLayoutBoundary`, upgrading is a version bump. If it still imports a router subpath such as `@ssgoi/react/nextjs`, the [migration guide](/docs/migration-v8) has a before and after for every removed API.
 
@@ -31,6 +31,19 @@ Each of those paths stayed in the published packages: a second boundary implemen
 A few type-only exports that described these APIs are removed with them, such as `TrackPatch` and `SsgoiTransitionsOption`. The [migration guide](/docs/migration-v8#removed-types) lists each one with its replacement.
 
 Removing the subpaths also shortens what the packages declare. No package lists a router as an optional peer dependency anymore, and `@ssgoi/react` no longer depends on `unplugin` or `@babel/core`.
+
+## One behavior change: scroll restoration
+
+In 7.x a rule decided scroll from its direction alone. That could not tell a link from the browser's Back button, and it left two gaps: browser Back inside one `on` scope opened the page at the top, and a rule could not say "open at the top on a link, restore on Back".
+
+8.0 separates the two. A rule still resolves forward or backward, and the page that arrives follows one of three policies: `"never"`, `"history"` (restore on browser Back and Forward only) or `"always"`. `preserveScroll` takes those values instead of booleans, as one value or per direction:
+
+```ts
+// A persistent nav link returns to "/": a fresh visit, not a back button.
+{ from: "/", to: "/weddings", preserveScroll: "history", transition: drill() }
+```
+
+The defaults keep what 7.x did on a link: a page you open starts at the top, and a page you return to is restored. What they add is the browser's own behavior. Back inside an `on` scope, Forward, and Back after a navigation no rule matched now restore the page. The [scroll behavior guide](/docs/scroll-restoration) has the tables, and the [migration guide](/docs/migration-v8#scroll-restoration) maps the 7.x values.
 
 ## How to upgrade
 

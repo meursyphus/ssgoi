@@ -157,10 +157,12 @@ const config = {
 };
 ```
 
-Scroll is automatic: `on` and `from`/`to` restore `from` and reset `to`;
-`ordered` restores both. Override with
-`preserveScroll: { from: boolean, to: boolean }`, or share one position across
-the rule's pages with `preserveScroll: "shared"`.
+Scroll is automatic. With `on` and `from`/`to`, a page you return to is
+restored, and a page you open starts at the top unless the browser went
+Back/Forward to it. `ordered` pages always keep their place. Override per rule
+with `preserveScroll`: `"never"`, `"history"` (browser Back/Forward only) or
+`"always"`, as one value or as `{ forward, backward }`. `"shared"` gives the
+rule's pages one scroll position.
 
 ## Effect index
 

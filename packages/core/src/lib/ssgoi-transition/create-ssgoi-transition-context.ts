@@ -6,7 +6,6 @@ import type {
   SsgoiTransitionRule,
   SsgoiTransitionsFn,
   SsgoiTransitionContext,
-  PreserveScrollConfig,
   PrepareArgs,
   CreateElement,
   SsgoiTransitionState,
@@ -161,7 +160,6 @@ export function createSggoiTransitionContext(
     beginLeaving,
     disconnect: disconnectScroll,
     calculateScrollOffset,
-    evictScrollPosition,
     getScrollContainer,
     getPositionedParentElement,
     getScrollPosition,
@@ -484,7 +482,8 @@ export function createSggoiTransitionContext(
     toPath: string,
     outSide: PendingSide,
     inSide: PendingSide,
-    preserveScroll: PreserveScrollConfig,
+    // Whether the incoming page is restored to its saved scroll position.
+    restoreScroll: boolean,
   ): void => {
     const fromOriginal = outSide.element;
     const toElement = inSide.element;
@@ -526,18 +525,14 @@ export function createSggoiTransitionContext(
       );
     }
 
-    const scrollOffset = calculateScrollOffset(
-      fromPath,
-      toPath,
-      preserveScroll.to,
-    );
+    const scrollOffset = calculateScrollOffset(fromPath, toPath, restoreScroll);
 
     const ssgoiContext: SsgoiTransitionContext = {
       direction,
       scrollOffset,
       from: { scroll: getScrollPosition(fromPath) },
       to: {
-        scroll: getScrollPosition(toPath, preserveScroll.to),
+        scroll: getScrollPosition(toPath, restoreScroll),
       },
       get scrollingElement() {
         return getScrollContainer() || document.documentElement;
@@ -564,11 +559,6 @@ export function createSggoiTransitionContext(
     if (toState && toState.savedCss === null) {
       toState.savedCss = toElement.style.cssText;
     }
-
-    // The OUT page has already contributed its original position to the
-    // transition context. Only now is it safe to discard a non-preserved
-    // position; resetting earlier would flatten the outgoing animation.
-    if (!preserveScroll.from) evictScrollPosition(fromPath);
 
     const fromPromise: Promise<HTMLElement> = Promise.resolve(fromElement);
     const toPromise: Promise<HTMLElement> = Promise.resolve(toElement);
@@ -832,7 +822,7 @@ export function createSggoiTransitionContext(
         pair.to,
       );
 
-      const resolved = navigationResolver.resolve(
+      const navigation = navigationResolver.resolve(
         pair.from,
         pair.to,
         (historyDirection) =>
@@ -843,31 +833,20 @@ export function createSggoiTransitionContext(
             historyDirection,
           ),
       );
+      const resolved = navigation.rule;
 
-      // Reset is the safe fallback when no rule owns this navigation. The
-      // decision is applied to the IN registration only; OUT has kept its
-      // original scroll until this paired point.
-      if (!resolved) {
-        pair.in.applyScrollPolicy?.(false);
-        evictScrollPosition(pair.from);
-        // This paired navigation supersedes any preparation still pending.
-        supersedePreparation();
-        settleWithoutTransition(pair.out, pair.in);
-        host.complete();
-        return;
-      }
-
+      // The decision is applied to the IN registration only; OUT has kept its
+      // original scroll until this paired point. Its position stays filed so
+      // a later browser Back/Forward can return to it.
       pair.in.applyScrollPolicy?.(
-        resolved.shareScroll ? "shared" : resolved.preserveScroll.to,
+        resolved?.shareScroll ? "shared" : navigation.restoreScroll,
         pair.from,
       );
 
-      // Native swipe-back owns playback, but the same resolved rule still owns
-      // scroll restoration and semantic history.
-      if (isSwipeBack) {
-        if (!resolved.preserveScroll.from) {
-          evictScrollPosition(pair.from);
-        }
+      // No rule owns this navigation (nothing animates), or native swipe-back
+      // owns playback. Scroll restoration above still applies to both.
+      if (!resolved || isSwipeBack) {
+        // This paired navigation supersedes any preparation still pending.
         supersedePreparation();
         settleWithoutTransition(pair.out, pair.in);
         host.complete();
@@ -881,7 +860,7 @@ export function createSggoiTransitionContext(
         pair.to,
         pair.out,
         pair.in,
-        resolved.preserveScroll,
+        resolved.shareScroll || navigation.restoreScroll,
       );
     });
   };

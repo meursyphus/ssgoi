@@ -66,11 +66,48 @@ form: https://ssgoi.dev/llms/frameworks.txt
 
 ## Automatic policy
 
-| rule | forward `from` side | forward `to` side |
+Two things decide whether an arriving page gets its saved position back.
+
+1. **Direction**, resolved by the matched rule: forward or backward. See
+   https://ssgoi.dev/llms/route-rules.txt
+2. **How the browser got there**: a new navigation (a link, `push`, `replace`)
+   or a history traversal (browser Back/Forward, swipe back, `history.go`).
+
+Each direction has one of three policies for the page that arrives in it:
+
+| value | new navigation | browser Back/Forward |
 | --- | --- | --- |
-| `on` (scope entry / leave) | restore | reset |
-| `from` / `to` | restore | reset |
-| `ordered` | restore | restore |
+| `"never"` | top | top |
+| `"history"` | top | restore |
+| `"always"` | restore | restore |
+
+Defaults by rule type:
+
+| rule | `forward` | `backward` |
+| --- | --- | --- |
+| `on` | `"history"` | `"always"` |
+| `from` / `to` | `"history"` | `"always"` |
+| `ordered` | `"always"` | `"always"` |
+| no matching rule | `"history"` | `"history"` |
+
+So a page you open starts at the top, and a page you return to is restored.
+The return is restored even on a link, because a link from a detail page back
+to its list is usually a back button. Browser Back and Forward restore
+everywhere except under `"never"`. Tabs (`ordered`) always keep their place.
+
+Backward is the rule's direction, not the browser's Back button:
+
+```ts
+{ from: "/gallery", to: "/photo/*", transition: zoom() }
+
+// /gallery → /photo/1   link      forward  + new navigation   top
+// /gallery → /photo/1   Forward   forward  + traversal        restore
+// /photo/1 → /gallery   link      backward + new navigation   restore
+// /photo/1 → /gallery   Back      backward + traversal        restore
+```
+
+Inside one `on` scope, a new navigation is forward and browser Back is
+backward, so a link opens at the top and Back restores.
 
 The outgoing page always keeps its current scroll during its OUT animation.
 Reset or restoration runs only when a page becomes IN, and it is applied
@@ -79,28 +116,38 @@ the incoming page (sheet, zoom) already see the container at that scroll. It
 is re-asserted on the following frames while the target is not held, for
 content that is still growing or a router that scrolls after SSGOI.
 
-For an `on` rule, paths outside the scope are semantic `from` and paths inside
-are semantic `to`. When both paths are already inside the same `on` scope, both
-endpoints are semantic `to`, so the default is reset / reset. For stack UX, use
-`except` to keep the source route outside the scope. For `ordered`, the
-lower-index side is semantic `from` and the higher-index side is semantic `to`.
+Positions are saved per path. If one path appears twice in the history stack,
+both entries restore the position that path was last left at.
 
 ## Override one rule
 
-Use `preserveScroll` only when the automatic policy is wrong for that
-relationship:
+Set `preserveScroll` when the default is wrong for that relationship. One
+value applies to both directions:
+
+```ts
+// A persistent nav link returns to "/": treat it as a fresh visit, not a
+// back button. The link opens at the top; browser Back still restores.
+{
+  from: "/",
+  to: ["/weddings", "/events"],
+  preserveScroll: "history",
+  transition: drill(),
+}
+```
+
+Or set each direction:
 
 ```ts
 {
   from: "/gallery",
   to: "/photo/*",
-  preserveScroll: { from: true, to: true },
+  preserveScroll: { forward: "always", backward: "always" },
   transition: zoom(),
 }
 ```
 
-`from` and `to` always refer to the rule's semantic forward relationship.
-Backward navigation reverses their physical OUT/IN roles.
+`forward` and `backward` name the direction of the navigation; the value
+applies to the page that arrives. Both keys are required in the object form.
 
 ## Share one scroll position
 

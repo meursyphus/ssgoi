@@ -18,7 +18,7 @@ const context = createSggoiTransitionContext(
       {
         on: "/**",
         transition: fade(),
-        preserveScroll: { from: true, to: true },
+        preserveScroll: "always",
       },
     ],
   },

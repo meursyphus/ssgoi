@@ -15,7 +15,7 @@ export type MigrationExample = {
   after: string;
 };
 
-export const FIND_USAGES = `grep -rnE --exclude-dir=node_modules --exclude-dir=.next --exclude-dir=dist '@ssgoi/[a-z-]+/(nextjs|remix|react-router|tanstack-router|sveltekit|vue-router|nuxt|solid-router|solidstart|qwik-city|router|expo-router|unplugin)|(^|[^A-Za-z])SsgoiTransition\\b|SsgoiRouteBoundary|ssgoiRouteBoundary|ssgoiTransition|routeKey|parallelRoutesKey|feel:|"crossfade"|background-scale|fade: true|data-hero-key|data-hero-aspect-ratio|fromSpring|TrackPatch|SsgoiTransitionsOption' .
+export const FIND_USAGES = `grep -rnE --exclude-dir=node_modules --exclude-dir=.next --exclude-dir=dist '@ssgoi/[a-z-]+/(nextjs|remix|react-router|tanstack-router|sveltekit|vue-router|nuxt|solid-router|solidstart|qwik-city|router|expo-router|unplugin)|(^|[^A-Za-z])SsgoiTransition\\b|SsgoiRouteBoundary|ssgoiRouteBoundary|ssgoiTransition|routeKey|parallelRoutesKey|feel:|"crossfade"|background-scale|fade: true|data-hero-key|data-hero-aspect-ratio|fromSpring|TrackPatch|SsgoiTransitionsOption|preserveScroll' .
 
 # Patterns too generic for one search; review these hits by hand:
 grep -rnE --exclude-dir=node_modules --exclude-dir=.next --exclude-dir=dist '["'"'"']\\*["'"'"']|\\.set\\(["'"'"']' .`;
@@ -498,6 +498,27 @@ export const STAR_PATTERN_BEFORE = `const config = {
 
 export const STAR_PATTERN_AFTER = `const config = {
   transitions: [{ on: "/**", transition: fade() }],
+};`;
+
+/* -------------------------------------------------------------------------- */
+/* Scroll restoration                                                         */
+/* -------------------------------------------------------------------------- */
+
+export const PRESERVE_SCROLL_BEFORE = `const config = {
+  transitions: [
+    // Restored both ways, by link or by Back.
+    { from: "/gallery", to: "/photo/*", preserveScroll: { from: true, to: true }, transition: zoom() },
+    // Never restored, not even on browser Back.
+    { from: "/", to: "/weddings", preserveScroll: { from: false, to: false }, transition: drill() },
+  ],
+};`;
+
+export const PRESERVE_SCROLL_AFTER = `const config = {
+  transitions: [
+    { from: "/gallery", to: "/photo/*", preserveScroll: "always", transition: zoom() },
+    // A link opens at the top; browser Back and Forward restore.
+    { from: "/", to: "/weddings", preserveScroll: "history", transition: drill() },
+  ],
 };`;
 
 /* -------------------------------------------------------------------------- */

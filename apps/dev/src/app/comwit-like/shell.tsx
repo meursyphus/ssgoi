@@ -25,7 +25,6 @@ const desktopTransitions: SsgoiConfig["transitions"] = [
     from: LIST,
     to: ITEM,
     transition: hero({ type: "fade", variant: "smooth" }),
-    preserveScroll: { from: true, to: false },
   },
 ];
 
@@ -34,7 +33,6 @@ const mobileTransitions: SsgoiConfig["transitions"] = [
     from: LIST,
     to: ITEM,
     transition: drill({ type: "parallax" }),
-    preserveScroll: { from: true, to: false },
   },
   {
     priority: -100,

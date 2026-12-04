@@ -94,12 +94,17 @@ function resolver() {
   const history = createNavigationTransitionResolver<typeof slide>();
   cleanups.push(history.dispose);
   history.connect();
+  const navigate = (from: string, to: string, config = rules) =>
+    history.resolve(from, to, (direction) =>
+      resolveTransitionRule(from, to, config, direction),
+    );
   return {
     ...history,
+    /** The whole decision: the rule, how the browser arrived, and scroll. */
+    navigate,
+    /** Only the rule that owns the navigation. */
     select: (from: string, to: string, config = rules) =>
-      history.resolve(from, to, (direction) =>
-        resolveTransitionRule(from, to, config, direction),
-      ),
+      navigate(from, to, config).rule,
   };
 }
 
@@ -115,21 +120,26 @@ describe.each([true, false])(
       const { history } = browser(modern);
       const transitions = resolver();
       history.pushState({ __NA: true }, "", "/shops/one");
-      const entry = transitions.select("/cart", "/shops/one");
+      const entry = transitions.navigate("/cart", "/shops/one");
       expect(entry).toMatchObject({
-        transition: slide,
-        direction: "forward",
-        preserveScroll: { from: true, to: false },
+        rule: { transition: slide, direction: "forward" },
+        kind: "push",
+        restoreScroll: false,
       });
       history.back(); // The entry changes before any router/popstate callback.
-      const back = transitions.select("/shops/one", "/cart");
+      const back = transitions.navigate("/shops/one", "/cart");
       expect(back).toMatchObject({
-        transition: slide,
-        direction: "backward",
-        preserveScroll: { from: false, to: true },
+        rule: { transition: slide, direction: "backward" },
+        kind: "pop",
+        restoreScroll: true,
       });
       history.forward();
-      expect(transitions.select("/cart", "/shops/one")).toEqual(entry);
+      // Forward reopens the same visit, and the browser moved there itself.
+      expect(transitions.navigate("/cart", "/shops/one")).toEqual({
+        rule: entry.rule,
+        kind: "pop",
+        restoreScroll: true,
+      });
     });
 
     it("recognizes a restored entry even when the router replaces its state before pairing", () => {
@@ -158,10 +168,10 @@ describe.each([true, false])(
       ]);
       expect(entry?.direction).toBe("backward");
       history.back();
-      expect(transitions.select("/products/one", "/cart")).toMatchObject({
-        transition: slide,
-        direction: "forward",
-        preserveScroll: { from: true, to: false },
+      expect(transitions.navigate("/products/one", "/cart")).toMatchObject({
+        rule: { transition: slide, direction: "forward" },
+        kind: "pop",
+        restoreScroll: true,
       });
     });
 
@@ -276,6 +286,105 @@ describe.each([true, false])(
       expect(transitions.select("/cart", "/shops/one", [])).toBeNull();
       history.back();
       expect(transitions.select("/shops/one", "/cart")).toBeNull();
+    });
+
+    it("restores a page returned to by link, unless the rule asks for history only", () => {
+      const pair = { from: "/", to: "/weddings", transition: slide };
+      for (const [preserveScroll, onLink] of [
+        [undefined, true],
+        ["history", false],
+        ["never", false],
+      ] as const) {
+        const { history } = browser(modern);
+        const transitions = resolver();
+        const config = [{ ...pair, preserveScroll }];
+        history.pushState({}, "", "/weddings");
+        expect(transitions.navigate("/", "/weddings", config)).toMatchObject({
+          rule: { direction: "forward" },
+          kind: "push",
+          restoreScroll: false,
+        });
+        // A link back is backward by path, but it is still a new entry.
+        history.pushState({}, "", "/");
+        expect(transitions.navigate("/weddings", "/", config)).toMatchObject({
+          rule: { direction: "backward" },
+          kind: "push",
+          restoreScroll: onLink,
+        });
+        history.back();
+        expect(transitions.navigate("/", "/weddings", config)).toMatchObject({
+          kind: "pop",
+          restoreScroll: preserveScroll !== "never",
+        });
+        cleanups.splice(0).forEach((dispose) => dispose());
+        vi.unstubAllGlobals();
+      }
+    });
+
+    it("restores on Back inside one on scope, and not on a link", () => {
+      const { history } = browser(modern);
+      const transitions = resolver();
+      const config = [{ on: "/**", transition: parallax }];
+      history.pushState({}, "", "/gallery");
+      expect(
+        transitions.navigate("/weddings", "/gallery", config),
+      ).toMatchObject({
+        rule: { direction: "forward" },
+        kind: "push",
+        restoreScroll: false,
+      });
+      history.back();
+      expect(
+        transitions.navigate("/gallery", "/weddings", config),
+      ).toMatchObject({
+        rule: { direction: "backward" },
+        kind: "pop",
+        restoreScroll: true,
+      });
+      // Returning by link is a new forward visit and opens at the top.
+      history.pushState({}, "", "/gallery");
+      transitions.navigate("/weddings", "/gallery", config);
+      history.pushState({}, "", "/weddings");
+      expect(
+        transitions.navigate("/gallery", "/weddings", config),
+      ).toMatchObject({
+        rule: { direction: "forward" },
+        kind: "push",
+        restoreScroll: false,
+      });
+    });
+
+    it("restores an unmatched navigation only on Back and Forward", () => {
+      const { history } = browser(modern);
+      const transitions = resolver();
+      history.pushState({}, "", "/shops/one");
+      expect(transitions.navigate("/cart", "/shops/one", [])).toEqual({
+        rule: null,
+        kind: "push",
+        restoreScroll: false,
+      });
+      history.back();
+      expect(transitions.navigate("/shops/one", "/cart", [])).toEqual({
+        rule: null,
+        kind: "pop",
+        restoreScroll: true,
+      });
+      history.forward();
+      expect(transitions.navigate("/cart", "/shops/one", [])).toEqual({
+        rule: null,
+        kind: "pop",
+        restoreScroll: true,
+      });
+    });
+
+    it("treats a replace as a new arrival", () => {
+      const { history } = browser(modern);
+      const transitions = resolver();
+      history.replaceState({}, "", "/shops/one");
+      expect(transitions.navigate("/cart", "/shops/one")).toMatchObject({
+        kind: "push",
+        restoreScroll: false,
+      });
     });
 
     it("uses the actual predecessor after query-only pushes with no boundary pair", () => {
@@ -396,7 +505,8 @@ describe("history observation lifetime", () => {
   it("works without a browser", () => {
     const tracker = createNavigationDirectionTracker();
     expect(tracker.resolve("/a", "/b")).toMatchObject({
-      kind: "unknown",
+      kind: "push",
+      delta: null,
       direction: "forward",
     });
     tracker.dispose();

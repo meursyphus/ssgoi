@@ -757,11 +757,9 @@ export function RouteRulesBody() {
           about the score.
         </p>
         <p className={`mt-4 ${body}`}>
-          If nothing matches, nothing animates — and the navigation is not
-          side-effect free. The arriving page is reset to the top, and the page
-          you left has its recorded scroll position discarded, so an unmatched
-          navigation also costs you the restore on the way back. Keep broad
-          fallbacks at a low priority so they fill that gap.
+          If nothing matches, nothing animates. Scroll still follows the
+          browser: a link opens at the top, and Back or Forward restores the
+          page you return to.
         </p>
       </Section>
 
@@ -812,28 +810,28 @@ export function ScrollRestorationBody() {
 
       <Section
         title="The automatic policy"
-        lead="from and to name the rule's forward relationship, not the current navigation. Going backward swaps which page is physically leaving and arriving."
+        lead="Two things decide it: the direction the rule resolved, and whether the browser made a new navigation or went back or forward through history."
       >
         <DocsTable
-          head={["Rule", "Forward from", "Forward to"]}
+          head={["Value", "Link, push, replace", "Browser Back / Forward"]}
           rows={[
             [
               <code key="a" className={inlineCode}>
-                on
+                &quot;never&quot;
               </code>,
-              "restore",
-              "reset",
+              "top",
+              "top",
             ],
             [
               <code key="b" className={inlineCode}>
-                from / to
+                &quot;history&quot;
               </code>,
+              "top",
               "restore",
-              "reset",
             ],
             [
               <code key="c" className={inlineCode}>
-                ordered
+                &quot;always&quot;
               </code>,
               "restore",
               "restore",
@@ -842,15 +840,57 @@ export function ScrollRestorationBody() {
           minWidth="480px"
         />
         <p className={`mt-6 ${body}`}>
-          Reset and restore only ever run on the page that is arriving. The
-          leaving page keeps animating at the scroll position it already had.
+          Each rule holds one of those values per direction. The value applies
+          to the page that arrives in that direction.
+        </p>
+        <DocsTable
+          head={["Rule", "forward", "backward"]}
+          rows={[
+            [
+              <code key="a" className={inlineCode}>
+                on
+              </code>,
+              "history",
+              "always",
+            ],
+            [
+              <code key="b" className={inlineCode}>
+                from / to
+              </code>,
+              "history",
+              "always",
+            ],
+            [
+              <code key="c" className={inlineCode}>
+                ordered
+              </code>,
+              "always",
+              "always",
+            ],
+            ["no matching rule", "history", "history"],
+          ]}
+          minWidth="480px"
+        />
+        <p className={`mt-6 ${body}`}>
+          So a page you open starts at the top, and a page you return to is
+          restored. The return is restored even on a link, because a link from a
+          detail page back to its list is usually a back button. Browser Back
+          and Forward restore everywhere except under{" "}
+          <code className={inlineCode}>&quot;never&quot;</code>.
         </p>
         <p className={`mt-4 ${body}`}>
-          When both routes are already inside the same{" "}
-          <code className={inlineCode}>on</code> scope, both count as the{" "}
-          <code className={inlineCode}>to</code> side and both reset. For stack
-          UX, use <code className={inlineCode}>except</code> to keep the source
-          route outside the scope.
+          Backward is the rule&apos;s direction, not the browser&apos;s Back
+          button. A link from a photo to its gallery is backward and a new
+          navigation; browser Back is backward and a history traversal. Inside
+          one <code className={inlineCode}>on</code> scope a new navigation is
+          forward and browser Back is backward, so a link opens at the top and
+          Back restores.
+        </p>
+        <p className={`mt-4 ${body}`}>
+          Reset and restore only ever run on the page that is arriving. The
+          leaving page keeps animating at the scroll position it already had.
+          Positions are saved per path: if one path appears twice in the history
+          stack, both entries restore the position that path was last left at.
         </p>
       </Section>
 
@@ -933,15 +973,30 @@ export function Comments({ anchor }: { anchor: string }) {
 
       <Section
         title="Override one relationship"
-        lead="Reach for preserveScroll only when the automatic behaviour is wrong for that rule. Both keys are required."
+        lead="Reach for preserveScroll only when the default is wrong for that rule. One value applies to both directions."
       >
+        <CodeBlock
+          className="mt-6"
+          language="ts"
+          code={`// A persistent nav link returns to "/": a fresh visit, not a back button.
+// The link opens at the top; browser Back still restores.
+{
+  from: "/",
+  to: ["/weddings", "/events"],
+  preserveScroll: "history",
+  transition: drill(),
+}`}
+        />
+        <p className={`mt-6 ${body}`}>
+          Or set each direction. Both keys are required in the object form.
+        </p>
         <CodeBlock
           className="mt-6"
           language="ts"
           code={`{
   from: "/gallery",
   to: "/photo/*",
-  preserveScroll: { from: true, to: true },
+  preserveScroll: { forward: "always", backward: "always" },
   transition: zoom(),
 }`}
         />
@@ -988,7 +1043,7 @@ export function Comments({ anchor }: { anchor: string }) {
         {
           from: "/posts",
           to: "/posts/*",
-          preserveScroll: { from: true, to: false },
+          preserveScroll: "history",
           transition: fade(),
         },
       ]`}
