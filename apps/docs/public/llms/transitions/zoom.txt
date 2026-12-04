@@ -50,6 +50,48 @@ Both visuals share the page's motion and clipping. This applies to every type an
 variant, including backward navigation. The copy is removed and original opacity
 is restored when the transition completes.
 
+## Page chrome: data-zoom-chrome
+
+Optional. The detail page is the tile: the whole page scales up from the card
+behind a window that opens from the shared image. A bar pinned to the viewport
+(a sticky action bar, a fixed footer, a floating button) is part of that page
+and can show inside the small tile. Mark it to keep it out:
+
+```tsx
+<footer data-zoom-chrome className="sticky bottom-0">
+  <button>Add to cart</button>
+</footer>
+```
+
+- A marked element inside the page that is the tile (the detail page) is not
+  painted while that page is moving. On open it stays hidden through the move
+  and fades in over 150 ms as the tile comes to rest; on back it is hidden from
+  the first frame. Every type and variant.
+- Only inline `opacity` is written. It is put back exactly as it was when the
+  transition ends or is interrupted. Layout, focus and unmarked elements are
+  not touched. `data-zoom-chrome="false"` counts as unmarked.
+- The marker is read when the transition starts. An element inserted
+  mid-transition is picked up from the next transition on.
+- Do not put it on an ancestor of the `data-zoom-enter-key` element.
+
+### Sticky bars and WebKit
+
+WebKit (Safari, every iOS browser) resolves `position: sticky` against the
+scaled box of a scroll container that is the zoomed page or is inside it. At
+tile scale `s`, a `bottom: 0` bar sits `height * s * (1 - s)` above the page's
+bottom edge, over the image, for the whole transition. Chromium keeps it on
+the edge. Zoom never rewrites sticky or fixed elements on its own. Without the
+marker, two layouts keep the bar in place:
+
+- The page is a flex column; the bar comes after the page's inner scroller as a
+  normal (non-sticky) element. It stays on the page's bottom edge, which the
+  tile window reaches last.
+- A scroller outside the page's boundary does the scrolling. WebKit then places
+  the sticky bar correctly, but on a page taller than the viewport the bar is
+  mid-page and the tile window passes it part-way through, in every browser.
+
+`data-zoom-chrome` covers both cases.
+
 ## Automatic image geometry
 
 A keyed image or a wrapper with one direct image child automatically supplies

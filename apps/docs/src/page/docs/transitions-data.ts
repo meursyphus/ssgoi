@@ -86,6 +86,21 @@ export type TransitionIdentitySpec = {
   code: string;
 };
 
+/** An opt-in marker for chrome of the moving page, with the constraint behind it. */
+export type TransitionPageChromeSpec = {
+  attribute: "data-zoom-chrome";
+  lead: string;
+  rules: string[];
+  code: string;
+  /** The engine behavior the marker works around, and layouts that avoid it. */
+  constraint: {
+    title: string;
+    body: string;
+    structures: string[];
+    note: string;
+  };
+};
+
 export type TransitionDoc = {
   name: string;
   /** One-liner used on the catalog card. */
@@ -99,6 +114,8 @@ export type TransitionDoc = {
   ruleStyle: "stack" | "target" | "pair" | "ordered" | "fallback";
   /** Shared identity markers required by Hero and Zoom. */
   identity?: TransitionIdentitySpec;
+  /** Zoom: chrome of the detail page that must stay out of the tile. */
+  pageChrome?: TransitionPageChromeSpec;
   variants: TransitionVariant[];
 };
 
@@ -635,6 +652,36 @@ export const TRANSITION_DOCS: TransitionDoc[] = [
   src={photo.full}
   alt={photo.alt}
 />`,
+    },
+    pageChrome: {
+      attribute: "data-zoom-chrome",
+      lead: "The detail page is the tile: the whole page scales up from the card, behind a window that opens from the shared image. A bar pinned to the viewport is part of that page, so it can show inside the small tile. Mark it and Zoom does not paint it while its page is moving.",
+      rules: [
+        "On open, a marked element stays hidden through the move and fades in over 150 ms as the tile comes to rest. On back it is hidden from the first frame.",
+        "It applies to the page that is the tile, the detail page, in every type and variant. Unmarked elements are never touched.",
+        "Only inline opacity is written, so layout and focus do not change, and the value is put back exactly as it was when the transition ends or is interrupted.",
+        "The marker is read when the transition starts. Render the element with the page: one inserted mid-transition is picked up from the next transition on.",
+      ],
+      code: `{/* Detail page */}
+<img
+  data-zoom-enter-key={product.id}
+  src={product.photo}
+  alt={product.name}
+/>
+
+{/* Not painted while this page is the zoom tile */}
+<footer data-zoom-chrome className="sticky bottom-0">
+  <button>Add to cart</button>
+</footer>`,
+      constraint: {
+        title: "Sticky bars and WebKit",
+        body: "WebKit, the engine behind Safari and every iOS browser, resolves position: sticky against the scaled box of a scroll container that is the zoomed page, or is inside it. While the tile is at scale s, a bar with bottom: 0 sits height × s × (1 − s) above the page's bottom edge, over the image, and moves at a different rate than the tile. Chromium keeps it on the edge. This is engine behavior, not something Zoom rewrites: it never changes the position of your sticky or fixed elements. Two layouts keep an unmarked bar where it belongs:",
+        structures: [
+          "Make the page a flex column and put the bar after the page's inner scroller, as a normal element instead of a sticky one. It stays on the page's bottom edge, where the tile window only reaches it near full size.",
+          "Let a scroller outside the page's boundary do the scrolling. WebKit then places the sticky bar correctly, but on a page taller than the screen the bar sits mid-page, and the tile window passes it part-way through the move in every browser.",
+        ],
+        note: "data-zoom-chrome is the direct fix for both: the bar is out of the picture until the page is at rest.",
+      },
     },
     variants: [
       {
