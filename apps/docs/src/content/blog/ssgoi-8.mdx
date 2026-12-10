@@ -1,15 +1,16 @@
 ---
-title: "SSGOI 8.0 Is on the Way: One Interface, Better Defaults"
-description: "SSGOI 8.0.0 is in beta. It removes the interfaces 7.x kept for compatibility, drops the router dependencies, and makes the defaults read more from the page, so a short config behaves well in kept-alive routes, positioned detail pages and nav-link navigation."
+title: "SSGOI 8.0: One Interface, Better Defaults"
+description: "SSGOI 8.0.0 is released. It removes the interfaces 7.x kept for compatibility, drops the router dependencies, and makes the defaults read more from the page, so a short config behaves well in kept-alive routes, positioned detail pages and nav-link navigation."
 date: "2026-12-04"
+updated: "2026-12-10"
 author: "MeurSyphus"
-tags: ["ssgoi", "release", "beta", "migration", "page transition", "breaking changes"]
+tags: ["ssgoi", "release", "migration", "page transition", "breaking changes"]
 ---
 
-SSGOI 8.0.0 is being prepared. The first beta, `8.0.0-beta.0`, is on npm under the `beta` tag for every `@ssgoi/*` package; `latest` stays on 7.5 until the stable release.
+SSGOI 8.0.0 is released. Every `@ssgoi/*` package is at 8.0.0 on the npm `latest` tag.
 
 ```bash
-npm install @ssgoi/react@beta
+npm install @ssgoi/react@8
 ```
 
 8.0 has three goals:
@@ -87,19 +88,19 @@ These came from apps that pushed past the common list-and-detail setup:
 - **Sticky bars inside a zoomed page.** A bar marked with `data-zoom-chrome` stays out of the moving tile and fades in when the page settles. Unmarked elements are untouched.
 - **Nav links that return to a page.** A persistent nav link back to `/` is a fresh visit, not a back button. `preserveScroll: "history"` on that rule opens it at the top on a link and restores it on browser Back.
 
-## Trying the beta
+## How to upgrade
 
 All `@ssgoi/*` packages are versioned together, so move every one you install to the same version:
 
 ```bash
-npm install @ssgoi/react@beta
+npm install @ssgoi/react@8
 ```
 
 Use the framework package you already have: `@ssgoi/svelte`, `@ssgoi/vue`, `@ssgoi/solid`, `@ssgoi/qwik`, `@ssgoi/angular` or `@ssgoi/react-native`. If you also import `@ssgoi/core` directly, upgrade it too.
 
 Most removals fail loudly: a removed subpath or export breaks the build, and TypeScript rejects the removed options. A few do not. In untyped code, `drill({ type: "crossfade" })` falls back to the default parallax drill, `data-hero-key` leaves Hero with no pair, a bare `"*"` now matches only single-segment paths, and a boolean `preserveScroll` is ignored. The [migration guide](/docs/migration-v8) starts with search commands that find these call sites.
 
-The interface can still change before 8.0.0 is final. If something breaks or a default surprises you, [open an issue](https://github.com/meursyphus/ssgoi/issues); that is what the beta is for.
+If something breaks or a default surprises you, [open an issue](https://github.com/meursyphus/ssgoi/issues).
 
 ## Staying on 7.5
 
