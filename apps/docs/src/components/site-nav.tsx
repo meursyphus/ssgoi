@@ -11,6 +11,9 @@ function GitHubIcon(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+/** Set in next.config.ts from packages/core/package.json. */
+const SSGOI_VERSION = process.env.NEXT_PUBLIC_SSGOI_VERSION ?? "";
+
 type NavKey = "docs" | "blog";
 
 const SECONDARY: Array<{ key: NavKey; label: string; href: string }> = [
@@ -34,6 +37,15 @@ export function SiteNav({
     >
       <nav className="pointer-events-auto inline-flex h-11 items-center gap-4 rounded-full border border-line-strong bg-panel/75 pl-3 pr-4 backdrop-blur md:h-12 md:gap-5 md:pl-4 md:pr-5">
         <SiteLogo />
+        <a
+          href={`https://github.com/meursyphus/ssgoi/releases/tag/v${SSGOI_VERSION}`}
+          target="_blank"
+          rel="noreferrer"
+          className="-ml-1.5 hidden shrink-0 rounded-full border border-line-strong px-1.5 py-0.5 font-mono text-[10px] leading-4 text-ink-dim transition-colors hover:text-ink sm:inline-block md:-ml-2 md:px-2 md:text-[11px]"
+          aria-label={`SSGOI version ${SSGOI_VERSION}, release notes`}
+        >
+          v{SSGOI_VERSION}
+        </a>
 
         <span className="ml-auto flex items-center gap-4 text-sm md:gap-5">
           <SearchButton variant="nav" />
