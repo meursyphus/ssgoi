@@ -1,6 +1,10 @@
 import type { AnimationFactoryArgs, PrepareArgs, StyleObject } from "@types";
 import { WebAnimation } from "../animation";
-import { type Integrator, SpringIntegrator } from "../animation/integrator";
+import {
+  type Integrator,
+  SpringIntegrator,
+  type SpringIntegratorConfig,
+} from "../animation/integrator";
 import { defineTransition } from "../transition/define-transition";
 import { animationGroup } from "./animation-group";
 import { Z_BACKGROUND, Z_FOREGROUND } from "./stacking";
@@ -40,7 +44,9 @@ export function smooth(value: number) {
 /** Geometry always runs from parent (0) to detail (1), including on Back.
  * Group by the actual page so out/in overrides follow navigation direction. */
 export function reveal(
-  timing: number | { stiffness: number; damping: number },
+  timing:
+    | number
+    | (SpringIntegratorConfig & { backward?: SpringIntegratorConfig }),
   foreground: "parent" | "detail",
   build: (scene: Scene) => { parent: WebAnimation[]; detail: WebAnimation[] },
 ) {
@@ -75,7 +81,9 @@ export function reveal(
             integrator:
               typeof timing === "number"
                 ? unitClock(timing)
-                : new SpringIntegrator(timing),
+                : new SpringIntegrator(
+                    back ? (timing.backward ?? timing) : timing,
+                  ),
             style: (t) => frame(Math.max(0, Math.min(1, back ? 1 - t : t))),
             motion: temporary ? { lifetime: "temporary" } : undefined,
           });

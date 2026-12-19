@@ -2,21 +2,20 @@ import type { PresetExtras } from "@types";
 import { withOverride } from "../../motion/with-override";
 import { origin, reveal, smooth } from "../reveal";
 
-// Keep the cover pinned while the compact labels disappear. On Back this
-// gives the resting bar its own handoff, before the detail is removed.
-const HANDOFF = 0.18;
-function expansion(p: number) {
-  return Math.max(0, (p - HANDOFF) / (1 - HANDOFF));
-}
-
 export function dock(
   _config: Record<string, never> = {},
   extras: PresetExtras<ReturnType<typeof reveal>> = {},
 ) {
   const transition = reveal(
-    { stiffness: 250, damping: 30 },
+    { stiffness: 250, damping: 30, backward: { stiffness: 190, damping: 25 } },
     "detail",
-    ({ parent, detail, track }) => {
+    ({ parent, detail, track, context }) => {
+      // Pin the art while the compact labels clear on entry. Reversing
+      // that long hold cuts off the final 18% of the closing spring, so
+      // keep its slow tail and hand off only at the last two percent.
+      const handoff = context.direction === "backward" ? 0.02 : 0.18;
+      const expansion = (p: number) =>
+        Math.max(0, (p - handoff) / (1 - handoff));
       const bar = origin(parent, detail, "dock");
       const box = detail.getBoundingClientRect();
       const start = bar?.getBoundingClientRect();
@@ -35,7 +34,7 @@ export function dock(
         track(detail, (p) => {
           const remaining = 1 - expansion(p);
           return {
-            opacity: smooth(p / HANDOFF),
+            opacity: smooth(p / handoff),
             clipPath: `inset(${edges.map((edge) => edge * remaining + "px").join(" ")} round ${radius * remaining}px)`,
           };
         }),

@@ -38,6 +38,11 @@ Open an individual spec to see its variants and a route-config fragment.
 | Change the height of a panel over a persistent scene. | `panel()` | https://ssgoi.dev/llms/transitions/panel.txt |
 | Reveal a project through a grid of colored tiles. | `mosaic()` | https://ssgoi.dev/llms/transitions/mosaic.txt |
 | Compare two aligned views through a moving edge. | `wipe()` | https://ssgoi.dev/llms/transitions/wipe.txt |
+| A film gate reveals a photograph in two stages. | `aperture()` | https://ssgoi.dev/llms/transitions/aperture.txt |
+| Sweep a palette of color across a route change. | `ribbon()` | https://ssgoi.dev/llms/transitions/ribbon.txt |
+| Let the scenery drift behind a moving headline. | `parallax()` | https://ssgoi.dev/llms/transitions/parallax.txt |
+| Bring a full-screen index into view in reading order. | `cascade()` | https://ssgoi.dev/llms/transitions/cascade.txt |
+| Cover the view with a set of shutters. | `blind()` | https://ssgoi.dev/llms/transitions/blind.txt |
 
 Route rule syntax and matching:
 https://ssgoi.dev/llms/route-rules.txt

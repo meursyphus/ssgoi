@@ -142,12 +142,12 @@ export const ShowcasePhone = forwardRef<HTMLIFrameElement, Props>(
       >
         <div className="relative aspect-[9/19] min-h-0 rounded-[32px] bg-gradient-to-b from-[#1c1611] to-[#0f0b08] p-[6px] shadow-[0_22px_50px_-14px_rgba(0,0,0,0.7),0_0_0_1px_rgba(255,255,255,0.04)_inset]">
           <div className="pointer-events-none absolute inset-[6px] rounded-[26px] ring-1 ring-white/5" />
-          {/* overflow-clip, not hidden: a hidden box is still a scroll
-              container, and scrolling the iframe into view used to scroll it,
-              sliding the status bar up. */}
+          {/* Clip the status bar and composited iframe as one screen, even
+              when the iframe promotes a moving page to its own layer.
+              overflow-clip keeps this wrapper out of scroll restoration. */}
           <div
             ref={screenRef}
-            className="relative h-full w-full overflow-clip rounded-[26px] bg-white"
+            className="relative h-full w-full isolate overflow-clip rounded-[26px] bg-white [clip-path:inset(0_round_26px)]"
           >
             <MiniStatusBar />
             <iframe

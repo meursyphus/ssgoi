@@ -4,7 +4,7 @@ export const orbitShowcase: ShowcaseApp = {
   slug: "orbit",
   name: "ORBIT",
   tagline:
-    "A circular window opens from the mirrored lens onto a mountain ridge.",
+    "A circular window opens from the mirrored lens onto a studio view of the frame.",
   platforms: ["web"],
   category: "Eyewear",
   badge: "New",
@@ -20,7 +20,7 @@ export const orbitShowcase: ShowcaseApp = {
       enterPath: "/demo/orbit/alpine",
       exitPath: "/demo/orbit",
       caption:
-        "A circular window opens from the mirrored lens onto a mountain ridge.",
+        "A circular window opens from the mirrored lens onto a studio view of the frame.",
     },
   ],
 };

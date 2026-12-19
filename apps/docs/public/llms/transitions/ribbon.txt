@@ -1,0 +1,20 @@
+# SSGOI ribbon transition
+
+Seven diagonal bands enter with a short stagger. The next screen appears after all seven bands cover the stage.
+
+Use opaque CSS colors in options.colors. The palette repeats across seven bands. The default horizontal direction moves left to right.
+
+```ts
+import { ribbon } from "@ssgoi/react/view-transitions";
+
+const config = {
+  transitions: [
+    { from: "/demo/tempo", to: "/demo/tempo/lineup", transition: ribbon({ options: { colors: ["#ff5733", "#ffbfe3", "#5136ff"] } }) },
+  ],
+};
+```
+
+Avoid frequently repeated navigation or translucent colors.
+
+Demo: https://ssgoi.dev/demo/tempo
+Route rules: https://ssgoi.dev/llms/route-rules.txt

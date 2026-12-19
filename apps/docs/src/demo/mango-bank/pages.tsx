@@ -16,7 +16,7 @@ import { useState, useLayoutEffect, useRef } from "react";
 import { Link } from "@/lib/link";
 import { DemoBackLink } from "@/lib/components/demo-back-link";
 import { useActivity } from "./activity";
-import { transactions, type Transaction } from "./transactions";
+import { cards, transactions, type Transaction } from "./transactions";
 
 function merchantAmount(cents: number) {
   return (cents > 0 ? "+" : "−") + "$" + (Math.abs(cents) / 100).toFixed(2);
@@ -53,8 +53,16 @@ function Merchant({
 }
 
 export function Home() {
-  const { filter, setFilter, search, setSearch, hidden, setHidden, offset } =
-    useActivity();
+  const {
+    filter,
+    setFilter,
+    search,
+    setSearch,
+    hidden,
+    setHidden,
+    offset,
+    setOrigin,
+  } = useActivity();
   const list = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     if (list.current) list.current.scrollTop = offset.current;
@@ -107,9 +115,13 @@ export function Home() {
               </>
             )}
           </h1>
-          <div className="mt-2 flex items-center gap-2 text-sm font-medium text-[#656774]">
-            <WalletCards size={16} /> Checking •• 8492
-          </div>
+          <Link
+            href="/demo/mango-bank/cards"
+            className="mt-2 flex w-fit items-center gap-2 py-1 text-sm font-medium text-[#435874]"
+          >
+            <WalletCards size={16} /> Wallet · 3 cards{" "}
+            <span aria-hidden>→</span>
+          </Link>
         </section>
       ) : (
         <input
@@ -147,6 +159,7 @@ export function Home() {
           <Link
             href={`/demo/mango-bank/receipt/${item.id}`}
             onClick={() => {
+              setOrigin("/demo/mango-bank");
               offset.current = list.current?.scrollTop ?? 0;
             }}
             data-unfold-exit-key={item.id}
@@ -177,7 +190,8 @@ export function Home() {
 }
 
 export function Receipt({ item }: { item: Transaction }) {
-  const { notes, setNotes } = useActivity();
+  const { notes, setNotes, origin } = useActivity();
+  const card = cards.find((c) => c.items.includes(item.id));
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(notes[item.id] ?? "");
   return (
@@ -189,7 +203,7 @@ export function Receipt({ item }: { item: Transaction }) {
         <DemoBackLink
           aria-label="Back to activity"
           className="grid size-11 place-items-center"
-          fallback="/demo/mango-bank"
+          fallback={origin}
         >
           <ArrowLeft size={22} />
         </DemoBackLink>
@@ -209,7 +223,7 @@ export function Receipt({ item }: { item: Transaction }) {
         {[
           ["Date", item.date + ", " + item.time],
           ["Category", item.category],
-          ["Account", "Checking •• 8492"],
+          ["Card", card ? card.name + " •• " + card.suffix : "Mango Bank"],
           ["Reference", "MB" + item.reference],
         ].map(([label, value]) => (
           <div key={label} className="flex justify-between gap-2 py-4">

@@ -32,6 +32,12 @@ export default function DemoLayout({ children }: { children: ReactNode }) {
   const serverMarkup = useServerMarkup();
   return (
     <>
+      {/* In small demos the dev toolbar intercepts taps on bottom actions. */}
+      {process.env.NODE_ENV === "development" && (
+        <style>{`@media (max-width: 767px) {
+          [data-react-grab="true"] { display: none !important; }
+        }`}</style>
+      )}
       {/* Phone mockups declare their home-indicator zone on the iframe; this
           copies it into `--safe-bottom` (lib/phone-safe-area.ts) before the
           demo below is parsed, so a framed demo paints its bars inset from

@@ -7,6 +7,7 @@ import type { SearchDoc, SearchPlatform } from "./types";
  * table and demo authors never have to think about search.
  */
 export const DEMO_ALIASES: Record<string, string[]> = {
+  daymark: ["calendar", "agenda", "appointments"],
   rove: ["uber", "lyft", "taxi", "rideshare"],
   "banana-music": ["apple music", "wave", "player"],
   "mango-bank": ["monzo", "pocket", "banking"],
@@ -117,6 +118,11 @@ export const TRANSITION_TERMS: Record<string, string[]> = {
   mosaic: ["tiles", "pixel"],
   wipe: ["before after", "compare"],
   panel: ["bottom panel", "map"],
+  aperture: ["shutter", "film gate"],
+  cascade: ["stagger", "menu"],
+  parallax: ["background", "scenery"],
+  ribbon: ["bands", "stripes"],
+  blind: ["shutters", "slats"],
   split: ["seam", "panels"],
   dock: ["mini player", "now playing"],
   unfold: ["receipt", "row"],

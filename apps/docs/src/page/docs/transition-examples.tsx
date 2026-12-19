@@ -20,8 +20,10 @@ export function TransitionExamples({
       : [];
     return clips.map((gif) => {
       const mobile = gif.width <= 360;
-      const demo = variant.demos?.find(
-        (d) => (d.platform ?? "mobile") === (mobile ? "mobile" : "web"),
+      const demo = variant.demos?.find((d) =>
+        gif.exitPath
+          ? d.exitPath === gif.exitPath
+          : (d.platform ?? "mobile") === (mobile ? "mobile" : "web"),
       );
       return { gif, variant, mobile, demo };
     });

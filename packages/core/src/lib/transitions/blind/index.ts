@@ -11,7 +11,7 @@ export type BlindType = "horizontal" | "vertical";
 
 export type BlindConfig = {
   type?: BlindType;
-  variant?: "default";
+  variant?: "default" | "alternating";
   options?: object;
 };
 
@@ -23,5 +23,11 @@ export function blind(
   // Internal `blind()` keys on `direction` (horizontal/vertical). The public
   // `type` slot is just a rename — the value space is identical. Slat count
   // and color stay on internal defaults; not exposed in v6 public surface.
-  return withOverride(transition({ direction: type }), extras.override);
+  return withOverride(
+    transition({
+      direction: type,
+      alternating: config.variant === "alternating",
+    }),
+    extras.override,
+  );
 }

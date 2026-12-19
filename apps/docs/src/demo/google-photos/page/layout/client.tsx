@@ -2,9 +2,11 @@
 
 import type { ReactNode } from "react";
 import { type SsgoiConfig } from "@ssgoi/react";
-import { axis, drill, hero, sheet } from "@ssgoi/react/view-transitions";
+import { axis, drill, hero, sheet, slide } from "@ssgoi/react/view-transitions";
 import { MobileShowcaseShell } from "@/lib/components/mobile-showcase-shell";
 import { BASE } from "@/demo/google-photos/page/shared/paths";
+
+import { libraryIds, photoPath, ViewerProvider } from "../shared/viewer";
 
 /** Hub screens that open collections and photos. */
 const HUBS = [`${BASE}/search`, `${BASE}/notifications`];
@@ -33,6 +35,8 @@ const config: SsgoiConfig = {
       to: `${BASE}/p/*`,
       transition: hero({ type: "fade" }),
     },
+    // Replacing a photo updates the shared key without stacking history.
+    { ordered: libraryIds.map(photoPath), transition: slide() },
     // Search opens a new level over whichever tab is showing.
     { on: `${BASE}/search`, transition: axis({ type: "z" }) },
     { on: `${BASE}/notifications`, transition: drill() },
@@ -50,12 +54,14 @@ export function GooglePhotosLayoutClient({
 }) {
   return (
     // Boundaries live in the `(tabs)` and `(detail)` route-group layouts.
-    <MobileShowcaseShell
-      config={config}
-      contentClassName="bg-white"
-      withTransitionBoundary={false}
-    >
-      {children}
-    </MobileShowcaseShell>
+    <ViewerProvider>
+      <MobileShowcaseShell
+        config={config}
+        contentClassName="bg-white"
+        withTransitionBoundary={false}
+      >
+        {children}
+      </MobileShowcaseShell>
+    </ViewerProvider>
   );
 }

@@ -1,3 +1,4 @@
+import { showcases, type ShowcasePlatform } from "@/page/showcase/data";
 import { TransitionGallery } from "./transition-gallery";
 import type { ReactNode } from "react";
 import { CodeBlock } from "@/components/code-block";
@@ -107,10 +108,30 @@ const MORE_TRANSITIONS = TRANSITION_DOCS.filter(
   ({ name }) => !RECOMMENDED_NAMES.has(name as Recommendation["name"]),
 );
 
+// Derive the preview picker from the same clip pairs as the showcase.
+// Send only the fields needed by the player to the client.
+function examplesFor(platform: ShowcasePlatform) {
+  return showcases
+    .filter((app) => app.platforms.includes(platform))
+    .flatMap((app) =>
+      app.clips.map(({ enterPath, exitPath, transition, title }) => ({
+        app: app.name,
+        title,
+        enterPath,
+        exitPath,
+        transition,
+        label:
+          app.slug === "roam" && transition === "drill" ? "deck" : transition,
+      })),
+    );
+}
+
 export function TransitionsCatalog() {
   return (
     <div className="mt-8">
-      <TransitionGallery />
+      <TransitionGallery
+        examples={{ web: examplesFor("web"), mobile: examplesFor("mobile") }}
+      />
       <p className={`${measure} ${prose}`}>
         Start from what the user is doing — opening a detail page, switching
         tabs, expanding a card — and pick the effect that matches. The Rule

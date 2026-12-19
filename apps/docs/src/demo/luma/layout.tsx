@@ -2,7 +2,16 @@
 
 import { useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { Heart, Moon, Sun } from "lucide-react";
+import {
+  Heart,
+  Moon,
+  Sun,
+  Plus,
+  Minus,
+  ArrowUpRight,
+  Check,
+  X,
+} from "lucide-react";
 import type { SsgoiConfig } from "@ssgoi/react";
 import { wipe } from "@ssgoi/react/view-transitions";
 import { SsgoiWithHost } from "@/lib/components/demo-shell";
@@ -21,12 +30,11 @@ const sizes = [
   { diameter: 40, height: 39, price: 680 },
 ];
 
-function LightSwitch() {
-  const night = usePathname() === NIGHT;
+function LightSwitch({ night }: { night: boolean }) {
   const style =
-    "flex h-12 flex-1 items-center justify-center gap-2 rounded-full text-sm font-medium transition-colors";
-  const selected = style + " bg-[#26231d] text-white";
-  const link = style + " hover:bg-black/5";
+    "relative flex h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap text-[13px] font-medium";
+  const selected = style + " text-[#271e15]";
+  const link = style + " text-white/85 hover:text-white";
   const dayLabel = (
     <>
       <Sun size={16} />
@@ -43,8 +51,12 @@ function LightSwitch() {
     <div
       role="group"
       aria-label="Lighting"
-      className="flex rounded-full border border-[#26231d]/20 p-1"
+      className="absolute bottom-5 left-1/2 z-10 flex w-[min(88%,280px)] -translate-x-1/2 rounded-full bg-[#201810]/70 p-1 shadow-lg backdrop-blur-xl md:bottom-[5vh]"
     >
+      <span
+        aria-hidden
+        className={`absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-[#faf4e7] motion-safe:transition-transform motion-safe:duration-500 ${night ? "translate-x-full" : ""}`}
+      />
       {night ? (
         <>
           <DemoBackLink fallback={BASE} className={link}>
@@ -69,91 +81,136 @@ function LightSwitch() {
 }
 
 export default function Layout({ children }: { children: ReactNode }) {
+  const night = usePathname() === NIGHT;
   const [size, setSize] = useState(sizes[1]);
   const [saved, setSaved] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [bag, setBag] = useState<number[]>([]);
+  const count = bag.filter((d) => d === size.diameter).length;
   return (
-    <main className="flex h-dvh flex-col overflow-y-auto bg-[#f8f6f0] text-[#26231d]">
-      <header className="flex h-16 shrink-0 items-center justify-between border-b border-black/10 px-[4vw] lg:h-[76px]">
-        <div className="flex items-baseline gap-3">
-          <span className="text-[32px] font-semibold leading-none tracking-[-0.085em]">
+    <main
+      className={`grid h-dvh overflow-y-auto md:grid-cols-[55%_45%] motion-safe:transition-colors motion-safe:duration-700 ${night ? "bg-[#211b16] text-[#f9edda]" : "bg-[#f8f5ed] text-[#2b251f]"}`}
+    >
+      <div className="relative isolate h-[min(100vw,49dvh)] overflow-hidden bg-[#b4a089] md:h-full md:min-h-[550px]">
+        {/* Only the photograph is a route boundary. The product choices remain mounted. */}
+        <div className="absolute inset-0">
+          <SsgoiWithHost config={config}>{children}</SsgoiWithHost>
+        </div>
+        <div className="pointer-events-none absolute inset-x-0 top-0 flex items-baseline gap-3 bg-gradient-to-b from-black/25 to-transparent px-[4vw] pt-5 pb-10 text-white md:pt-[4vh]">
+          <span className="text-4xl font-semibold leading-none tracking-[-0.085em]">
             Luma
           </span>
-          <span className="text-[10px] tracking-[.17em] uppercase">
+          <span className="text-[10px] tracking-[.2em] uppercase">
             Lighting
           </span>
         </div>
-        <div className="flex items-center gap-6">
-          <span className="hidden text-sm sm:inline">
-            Collection &nbsp; / &nbsp; Table lamps
+        <LightSwitch night={night} />
+      </div>
+      <section className="flex flex-col justify-between gap-5 px-[6vw] py-6 md:min-h-[550px] md:px-[5vw] md:pt-[4vh] md:pb-[max(7vh,5.5rem)]">
+        <header className="flex items-center justify-between border-b border-current/25 pb-3">
+          <span className="font-mono text-[11px] tracking-widest uppercase">
+            Collection 04 &nbsp; / &nbsp; Table lamps
           </span>
           <button
             type="button"
-            className="flex min-h-11 cursor-pointer items-center gap-2 text-sm"
+            className="flex min-h-11 cursor-pointer items-center gap-2 text-[13px] hover:opacity-65"
             aria-label="Save lamp"
             aria-pressed={saved}
             onClick={() => setSaved(!saved)}
           >
             <Heart
-              size={19}
+              size={18}
               strokeWidth={1.5}
               fill={saved ? "currentColor" : "none"}
             />
             {saved ? "Saved" : "Save"}
           </button>
+        </header>
+        <div className="py-1">
+          <h1 className="-ml-[.06em] font-serif text-[clamp(82px,min(13vw,20vh),188px)] leading-[.89] tracking-[-.07em] italic">
+            Sola
+          </h1>
+          <p className="mt-5 max-w-[34ch] text-[clamp(15px,1.25vw,22px)] leading-relaxed opacity-80">
+            A fluted opal glass dome rests on brushed bronze, diffusing a soft
+            pool of warm light.
+          </p>
         </div>
-      </header>
-      <div className="grid flex-1 md:min-h-[470px] md:grid-cols-[56%_44%]">
-        {/* Only the photograph is a route boundary. The product choices remain mounted. */}
-        <div className="relative isolate h-[min(100vw,45dvh)] overflow-hidden bg-[#b4a089] md:h-auto">
-          <div className="absolute inset-0">
-            <SsgoiWithHost config={config}>{children}</SsgoiWithHost>
-          </div>
-        </div>
-        <section className="flex flex-col justify-center gap-6 px-[6vw] py-7 md:gap-[clamp(16px,4vh,42px)] md:px-[5vw]">
-          <div>
-            <p className="font-mono text-[11px] tracking-widest uppercase">
-              Nº 04 &nbsp; / &nbsp; Table lamp
-            </p>
-            <h1 className="mt-3 font-serif text-[clamp(64px,8vw,120px)] leading-[.95] tracking-[-.065em]">
-              Sola
-            </h1>
-            <p className="mt-4 max-w-sm text-[15px] leading-relaxed text-[#635c50]">
-              A fluted opal glass dome rests on brushed bronze, diffusing a soft
-              pool of warm light.
-            </p>
-          </div>
-          <LightSwitch />
-          <div className="border-t border-black/15 pt-4">
-            <div className="flex items-center justify-between gap-2 text-sm">
-              <span>Diameter</span>
-              <div className="flex items-center gap-1">
-                {sizes.map((option) => (
-                  <button
-                    key={option.diameter}
-                    type="button"
-                    aria-pressed={size === option}
-                    className="min-h-11 cursor-pointer rounded-full border border-transparent px-3 text-[13px] hover:bg-black/5 aria-pressed:border-[#26231d]"
-                    onClick={() => setSize(option)}
-                  >
-                    {option.diameter} cm
-                  </button>
-                ))}
-              </div>
+        <div>
+          <div className="flex flex-wrap items-center justify-between gap-1 border-y border-current/20 py-2 text-[13px] max-sm:justify-start max-sm:gap-3">
+            <span>Diameter</span>
+            <div className="flex items-center gap-1">
+              {sizes.map((option) => (
+                <button
+                  key={option.diameter}
+                  type="button"
+                  aria-pressed={size === option}
+                  className="min-h-11 cursor-pointer rounded-full border border-transparent px-3 max-sm:px-2 hover:border-current/30 aria-pressed:border-current"
+                  onClick={() => setSize(option)}
+                >
+                  {option.diameter} cm
+                </button>
+              ))}
             </div>
-            <div className="mt-4 flex items-end justify-between border-t border-black/15 pt-4">
-              <span className="text-sm text-[#635c50]">
-                H {size.height} cm &nbsp; · &nbsp; 2700 K
+          </div>
+          <button
+            type="button"
+            className="flex min-h-14 w-full cursor-pointer items-center justify-between text-[13px] max-sm:pr-14"
+            aria-expanded={open}
+            aria-controls="lamp-specs"
+            onClick={() => setOpen(!open)}
+          >
+            Technical details {open ? <Minus size={17} /> : <Plus size={17} />}
+          </button>
+          <dl
+            id="lamp-specs"
+            hidden={!open}
+            className="space-y-2 pb-4 text-[13px] opacity-80"
+          >
+            <div className="flex justify-between">
+              <dt>Height</dt>
+              <dd>{size.height} cm</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt>Light source</dt>
+              <dd>Dimmable LED · 2700 K</dd>
+            </div>
+          </dl>
+          <div className="mt-3 flex gap-2">
+            <button
+              type="button"
+              onClick={() => setBag([...bag, size.diameter])}
+              className={`group flex h-14 flex-1 cursor-pointer items-center justify-between rounded-full px-6 text-[15px] font-medium motion-safe:transition-colors hover:bg-[#96603f] hover:text-white ${night ? "bg-[#ffdfaa] text-[#211b16]" : "bg-[#2a221a] text-[#fffaf0]"}`}
+            >
+              <span aria-live="polite" className="flex items-center gap-2">
+                {count ? (
+                  <>
+                    <Check size={17} />
+                    {count} in bag
+                  </>
+                ) : (
+                  "Add to bag"
+                )}
               </span>
-              <span
-                aria-live="polite"
-                className="text-[22px] tracking-tight tabular-nums"
-              >
+              <span className="flex items-center gap-3">
                 €{size.price}
+                <ArrowUpRight
+                  size={18}
+                  className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                />
               </span>
-            </div>
+            </button>
+            {count > 0 && (
+              <button
+                aria-label="Remove selected size from bag"
+                className="grid size-14 cursor-pointer place-items-center rounded-full border border-current/25"
+                onClick={() => setBag(bag.filter((d) => d !== size.diameter))}
+              >
+                <X size={18} />
+              </button>
+            )}
           </div>
-        </section>
-      </div>
+        </div>
+      </section>
     </main>
   );
 }

@@ -406,6 +406,8 @@ const config = {
 - `unfold()` opens details at a selected row.
 - `drill({ type: "deck" })` stacks rounded detail cards.
 - `iris()`, `curtain()` and `split()` reveal a scene through a circle, a brand panel or a central seam.
+- `aperture()` opens a film gate. `ribbon()` sweeps a palette across both pages.
+- `parallax()` layers chapter imagery. `cascade()` introduces menu rows in sequence.
 - `strip`, `film`, `rotate`, `blind`, `jaemin`: expressive transitions.
 
 References: https://ssgoi.dev/llms/transitions.txt

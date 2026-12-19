@@ -1,0 +1,20 @@
+# SSGOI aperture transition
+
+A horizontal opening grows wide before it expands vertically. Back closes the same window.
+
+The horizontal default opens wide first. Choose vertical to open tall first.
+
+```ts
+import { aperture } from "@ssgoi/react/view-transitions";
+
+const config = {
+  transitions: [
+    { from: "/demo/focal", to: "/demo/focal/frame", transition: aperture({ type: "horizontal" }) },
+  ],
+};
+```
+
+Prefer iris for a reveal centered on a particular hotspot.
+
+Demo: https://ssgoi.dev/demo/focal
+Route rules: https://ssgoi.dev/llms/route-rules.txt

@@ -26,7 +26,7 @@ export type ChatActions = {
   setThreadFilter(filter: ThreadFilterKey): Promise<void>;
   searchThreads(q: string): Promise<void>;
   /** 현재 방에 내 메시지를 보낸다 */
-  send(text: string): Promise<void>;
+  send(text: string, replyTo?: ChatMessage["replyTo"]): Promise<void>;
   /** 새 채팅 — 고른 대화상대의 방으로 이동 (피커는 history에서 교체) */
   openRoomWith(friendIds: string[]): Promise<void>;
 };

@@ -17,6 +17,10 @@ for (const name of [
   "container",
   "mosaic",
   "wipe",
+  "ribbon",
+  "parallax",
+  "cascade",
+  "aperture",
 ]) {
   test(`${name} uses matching geometry in both directions and releases its layers`, async ({
     page,
@@ -54,6 +58,15 @@ for (const name of [
         ).toHaveCount(1);
         expect(masks).toContain("inset(");
       }
+      if (name === "ribbon") {
+        await expect(scene.locator('[data-ssgoi-id^="ribbon-"]')).toHaveCount(
+          7,
+        );
+        expect(masks).toContain("polygon(");
+      }
+      if (name === "parallax") expect(frames).toHaveLength(4);
+      if (name === "cascade") expect(frames).toHaveLength(3);
+      if (name === "aperture") expect(masks).toContain("inset(50%");
       if (name === "wipe") expect(masks).toContain("100%");
       if (name === "mosaic") {
         const layers = scene.locator("[data-ssgoi-id^=mosaic-]");
@@ -121,6 +134,10 @@ for (const name of [
   "panel",
   "mosaic",
   "wipe",
+  "ribbon",
+  "parallax",
+  "cascade",
+  "aperture",
 ]) {
   test(`${name} cleans up when an entry is interrupted by Back`, async ({
     page,
@@ -190,5 +207,73 @@ test("dock keeps text clear of the artwork and reveals the resting bar before di
       document.getAnimations().forEach((a) => a.finish()),
     );
     await expect(page.locator("#scene > *")).toHaveCount(1);
+  }
+});
+
+test("dock continues to approach the compact bar through the slow tail of Back", async ({
+  page,
+}) => {
+  await page.goto("/tests/reveals.html?dock");
+  await expect(page).toHaveTitle("ready");
+  await page.evaluate(() => window.navigate("detail"));
+  await page.waitForFunction(() => document.getAnimations().length >= 4);
+  await page.evaluate(() =>
+    document.getAnimations().forEach((a) => a.finish()),
+  );
+  await expect(page.locator("#scene > *")).toHaveCount(1);
+  await page.evaluate(() => window.navigate("list"));
+  await page.waitForFunction(() => document.getAnimations().length >= 4);
+  const widths = await page.evaluate(async () => {
+    const effects = document.getAnimations();
+    effects.forEach((a) => a.pause());
+    const art = document.querySelector<HTMLElement>(
+      "[data-dock-enter-key] [data-dock-part]",
+    )!;
+    const results: number[] = [];
+    for (const t of [100, 200, 300, 400, 500]) {
+      effects.forEach((effect) => (effect.currentTime = t));
+      await new Promise(requestAnimationFrame);
+      results.push(art.getBoundingClientRect().width);
+    }
+    return results;
+  });
+  expect(widths[2]).toBeGreaterThan(41);
+  expect(widths[4]).toBeCloseTo(40, 0);
+  const steps = widths.slice(1).map((w, i) => widths[i]! - w);
+  expect(steps[0]).toBeGreaterThan(steps[1]!);
+  expect(steps[1]).toBeGreaterThan(steps[2]!);
+  expect(steps[2]).toBeGreaterThan(0);
+});
+
+test("blind lifts the incoming page before retracting its shutters", async ({
+  page,
+}) => {
+  await page.goto("/tests/reveals.html?blind");
+  await expect(page).toHaveTitle("ready");
+  for (const id of ["detail", "list"] as const) {
+    await page.evaluate((id) => window.navigate(id), id);
+    await page.waitForFunction(() => document.getAnimations().length === 10);
+    const origins = await page.evaluate(() =>
+      document
+        .getAnimations()
+        .slice(0, 2)
+        .map(
+          (a) =>
+            getComputedStyle((a.effect as KeyframeEffect).target!)
+              .transformOrigin,
+        ),
+    );
+    expect(origins[0]).not.toBe(origins[1]);
+    await page.evaluate(() =>
+      document.getAnimations().forEach((a) => a.finish()),
+    );
+    const incoming = page.locator('[data-ssgoi-transition="/' + id + '"]');
+    await expect(incoming).toHaveCSS("z-index", "1001");
+    await page.waitForFunction(() => document.getAnimations().length === 10);
+    await page.evaluate(() =>
+      document.getAnimations().forEach((a) => a.finish()),
+    );
+    await expect(page.locator("#scene > *")).toHaveCount(1);
+    await expect(incoming).toHaveCSS("z-index", "auto");
   }
 });

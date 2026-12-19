@@ -12,6 +12,7 @@ function useAccount() {
   const [search, setSearch] = useState<string | null>(null);
   const [hidden, setHidden] = useState(false);
   const [notes, setNotes] = useState<Record<string, string>>({});
+  const [origin, setOrigin] = useState("/demo/mango-bank");
   const offset = useRef(0);
   return {
     filter,
@@ -23,6 +24,8 @@ function useAccount() {
     notes,
     setNotes,
     offset,
+    origin,
+    setOrigin,
   };
 }
 const AccountContext = createContext<ReturnType<typeof useAccount> | null>(

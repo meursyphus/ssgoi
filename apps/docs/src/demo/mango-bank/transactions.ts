@@ -81,3 +81,30 @@ export const transactions = [
   },
 ];
 export type Transaction = (typeof transactions)[number];
+
+export const cards = [
+  {
+    id: "daily",
+    name: "Daily",
+    suffix: "8492",
+    color: "#132a44",
+    accent: "#1a5270",
+    items: ["coffee", "market", "pay"],
+  },
+  {
+    id: "travel",
+    name: "Travel",
+    suffix: "4316",
+    color: "#047d78",
+    accent: "#27a88d",
+    items: ["metro", "refund"],
+  },
+  {
+    id: "virtual",
+    name: "Virtual",
+    suffix: "6281",
+    color: "#af411e",
+    accent: "#ef6b40",
+    items: ["music", "apple", "order"],
+  },
+];

@@ -28,6 +28,7 @@ export type Track = (typeof tracks)[number];
 function usePlayback(ref: React.RefObject<HTMLAudioElement | null>) {
   const [tab, setTab] = useState("Library");
   const [query, setQuery] = useState("");
+  const [order, setOrder] = useState(tracks);
   const [current, setCurrent] = useState(tracks[0]);
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
@@ -45,6 +46,7 @@ function usePlayback(ref: React.RefObject<HTMLAudioElement | null>) {
     if (track.id !== current.id) {
       el.src = "/demo/banana-music/" + track.id + ".mp3";
       setCurrent(track);
+      setOrder((queue) => (queue.includes(track) ? queue : [...queue, track]));
       setTime(0);
     }
     setRecent((list) => [track, ...list.filter((t) => t.id !== track.id)]);
@@ -57,9 +59,7 @@ function usePlayback(ref: React.RefObject<HTMLAudioElement | null>) {
     else play(current);
   }
   function skip(delta: number) {
-    play(
-      tracks[(tracks.indexOf(current) + delta + tracks.length) % tracks.length],
-    );
+    play(order[(order.indexOf(current) + delta + order.length) % order.length]);
   }
   function like(id: string) {
     setLikes((ids) =>
@@ -69,7 +69,24 @@ function usePlayback(ref: React.RefObject<HTMLAudioElement | null>) {
   function seek(t: number) {
     if (ref.current) ref.current.currentTime = t;
   }
+  // Keep the playing item fixed; editing Up Next changes the skip order.
+  const upNext = order
+    .slice(order.indexOf(current) + 1)
+    .concat(order.slice(0, order.indexOf(current)));
+  function move(from: number, to: number) {
+    const items = [...upNext];
+    const [entry] = items.splice(from, 1);
+    items.splice(to, 0, entry);
+    setOrder([current, ...items]);
+  }
+  function remove(t: Track) {
+    setOrder((queue) => queue.filter((item) => item !== t || item === current));
+  }
   return {
+    upNext,
+    move,
+    remove,
+    resetQueue: () => setOrder(tracks),
     playing,
     setPlaying,
     tab,

@@ -36,7 +36,7 @@ export function PhoneFrame({
     <div className={`relative mx-auto shrink-0 ${widthClassName}`}>
       <div className="relative aspect-[320/660] rounded-[52px] bg-gradient-to-b from-[#1c1611] to-[#0f0b08] p-[12px] shadow-[0_40px_100px_-20px_rgba(0,0,0,0.7),0_0_0_1px_rgba(255,255,255,0.04)_inset]">
         <div className="pointer-events-none absolute inset-[12px] rounded-[42px] ring-1 ring-white/5" />
-        <div className="relative h-full w-full overflow-clip rounded-[40px] bg-white">
+        <div className="relative h-full w-full isolate overflow-clip rounded-[40px] bg-white [clip-path:inset(0_round_40px)]">
           <StatusBar />
           {/* Fills the screen below the status bar at 1:1, with the home
               indicator drawn over its bottom edge; the iframe declares that

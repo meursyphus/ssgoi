@@ -1,0 +1,30 @@
+# SSGOI cascade transition
+
+An opaque page opens from the top. Its marked rows rise in sequence, with all delays inside a fixed time window.
+
+Add data-cascade-item to sibling rows on the destination. Mark the wrapper if a child already owns its own transform.
+
+```ts
+import { cascade } from "@ssgoi/react/view-transitions";
+
+const config = {
+  transitions: [
+    { from: "/demo/loom", to: "/demo/loom/menu", transition: cascade() },
+  ],
+};
+```
+
+```tsx
+<nav style={{ height: "100%", background: "linen" }}>
+  {links.map(link => (
+    <div key={link.href} data-cascade-item>
+      <a href={link.href}>{link.label}</a>
+    </div>
+  ))}
+</nav>
+```
+
+Avoid nested markers or long lists. Unmarked content simply moves with the panel.
+
+Demo: https://ssgoi.dev/demo/loom
+Route rules: https://ssgoi.dev/llms/route-rules.txt

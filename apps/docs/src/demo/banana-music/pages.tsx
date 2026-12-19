@@ -1,6 +1,14 @@
 "use client";
 
-import { ChevronDown, Heart, Library, Search } from "lucide-react";
+import {
+  ChevronDown,
+  ListMusic,
+  ChevronUp,
+  X,
+  Heart,
+  Library,
+  Search,
+} from "lucide-react";
 import Image from "next/image";
 import { Link } from "@/lib/link";
 import { DemoBackLink } from "@/lib/components/demo-back-link";
@@ -187,17 +195,17 @@ export function Detail() {
           <ChevronDown size={29} />
         </DemoBackLink>
         Now playing
-        <Image
-          alt="Banana Music"
-          src="/banana-music-icon.svg"
-          width={25}
-          height={25}
-          className="justify-self-center"
-        />
+        <Link
+          aria-label="Open queue"
+          href="/demo/banana-music/queue"
+          className="grid size-11 place-items-center"
+        >
+          <ListMusic size={22} />
+        </Link>
       </header>
       <div
         data-dock-part="cover"
-        className="mx-auto aspect-square w-full max-w-[43vh] shrink-0 rounded-xl "
+        className="mx-auto aspect-square w-full max-w-[43vh] shrink-0 rounded-xl"
       >
         <Cover track={current} />
       </div>
@@ -212,5 +220,89 @@ export function Detail() {
       </section>
       <Controls />
     </article>
+  );
+}
+
+export function Queue() {
+  const { track, play, upNext, move, remove, resetQueue } = usePlayer();
+  return (
+    <main className="flex h-full flex-col bg-[#171619] pb-safe text-white">
+      <header className="flex items-center justify-between px-4 py-4">
+        <DemoBackLink
+          className="grid size-11 place-items-center"
+          fallback="/demo/banana-music/player"
+          aria-label="Close queue"
+        >
+          <ChevronDown />
+        </DemoBackLink>
+        <h1 className="font-semibold">Up Next</h1>
+        <button
+          onClick={resetQueue}
+          className="min-h-11 cursor-pointer text-sm text-[#ff8690]"
+        >
+          Reset
+        </button>
+      </header>
+      <section className="mx-4 flex items-center gap-3 rounded-2xl bg-white/10 p-3">
+        <div className="size-14 shrink-0 rounded-lg">
+          <Cover track={track} />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-xs text-[#ff8690]">Now playing</p>
+          <h2 className="truncate text-sm font-semibold">{track.title}</h2>
+          <p className="truncate text-xs text-white/65">{track.artist}</p>
+        </div>
+        <Transport compact />
+      </section>
+      <ol className="mt-3 flex-1 overflow-y-auto px-4">
+        {upNext.map((t, i) => (
+          <li
+            key={t.id}
+            className="flex items-center border-b border-white/10 py-3"
+          >
+            <button
+              className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left"
+              onClick={() => play(t)}
+            >
+              <div className="size-11 shrink-0 rounded-md">
+                <Cover track={t} />
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold">{t.title}</p>
+                <p className="truncate text-xs text-white/65">{t.artist}</p>
+              </div>
+            </button>
+            <button
+              className="grid h-11 w-9 cursor-pointer place-items-center disabled:opacity-20"
+              disabled={!i}
+              onClick={() => move(i, i - 1)}
+              aria-label={`Move ${t.title} up`}
+            >
+              <ChevronUp size={18} />
+            </button>
+            <button
+              className="grid h-11 w-9 cursor-pointer place-items-center disabled:opacity-20"
+              disabled={i === upNext.length - 1}
+              onClick={() => move(i, i + 1)}
+              aria-label={`Move ${t.title} down`}
+            >
+              <ChevronDown size={18} />
+            </button>
+            <button
+              className="grid h-11 w-9 cursor-pointer place-items-center text-white/60"
+              onClick={() => remove(t)}
+              aria-label={`Remove ${t.title}`}
+            >
+              <X size={16} />
+            </button>
+          </li>
+        ))}
+      </ol>
+      {!upNext.length && (
+        <p className="my-auto pb-12 text-center text-sm text-white/60">
+          No more songs. Reset to restore the queue.
+        </p>
+      )}
+    </main>
   );
 }

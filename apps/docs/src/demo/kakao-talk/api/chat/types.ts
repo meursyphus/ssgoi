@@ -57,6 +57,8 @@ export type ChatMessage = {
   /** 비-me 메시지의 아바타 */
   senderAvatar?: string;
   text: string;
+  /** Local reply preview. Store only the original line, never a nested chain. */
+  replyTo?: Pick<ChatMessage, "id" | "senderId" | "senderName" | "text">;
   /** "오후 2:13" */
   sentAt: string;
   /** 이미지 메시지일 경우 */

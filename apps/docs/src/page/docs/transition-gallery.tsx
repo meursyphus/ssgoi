@@ -1,95 +1,106 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Monitor, Smartphone } from "lucide-react";
 import { TransitionDemo } from "@/components/transition-demo";
 import { Link } from "@/lib/link";
-import { youtubeMusicWebShowcase } from "@/demo/youtube-music-web/showcase";
-import { youtubeMobileShowcase } from "@/demo/youtube-mobile/showcase";
-import { orbitShowcase } from "@/demo/orbit/showcase";
-import { formaShowcase } from "@/demo/forma/showcase";
-import { monoShowcase } from "@/demo/mono/showcase";
-import { bananaMusicShowcase } from "@/demo/banana-music/showcase";
-import { mangoBankShowcase } from "@/demo/mango-bank/showcase";
-import { roamShowcase } from "@/demo/roam/showcase";
+import type { ShowcaseClip, ShowcasePlatform } from "@/page/showcase/types";
 
-import { materialMailShowcase } from "@/demo/material-mail/showcase";
-import { roveShowcase } from "@/demo/rove/showcase";
-import { lumaShowcase } from "@/demo/luma/showcase";
-import { prismShowcase } from "@/demo/prism/showcase";
+type Example = Pick<
+  ShowcaseClip,
+  "enterPath" | "exitPath" | "title" | "transition"
+> & { app: string; label: string };
 
-const examples = [
-  youtubeMusicWebShowcase,
-  orbitShowcase,
-  formaShowcase,
-  monoShowcase,
-  prismShowcase,
-  lumaShowcase,
-  youtubeMobileShowcase,
-  materialMailShowcase,
-  roveShowcase,
-  bananaMusicShowcase,
-  mangoBankShowcase,
-  roamShowcase,
-];
-
-export function TransitionGallery() {
-  const [active, select] = useState(examples[0]);
-  const clip =
-    active === materialMailShowcase
-      ? active.clips.find((c) => c.transition === "container")!
-      : active.clips[0];
+export function TransitionGallery({
+  examples,
+}: {
+  examples: Record<ShowcasePlatform, Example[]>;
+}) {
+  const [platform, setPlatform] = useState<ShowcasePlatform>("web");
+  const [selection, select] = useState({ web: 0, mobile: 0 });
+  const choices = examples[platform];
+  const active = choices[selection[platform]];
+  const effects = Array.from(new Set(choices.map((c) => c.label)));
+  const variants = choices.filter((c) => c.label === active.label);
+  const choose = (i: number) => select((prev) => ({ ...prev, [platform]: i }));
   return (
     <section
       aria-label="Transition previews"
       className="mb-10 overflow-hidden rounded-2xl border border-line-strong bg-panel"
     >
-      <div className="grid grid-cols-3 gap-1 border-b border-line p-2 sm:grid-cols-6">
-        {examples.map((app) => (
-          <button
-            key={app.slug}
-            type="button"
-            aria-pressed={app === active}
-            onClick={() => select(app)}
-            className="cursor-pointer rounded-lg px-1 py-2 font-mono text-sm text-ink-soft transition-colors hover:text-ink aria-pressed:bg-ink aria-pressed:text-canvas"
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2.5">
+        <div className="flex gap-1">
+          {(["web", "mobile"] as const).map((id) => {
+            const Icon = id === "web" ? Monitor : Smartphone;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setPlatform(id)}
+                aria-pressed={platform === id}
+                className="flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-ink-soft hover:text-ink aria-pressed:bg-ink aria-pressed:text-canvas"
+              >
+                <Icon size={15} />
+                {id === "web" ? "Web" : "Mobile"}
+              </button>
+            );
+          })}
+        </div>
+        {variants.length > 1 && (
+          <select
+            value={selection[platform]}
+            onChange={(event) => choose(Number(event.target.value))}
+            aria-label="Example"
+            className="max-w-full min-w-0 cursor-pointer truncate rounded-lg border border-line-strong bg-panel px-2 py-2 text-sm text-ink-soft sm:max-w-[54%]"
           >
-            {app === roamShowcase
-              ? "deck"
-              : app === materialMailShowcase
-                ? "container"
-                : app.previewTransition}
+            {variants.map((item) => (
+              <option key={choices.indexOf(item)} value={choices.indexOf(item)}>
+                {item.app} · {item.title}
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center gap-1 border-b border-line p-3">
+        {effects.map((label) => (
+          <button
+            type="button"
+            key={label}
+            onClick={() => {
+              if (label !== active.label)
+                choose(choices.findIndex((c) => c.label === label));
+            }}
+            aria-pressed={label === active.label}
+            className="cursor-pointer rounded-md border border-transparent px-2.5 py-1.5 font-mono text-[13px] text-ink-soft hover:bg-raised hover:text-ink aria-pressed:border-brand/30 aria-pressed:bg-brand/10 aria-pressed:text-brand-soft"
+          >
+            {label}
           </button>
         ))}
       </div>
       <div className="flex items-center justify-center bg-canvas p-4 sm:min-h-[468px] sm:p-6">
         <TransitionDemo
-          key={active.slug}
-          platform={active.platforms[0]}
-          exitPath={clip.exitPath}
-          enterPath={clip.enterPath}
-          title={active.name}
+          key={platform + selection[platform]}
+          platform={platform}
+          enterPath={active.enterPath}
+          exitPath={active.exitPath}
+          title={active.app}
         />
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line p-5">
         <div>
-          <p className="text-sm font-semibold text-ink">
-            {active.name}{" "}
-            <span className="ml-1 font-normal text-ink-faint">
-              / {active.platforms[0]}
-            </span>
-          </p>
-          <p className="mt-1 text-sm text-ink-soft">{clip.title}</p>
+          <p className="text-sm font-semibold text-ink">{active.app}</p>
+          <p className="mt-1 text-sm text-ink-soft">{active.title}</p>
         </div>
         <div className="flex items-center gap-4 text-sm">
           <Link
             className="text-ink-soft hover:underline"
-            href={`/docs/transitions/${clip.transition}`}
+            href={`/docs/transitions/${active.transition}`}
           >
-            {active === roamShowcase ? "drill · deck" : "Usage"}
+            {active.label === "deck" ? "drill · deck" : "Usage"}
           </Link>
           <Link
             className="inline-flex items-center gap-1 font-medium text-ink hover:underline"
-            href={clip.exitPath}
+            href={active.exitPath}
             prefetch={false}
           >
             Open demo <ArrowUpRight size={15} />

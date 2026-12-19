@@ -36,6 +36,8 @@ export type TransitionGif = {
   width: number;
   height: number;
   label?: string;
+  /** Bind a secondary recording to a demo on the same platform. */
+  exitPath?: string;
 };
 
 export type TransitionSetting = {
@@ -189,6 +191,11 @@ export const TRANSITION_DOCS: TransitionDoc[] = [
             enterPath: "/demo/kakao-talk/chats/c-001",
             exitPath: "/demo/kakao-talk/chats",
           },
+          {
+            enterPath: "/demo/rove/review",
+            exitPath: "/demo/rove/rides",
+            platform: "mobile",
+          },
         ],
       },
       {
@@ -303,6 +310,11 @@ export const TRANSITION_DOCS: TransitionDoc[] = [
           {
             enterPath: "/demo/instagram/profile/deaseungseung94/reels",
             exitPath: "/demo/instagram/profile/deaseungseung94",
+          },
+          {
+            enterPath: "/demo/google-photos/p/ph-002",
+            exitPath: "/demo/google-photos/p/ph-001",
+            platform: "mobile",
           },
         ],
       },
@@ -515,6 +527,21 @@ export const TRANSITION_DOCS: TransitionDoc[] = [
             enterPath: "/demo/material-mail/compose",
             exitPath: "/demo/material-mail",
           },
+          {
+            enterPath: "/demo/daymark/new",
+            exitPath: "/demo/daymark",
+            platform: "mobile",
+          },
+          {
+            enterPath: "/demo/banana-music/queue",
+            exitPath: "/demo/banana-music/player",
+            platform: "mobile",
+          },
+          {
+            enterPath: "/demo/mango-bank/cards",
+            exitPath: "/demo/mango-bank",
+            platform: "mobile",
+          },
         ],
       },
       {
@@ -611,6 +638,26 @@ export const TRANSITION_DOCS: TransitionDoc[] = [
           {
             enterPath: "/demo/google-photos/p/ph-001",
             exitPath: "/demo/google-photos",
+          },
+          {
+            enterPath: "/demo/index-supply/grid",
+            exitPath: "/demo/index-supply",
+            platform: "web",
+          },
+          {
+            enterPath: "/demo/mango-bank/cards/travel",
+            exitPath: "/demo/mango-bank/cards",
+            platform: "mobile",
+          },
+        ],
+        extraGifs: [
+          {
+            ...webGif(
+              "hero-index",
+              "The selected photograph connects list and grid views.",
+            ),
+            label: "Index Supply",
+            exitPath: "/demo/index-supply",
           },
         ],
       },
@@ -999,7 +1046,7 @@ export const TRANSITION_DOCS: TransitionDoc[] = [
       {
         label: "trigger",
         args: 'options: { origin: "trigger" }',
-        ux: "A circular window opens from the mirrored lens onto a mountain ridge.",
+        ux: "A circular window opens from the mirrored lens onto a studio view of the frame.",
         isDefault: true,
         demos: [
           {
@@ -1016,7 +1063,7 @@ export const TRANSITION_DOCS: TransitionDoc[] = [
         ],
         gif: webGif(
           "iris",
-          "A circular window opens from the mirrored lens onto a mountain ridge.",
+          "A circular window opens from the mirrored lens onto a studio view of the frame.",
         ),
       },
       {
@@ -1278,6 +1325,26 @@ export const TRANSITION_DOCS: TransitionDoc[] = [
             exitPath: "/demo/material-mail",
             platform: "mobile",
           },
+          {
+            enterPath: "/demo/daymark/event",
+            exitPath: "/demo/daymark",
+            platform: "mobile",
+          },
+          {
+            enterPath: "/demo/rove/search",
+            exitPath: "/demo/rove",
+            platform: "mobile",
+          },
+        ],
+        extraGifs: [
+          {
+            ...mobileGif(
+              "container-calendar",
+              "An agenda slot expands into its appointment.",
+            ),
+            label: "Daymark",
+            exitPath: "/demo/daymark",
+          },
         ],
         gif: mobileGif(
           "container",
@@ -1405,6 +1472,250 @@ export const TRANSITION_DOCS: TransitionDoc[] = [
           },
         ],
         ux: "Reveal the second view from top to bottom.",
+      },
+    ],
+  },
+  {
+    name: "aperture",
+    blurb: "A film gate reveals a photograph in two stages.",
+    use: "decorative",
+    intro:
+      "The horizontal default opens wide first. Choose vertical to open tall first.",
+    decision: {
+      whenToUse:
+        "An archive, photo collection or film still opens into a full-bleed image.",
+      motion:
+        "A horizontal opening grows wide before it expands vertically. Back closes the same window.",
+      avoidWhen: "Prefer iris for a reveal centered on a particular hotspot.",
+    },
+    ruleStyle: "pair",
+    variants: [
+      {
+        label: "default",
+        args: 'type: "horizontal"',
+        ux: "A film gate reveals a photograph in two stages.",
+        isDefault: true,
+        demos: [
+          {
+            enterPath: "/demo/focal/frame",
+            exitPath: "/demo/focal",
+            platform: "web",
+          },
+        ],
+        settings: [
+          {
+            kind: "type",
+            value: "horizontal",
+          },
+        ],
+        gif: webGif(
+          "aperture",
+          "A horizontal opening grows wide before it expands vertically. Back closes the same window.",
+        ),
+      },
+      {
+        label: "vertical",
+        args: 'type: "vertical"',
+        ux: "Open the tall axis first for a portrait.",
+        settings: [
+          {
+            kind: "type",
+            value: "vertical",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    name: "ribbon",
+    blurb: "Sweep a palette of color across a route change.",
+    use: "decorative",
+    intro:
+      "Use opaque CSS colors in options.colors. The palette repeats across seven bands. The default horizontal direction moves left to right.",
+    decision: {
+      whenToUse:
+        "Music lineups, campaign sections or collection launches share a recognizable palette.",
+      motion:
+        "Seven diagonal bands enter with a short stagger. The next screen appears after all seven bands cover the stage.",
+      avoidWhen: "Avoid frequently repeated navigation or translucent colors.",
+    },
+    ruleStyle: "pair",
+    variants: [
+      {
+        label: "default",
+        args: 'options: { colors: ["#ff5733", "#ffbfe3", "#5136ff"] }',
+        ux: "Sweep a palette of color across a route change.",
+        isDefault: true,
+        demos: [
+          {
+            enterPath: "/demo/tempo/lineup",
+            exitPath: "/demo/tempo",
+            platform: "web",
+          },
+        ],
+        settings: [
+          {
+            kind: "type",
+            value: "horizontal",
+          },
+        ],
+        gif: webGif(
+          "ribbon",
+          "Seven diagonal bands enter with a short stagger. The next screen appears after all seven bands cover the stage.",
+        ),
+      },
+      {
+        label: "vertical",
+        args: 'type: "vertical"',
+        ux: "Sweep the palette down the page.",
+        settings: [
+          {
+            kind: "type",
+            value: "vertical",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    name: "parallax",
+    blurb: "Let the scenery drift behind a moving headline.",
+    use: "sibling",
+    intro:
+      "Mark one full-size image layer on each page with data-parallax. Set options.travel from 0 for fixed scenery to 1 for full page speed. The default is 0.3.",
+    decision: {
+      whenToUse:
+        "Ordered chapters or lookbooks with a consistent full-screen crop.",
+      motion:
+        "Two page edges travel together. Full-bleed layers move a fraction of the distance while the type travels with the page.",
+      avoidWhen:
+        "Avoid moving controls, cropped tiles or text on the slower layer.",
+    },
+    ruleStyle: "pair",
+    markup:
+      '<article style={{ position: "relative", height: "100%" }}>\n  <div data-parallax style={{\n    position: "absolute", inset: 0, background: "url(/dunes.jpg) center / cover"\n  }} />\n  <h1 style={{position: "relative"}}>The Namib</h1>\n</article>',
+    variants: [
+      {
+        label: "default",
+        args: "options: { travel: 0.3 }",
+        ux: "Let the scenery drift behind a moving headline.",
+        isDefault: true,
+        demos: [
+          {
+            enterPath: "/demo/meridian/coast",
+            exitPath: "/demo/meridian",
+            platform: "web",
+          },
+        ],
+        settings: [
+          {
+            kind: "type",
+            value: "horizontal",
+          },
+        ],
+        gif: webGif(
+          "parallax",
+          "Two page edges travel together. Full-bleed layers move a fraction of the distance while the type travels with the page.",
+        ),
+      },
+      {
+        label: "vertical",
+        args: 'type: "vertical"',
+        ux: "Move the chapter and its background vertically.",
+        settings: [
+          {
+            kind: "type",
+            value: "vertical",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    name: "cascade",
+    blurb: "Bring a full-screen index into view in reading order.",
+    use: "decorative",
+    intro:
+      "Add data-cascade-item to sibling rows on the destination. Mark the wrapper if a child already owns its own transform.",
+    decision: {
+      whenToUse:
+        "A menu or chapter index needs to introduce a small number of choices.",
+      motion:
+        "An opaque page opens from the top. Its marked rows rise in sequence, with all delays inside a fixed time window.",
+      avoidWhen:
+        "Avoid nested markers or long lists. Unmarked content simply moves with the panel.",
+    },
+    ruleStyle: "pair",
+    markup:
+      '<nav style={{ height: "100%", background: "linen" }}>\n  {links.map(link => (\n    <div key={link.href} data-cascade-item>\n      <a href={link.href}>{link.label}</a>\n    </div>\n  ))}\n</nav>',
+    variants: [
+      {
+        label: "default",
+        args: "",
+        ux: "Bring a full-screen index into view in reading order.",
+        isDefault: true,
+        demos: [
+          {
+            enterPath: "/demo/loom/menu",
+            exitPath: "/demo/loom",
+            platform: "web",
+          },
+        ],
+        gif: webGif(
+          "cascade",
+          "An opaque page opens from the top. Its marked rows rise in sequence, with all delays inside a fixed time window.",
+        ),
+      },
+    ],
+  },
+  {
+    name: "blind",
+    blurb: "Cover the view with a set of shutters.",
+    use: "decorative",
+    intro:
+      "The type sets the axis of travel. The default horizontal sweep moves from the left. Use the alternating variant to send neighboring slats in opposite directions.",
+    decision: {
+      whenToUse:
+        "A product story cuts between a whole object and its material.",
+      motion:
+        "The outgoing slats close before the incoming slats retract. Alternating slats start at opposite edges.",
+      avoidWhen:
+        "Avoid transparent destinations or a flow that needs to stay continuously visible.",
+    },
+    ruleStyle: "pair",
+    variants: [
+      {
+        label: "alternating",
+        args: 'type: "vertical", variant: "alternating"',
+        ux: "Cover the view with a set of shutters.",
+        isDefault: false,
+        demos: [
+          {
+            enterPath: "/demo/loom/materials",
+            exitPath: "/demo/loom",
+            platform: "web",
+          },
+        ],
+        settings: [
+          {
+            kind: "type",
+            value: "vertical",
+          },
+          {
+            kind: "variant",
+            value: "alternating",
+          },
+        ],
+        gif: webGif(
+          "blind",
+          "The outgoing slats close before the incoming slats retract. Alternating slats start at opposite edges.",
+        ),
+      },
+      {
+        label: "default",
+        isDefault: true,
+        args: "",
+        ux: "A uniform horizontal sweep covers and uncovers the page.",
       },
     ],
   },

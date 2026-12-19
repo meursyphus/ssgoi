@@ -6,6 +6,7 @@ import type { NotificationItem } from "@/demo/google-photos/api/notification";
 import { useNotification } from "@/demo/google-photos/state/notification";
 import { BASE } from "@/demo/google-photos/page/shared/paths";
 import { DemoBackLink } from "@/lib/components/demo-back-link";
+import { useViewerSource } from "../shared/viewer";
 import { NotificationRow } from "./notification-row";
 
 function Group({ title, items }: { title: string; items: NotificationItem[] }) {
@@ -29,6 +30,11 @@ export default function NotificationsPage({
 }: {
   items: NotificationItem[];
 }) {
+  useViewerSource(
+    items.flatMap(({ target }) =>
+      target.type === "photo" ? [target.photoId] : [],
+    ),
+  );
   const notification = useNotification((state) => ({
     actions: state.actions,
   }));
