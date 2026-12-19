@@ -1,0 +1,57 @@
+# SSGOI for app navigation
+
+Start with https://ssgoi.dev/llms.txt and the setup guide matching the installed
+framework and router. Use this guide for task-oriented flows on phones, tablets
+and desktop. For React Native, check the supported native API in
+https://ssgoi.dev/llms/frameworks/expo.txt before applying any web advice.
+For a branded campaign or editorial sequence, read https://ssgoi.dev/llms/web.txt.
+
+## Choose per flow
+
+1. Inspect actual routes, navigation controls, layout boundaries, scroll owners
+   and existing motion. Identify the surface that changes and what must persist.
+2. Honor explicit choices of effect, variant, direction or scope. Check that
+   the installed package exports the requested API. Explain any incompatibility.
+3. For each remaining flow, choose one motion below or leave the route still.
+   Decide from the screen relationship, independent of viewport width.
+4. Read https://ssgoi.dev/llms/transitions.txt and the matching linked spec
+   before writing props or markers. Implement the rules in the app's existing
+   router. Report the route pair, chosen effect and a short reason.
+
+## Three starting points
+
+| Relationship | Preset | Typical rule |
+| --- | --- | --- |
+| A parent opens a deeper page with a clear Back | drill() | on + except, or a precise from/to pair |
+| A temporary task opens above its origin | sheet() | on the task route |
+| Peer screens share a spatial order | axis() | ordered in the same order as the UI |
+
+## When something else fits better
+
+| What the user needs to follow | Choice and implementation check |
+| --- | --- |
+| One thumbnail becomes the whole detail screen | zoom(). Match the selected item's keys. |
+| A specific image moves between two layouts | hero(). Measure the current item's actual destination. |
+| A row or compose button becomes a surface | container(). Use matching keys, opaque surfaces and sequential text. |
+| A receipt opens between the surrounding rows | unfold(). Use a bounded, internally scrolling list. |
+| A compact player grows into a full view | dock(). Match base colors and keep moving artwork clear of titles. |
+| A map stays put as bottom controls change height | panel(). Keep one map outside the transparent route boundary. |
+| A sequence advances by one whole page | slide(). Use ordered steps with an unambiguous direction. |
+| A stack benefits from a visible parent | drill({ type: "deck" }). Keep the parent readable. |
+| Unrelated sections, or movement would compete with reading | A short fade() or no transition. |
+
+Example decisions for one app: /trips → /trips/42 uses drill() for hierarchy.
+Entering /trips/42/edit uses sheet() for the temporary editor. Switching ordered
+Explore and Saved tabs uses axis() inside the persistent tab shell. A photo
+opening from the grid uses zoom() only for that keyed pair.
+
+## Implement and verify
+
+- Use https://ssgoi.dev/llms/route-rules.txt for pair priority and direction.
+  Keep stable UI such as tab bars, inputs, players and maps outside the moving
+  subtree. A local save toggle, inline reply or reorder can remain local state.
+- Test forward, browser Back, a rapid reversal and re-entry. Return to the last
+  selected item's key. Handle missing or filtered-out items without a jump.
+- Check scroll, focus, keyboard, drafts, reduced motion, resizing and the final
+  resting frame. Avoid duplicate native gestures or two owners of one motion.
+- Run the project's checks and describe what was actually exercised.

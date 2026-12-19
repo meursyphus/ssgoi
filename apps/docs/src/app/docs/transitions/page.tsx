@@ -24,7 +24,7 @@ export default function DocsTransitionsPage() {
       />
       <PageHeading
         title="Transitions"
-        lead="Pick the one that matches the navigation you are building."
+        lead="Choose mobile presets by interaction, or explore website examples and create your own transition."
       />
       <TransitionsCatalog />
     </>

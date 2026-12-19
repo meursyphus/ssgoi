@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { PresetPrompt } from "@/components/agent-prompt";
 import { useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { Link } from "@/lib/link";
@@ -93,15 +94,18 @@ export function TransitionExamples({
               {gif.label ? gif.alt : variant.ux}
             </p>
           </div>
-          {demo && (
-            <Link
-              href={demo.exitPath}
-              prefetch={false}
-              className={`inline-flex items-center gap-1.5 text-sm font-medium text-ink hover:underline ${mobile ? "mt-4" : ""}`}
-            >
-              Open live demo <ArrowUpRight size={15} />
-            </Link>
-          )}
+          <div className="flex flex-wrap items-center gap-4 mt-4">
+            <PresetPrompt name={name} args={variant.args} />
+            {demo && (
+              <Link
+                href={demo.exitPath}
+                prefetch={false}
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-ink hover:underline"
+              >
+                Open live demo <ArrowUpRight size={15} />
+              </Link>
+            )}
+          </div>
         </div>
       </div>
     </section>

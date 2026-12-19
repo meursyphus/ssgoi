@@ -89,6 +89,13 @@ export const DOCS_NAV: readonly DocsNavGroup[] = [
     label: "Transitions",
     items: [
       {
+        id: "custom-transitions",
+        title: "Create a transition",
+        href: "/docs/custom-transitions",
+        blurb:
+          "Build original motion with defineTransition and an agent prompt.",
+      },
+      {
         id: "transitions",
         title: "Guide",
         href: "/docs/transitions",
@@ -318,12 +325,6 @@ export const DOCS_NAV: readonly DocsNavGroup[] = [
         title: "Motion overrides",
         href: "/docs/motion",
         blurb: "Tune named animations, physics, and overlap by direction.",
-      },
-      {
-        id: "custom-transitions",
-        title: "Custom transitions",
-        href: "/docs/custom-transitions",
-        blurb: "Define direction-specific lifecycles and custom integrators.",
       },
       {
         id: "route-rules",

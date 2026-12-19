@@ -166,7 +166,9 @@ export default function ShowcaseCatalog() {
       className="mx-auto max-w-[1440px] scroll-mt-24 px-4 pb-24 sm:px-8"
     >
       <div className="flex flex-wrap items-center gap-4 border-b border-white/5 pb-5">
-        <PlatformToggle value={platform} onChange={setPlatform} />
+        <h2 className="text-xl font-semibold tracking-tight text-ink sm:text-2xl">
+          {platform === "mobile" ? "Mobile showcases" : "Web showcases"}
+        </h2>
         <div className="ml-auto flex w-full items-center gap-2 sm:w-[460px]">
           <SearchField
             inputRef={inputRef}
@@ -401,44 +403,4 @@ function getCanRenderShowcasePreviewsSnapshot() {
 
 function getServerCanRenderShowcasePreviewsSnapshot() {
   return false;
-}
-
-function PlatformToggle({
-  value,
-  onChange,
-}: {
-  value: ShowcasePlatform;
-  onChange: (next: ShowcasePlatform) => void;
-}) {
-  const opts: { id: ShowcasePlatform; label: string }[] = [
-    { id: "mobile", label: "Mobile" },
-    { id: "web", label: "Web" },
-  ];
-  return (
-    <div
-      role="radiogroup"
-      className="inline-flex rounded-full border border-white/10 bg-white/[0.02] p-0.5"
-    >
-      {opts.map((o) => {
-        const on = value === o.id;
-        return (
-          <button
-            key={o.id}
-            type="button"
-            role="radio"
-            aria-checked={on}
-            onClick={() => onChange(o.id)}
-            className={
-              "rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors " +
-              (on
-                ? "bg-white text-neutral-900"
-                : "text-neutral-300 hover:text-neutral-100")
-            }
-          >
-            {o.label}
-          </button>
-        );
-      })}
-    </div>
-  );
 }

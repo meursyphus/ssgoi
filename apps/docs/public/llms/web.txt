@@ -1,0 +1,56 @@
+# Design a custom SSGOI transition for a brand
+
+Read https://ssgoi.dev/llms.txt for setup, then read
+https://ssgoi.dev/llms/custom-transitions.txt for the public authoring API.
+Use this workflow for identity-led experiences at any viewport size. For
+task-oriented screens, including desktop apps, use https://ssgoi.dev/llms/mobile.txt.
+Apply the two workflows to different parts of a mixed site as appropriate.
+
+## Read the site first
+
+Inspect the actual source and destination on desktop and phone. Identify their
+type scale, imagery, composition, color tokens, persistent navigation and existing
+interaction rhythm. Respect any motion or examples the user explicitly requested.
+Pick a meaningful pair of routes and one visual idea that comes from this site.
+State what stays fixed, what travels, and how Back returns the user.
+
+## Build from scratch
+
+- When a single shared image simply needs to continue into the next layout,
+  hero() can be sufficient. Read https://ssgoi.dev/llms/transitions/hero.txt
+  and use stable keys for that pair.
+- For a signature interaction, author a new named transition with
+  defineTransition(). Use the site's design language and build its choreography
+  directly. Treat the showcase as reference material. Avoid defaulting to a
+  preset or a preset override. Keep routine navigation quiet.
+- Place the definition in the application's motion module. Return a fresh
+  animation for each direction. Use WebAnimation for each moving element and
+  MultiAnimation when coordinating tracks. Implement both forward and backward.
+  Route rules and history own the direction.
+- Put fixed UI outside the moving boundary. Measure actual geometry, isolate
+  temporary layers and keep one clear focal point. If a title would cross
+  an image, let the outgoing title clear before the new title appears.
+  Restore changed styles and remove temporary layers on every exit path.
+- Register the definition directly as the transition of its from/to rule.
+  Keep reusable definitions free of per-navigation DOM references.
+  See https://ssgoi.dev/llms/route-rules.txt for matching and history.
+
+## Example creative brief
+
+A gallery uses a narrow column of contact sheets and a wide project view.
+Keep the masthead fixed. Take the selected photo's crop as the opening
+boundary, let the image settle, then reveal the caption. On Back, clear the
+caption before returning to the selected photograph. Use this as an example of
+how to derive a motion from composition. Create a different idea for each site.
+
+## Check the result
+
+Test both directions, direct entry, interruption, repeated clicks, long pages
+and viewport changes. Check the first and last frames for flashes or jumps.
+Support reduced motion and keyboard navigation. Confirm no duplicate playback,
+scroll drift or leaked inline styles. Run type checks and relevant tests.
+Deliver the working code with a short explanation of the brand cues used,
+the route pair, how to tune it, and which checks passed.
+
+Explore examples at https://ssgoi.dev/ and the implementation guide at
+https://ssgoi.dev/docs/custom-transitions.

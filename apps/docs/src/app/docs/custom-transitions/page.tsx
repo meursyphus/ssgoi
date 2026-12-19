@@ -1,3 +1,5 @@
+import { AgentPanel } from "@/components/agent-prompt";
+import { Link } from "@/lib/link";
 import type { Metadata } from "next";
 import { CodeBlock } from "@/components/code-block";
 import {
@@ -25,9 +27,30 @@ export default function CustomTransitionsPage() {
   return (
     <>
       <PageHeading
-        title="Custom transitions"
-        lead="Define the preparation and animation for each direction. SSGOI keeps the types connected and handles route playback."
+        title="Create a transition"
+        lead="Create original motion with defineTransition(). Your code controls the animation in each direction. SSGOI handles route matching and playback."
       />
+      <div className="mt-6">
+        <AgentPanel mode="web" />
+      </div>
+      <p className={`mt-5 ${measure} ${prose}`}>
+        For example,{" "}
+        <Link
+          className="text-brand-soft hover:underline"
+          href="/demo/cinema-club"
+        >
+          Cinema Club
+        </Link>{" "}
+        animates one persistent video between a mini player and a full screen.
+        Its{" "}
+        <a
+          className="text-brand-soft hover:underline"
+          href="https://github.com/meursyphus/ssgoi/blob/HEAD/apps/docs/src/demo/cinema-club/transition.ts"
+        >
+          transition source
+        </a>{" "}
+        defines separate video and page tracks.
+      </p>
       <Section
         title="Pair preparation with its animation"
         lead="This transition returns a named MultiAnimation going forward and a single WebAnimation going backward. Each direction infers its own prepared values and return type."
@@ -39,7 +62,7 @@ export default function CustomTransitionsPage() {
         />
         <p className={`mt-5 ${measure} ${prose}`}>
           Both factories return fresh animations. The core calls only the
-          selected direction's preparation and factory. Shared helpers are
+          preparation and factory for the selected direction. Shared helpers are
           useful when both directions use the same geometry or cleanup; they do
           not need duplicate implementations.
         </p>

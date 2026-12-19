@@ -1,4 +1,5 @@
 import { Link } from "@/lib/link";
+import { AgentPanel } from "@/components/agent-prompt";
 import { CopyPill } from "@/components/copy-pill";
 import { NpmPill } from "@/components/npm-pill";
 import { CodeBlock } from "@/components/code-block";
@@ -47,15 +48,19 @@ export function DocsHero() {
   return (
     <>
       <PageHeading
-        title="Native app-like page transitions"
-        lead="SSGOI animates the change between routes without taking over navigation. One config and one route boundary is the whole starting point."
+        title="Build page transitions with your agent"
+        lead="Let your agent choose presets for app navigation or design original motion for a branded website. Copy a prompt and paste it into your coding agent."
       />
-      <div className="mt-8 flex flex-wrap items-center gap-3">
+      <div className="mt-6">
+        <AgentPanel />
+      </div>
+      <div className="mt-6 flex flex-wrap items-center gap-3">
         <PrimaryLink href="/docs/install">
           Add your first transition
         </PrimaryLink>
-        <SecondaryLink href="/docs/transitions">
-          Browse transitions
+        <SecondaryLink href="/docs/transitions">Browse presets</SecondaryLink>
+        <SecondaryLink href="/docs/custom-transitions">
+          Create a transition
         </SecondaryLink>
       </div>
     </>
@@ -351,21 +356,19 @@ export default function RootLayout({ children }: { children: ReactNode }) {
 
 const LLMS_URL = "https://ssgoi.dev/llms.txt";
 
-/**
- * The first thing on the page, and deliberately almost wordless: for anyone
- * setting SSGOI up through an agent this URL *is* the quick start, and prose
- * explaining that would be prose standing in front of the action.
- */
 function AgentSetup() {
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <CopyPill value={LLMS_URL} label={`Copy: ${LLMS_URL}`} tone="brand">
-        <span>{LLMS_URL}</span>
-      </CopyPill>
-      <span className={caption}>
-        Setting up with an AI agent? Give it this file.
-      </span>
-    </div>
+    <>
+      <AgentPanel />
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <CopyPill value={LLMS_URL} label={`Copy: ${LLMS_URL}`} tone="brand">
+          <span>{LLMS_URL}</span>
+        </CopyPill>
+        <span className={caption}>
+          Or give your agent just the setup guide.
+        </span>
+      </div>
+    </>
   );
 }
 

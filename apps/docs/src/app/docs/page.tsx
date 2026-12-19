@@ -1,3 +1,4 @@
+import { ForProject } from "@/components/agent-prompt";
 import type { Metadata } from "next";
 import type { ComponentType } from "react";
 import Image from "next/image";
@@ -20,9 +21,9 @@ import {
 } from "@/components/router-logos";
 
 export const metadata: Metadata = {
-  title: "Docs — Native app-like page transitions for mobile web apps",
+  title: "Docs — Page transitions for apps and branded sites",
   description:
-    "Understand why SSGOI exists, add it with one provider file and one layout edit, choose a mobile transition, and go deeper only when your routing UX needs it.",
+    "Give your coding agent a setup prompt, choose mobile presets by interaction, or design original transitions with defineTransition.",
   alternates: { canonical: "/docs" },
   openGraph: buildOpenGraph({
     path: "/docs",
@@ -74,8 +75,13 @@ const START_PATHS = [
   },
   {
     title: "Choose the motion",
-    body: "Start with Drill, Sheet, Slide, or Zoom, then browse the rest of the catalog.",
+    body: "Start with Drill, Sheet and Axis, then explore motion for specific interactions.",
     href: "/docs/transitions",
+  },
+  {
+    title: "Create your own transition",
+    body: "Design original motion for your site with defineTransition.",
+    href: "/docs/custom-transitions",
   },
   {
     title: "Decide per route",
@@ -152,40 +158,77 @@ export default function DocsOverviewPage() {
         </ul>
       </Section>
 
-      <Section
-        title="Let the motion say where the user went"
-        lead="A list going to a detail page should not look like a tab switch. Each preset carries a different spatial meaning."
-      >
-        <div className="mt-8 grid gap-10 sm:grid-cols-2">
-          <TransitionPreview
-            name="Drill"
-            description="List to detail, with depth and an obvious way back."
-            href="/docs/transitions/drill"
-            src="/readme-drill.gif"
-          />
-          <TransitionPreview
-            name="Sheet"
-            description="A focused task rises while the origin stays in view behind it."
-            href="/docs/transitions/sheet"
-            src="/blog/view-transition-api-limitations/sheet-blur-full.gif"
-          />
-        </div>
-        <p className={`mt-8 ${measure} ${prose}`}>
-          <Link href="/docs/transitions/slide" className={link}>
-            Slide
-          </Link>{" "}
-          suits ordered tabs and steps, and{" "}
-          <Link href="/docs/transitions/zoom" className={link}>
-            Zoom
-          </Link>{" "}
-          unfolds a selected card into its detail route. The{" "}
-          <Link href="/docs/transitions" className={link}>
-            full catalog
-          </Link>{" "}
-          has the rest.
-        </p>
-      </Section>
-
+      <ForProject
+        mobile={
+          <Section
+            title="Let the motion say where the user went"
+            lead="A list going to a detail page should not look like a tab switch. Each preset carries a different spatial meaning."
+          >
+            <div className="mt-8 grid gap-10 sm:grid-cols-2">
+              <TransitionPreview
+                name="Drill"
+                description="List to detail, with depth and an obvious way back."
+                href="/docs/transitions/drill"
+                src="/readme-drill.gif"
+              />
+              <TransitionPreview
+                name="Sheet"
+                description="A focused task rises while the origin stays in view behind it."
+                href="/docs/transitions/sheet"
+                src="/blog/view-transition-api-limitations/sheet-blur-full.gif"
+              />
+            </div>
+            <p className={`mt-8 ${measure} ${prose}`}>
+              <Link href="/docs/transitions/axis" className={link}>
+                Axis
+              </Link>{" "}
+              suits ordered tabs and steps, and{" "}
+              <Link href="/docs/transitions/zoom" className={link}>
+                Zoom
+              </Link>{" "}
+              unfolds a selected card into its detail route. The{" "}
+              <Link href="/docs/transitions" className={link}>
+                full catalog
+              </Link>{" "}
+              has the rest.
+            </p>
+          </Section>
+        }
+        web={
+          <Section
+            title="Motion built around a brand"
+            lead="See how a photograph or a product shapes the transition. Use these examples to brief your agent."
+          >
+            <div className="mt-8 grid gap-6 sm:grid-cols-2">
+              <TransitionPreview
+                name="MARÉ"
+                href="/demo/mare"
+                description="A moving waterline connects the fragrance to its ingredients."
+                src="/docs/transitions/wave.gif"
+                web
+              />
+              <TransitionPreview
+                name="Index Supply"
+                href="/demo/index-supply"
+                description="A single photograph carries the selection between two layouts."
+                src="/docs/transitions/hero-index.gif"
+                web
+              />
+            </div>
+            <p className={`mt-6 ${prose}`}>
+              For a shared element, start with{" "}
+              <Link className={link} href="/docs/transitions/hero">
+                hero()
+              </Link>
+              . To design both directions yourself,{" "}
+              <Link className={link} href="/docs/custom-transitions">
+                create a transition
+              </Link>
+              .
+            </p>
+          </Section>
+        }
+      />
       <Section
         title="Routers and browsers it runs on"
         lead="SSGOI watches the DOM lifecycle your framework already drives, so routing and SSR behave exactly as they did before."
@@ -253,22 +296,28 @@ function TransitionPreview({
   description,
   href,
   src,
+  web = false,
 }: {
   name: string;
   description: string;
   href: string;
   src: string;
+  web?: boolean;
 }) {
   return (
     <Link href={href} className="group block">
       <div className="flex justify-center overflow-hidden rounded-2xl border border-line bg-panel px-6 pt-6 transition-colors group-hover:border-line-strong">
         <Image
           src={src}
-          alt={`${name} page transition running on a phone screen`}
-          width={360}
-          height={696}
+          alt={`${name} page transition`}
+          width={web ? 640 : 360}
+          height={web ? 400 : 696}
           unoptimized
-          className="h-auto w-full max-w-[200px] rounded-t-[1.4rem] border-x border-t border-line-strong"
+          className={
+            web
+              ? "h-auto w-full rounded-t-md"
+              : "h-auto w-full max-w-[200px] rounded-t-[1.4rem] border-x border-t border-line-strong"
+          }
         />
       </div>
       <h3 className="mt-4 text-base font-semibold text-ink">{name}</h3>

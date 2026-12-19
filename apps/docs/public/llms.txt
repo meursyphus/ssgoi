@@ -1,12 +1,16 @@
-# SSGOI setup guide for Next.js App Router
+# SSGOI agent guide and Next.js App Router setup
 
-This is the complete SSGOI setup guide for Next.js App Router. SSGOI adds page
-transitions without replacing your router, layouts, or page files.
+Inspect the project’s framework, router, layouts, visual identity and user flows.
+Honor the user’s explicit motion choices. Choose per flow, regardless of viewport.
+
+- App navigation → https://ssgoi.dev/llms/mobile.txt to select and implement presets.
+- Branded sites → https://ssgoi.dev/llms/web.txt to design new motion with defineTransition().
+
+Keep the existing router. The full Next.js App Router setup follows the framework index.
 
 Current version: `@ssgoi/core@8.0.0` (npm tag `latest`). All `@ssgoi/*` packages release together.
 
 ## Using another framework?
-
 | Framework | Guide | Framework | Guide |
 | --- | --- | --- | --- |
 | React Router | https://ssgoi.dev/llms/frameworks/react-router.txt | Remix | https://ssgoi.dev/llms/frameworks/remix.txt |
@@ -89,12 +93,12 @@ in reverse; a fresh link or `router.push` matches the current rules. Rules may
 also be a function, `({ isMobile }) => rules`, for per-device motion.
 
 ```ts
-import { drill, sheet, slide, zoom, fade } from "@ssgoi/react/view-transitions";
+import { drill, sheet, axis, zoom, fade } from "@ssgoi/react/view-transitions";
 
 const config = {
   transitions: [
     { on: "/posts/**", except: "/posts", transition: drill() }, // list → detail
-    { ordered: ["/home", "/search", "/profile"], transition: slide() }, // tabs
+    { ordered: ["/home", "/search", "/profile"], transition: axis() }, // tabs
     { on: "/compose", transition: sheet({ type: "blur" }) }, // temporary task
     { from: "/gallery", to: "/photo/*", transition: zoom() }, // needs zoom markup
     { priority: -100, on: "/**", transition: fade() }, // fallback for the rest
@@ -158,17 +162,14 @@ modal's while `renderedPath` stays the background, so nothing behind it moves.
 Render the `{modal}` slot outside the boundaries. Your app still owns the
 `@modal` route files, `default.tsx`, and any middleware/proxy rewrites.
 
-## 4. Pick an effect (all from `@ssgoi/react/view-transitions`)
+## 4. Implement the chosen motion
 
-- `drill()` adds list → detail depth (`on` + `except`). Use `drill({ type: "deck" })` for rounded cards.
-- `slide()` moves between tabs or steps. `axis()` uses Material shared-axis motion (`ordered`).
-- `sheet()` opens compose, filters or temporary tasks (`on`).
-- `zoom()` expands a card. `hero()` moves shared objects. Both use keyed elements and `from` / `to`.
-- `dock()` expands a mini player. `unfold()` parts a list. `container()` grows a row. `panel()` resizes bottom controls. See https://ssgoi.dev/llms/transitions.txt for key markup.
-- `scroll()` moves through a vertical sequence on web (`ordered`).
-- `fade()` provides a quiet, low-priority fallback.
-- `iris()`, `curtain()`, `split()` and `mosaic()` reveal a new scene. `wipe()` compares aligned views. Try `wave()` for a curved reveal, `folio()` for a hinged cover, `rail()` for a divider or `portal()` for a framed dissolve.
-- `aperture()`, `ribbon()` and `blind()` reveal a scene. Use `cascade()` for an index, `parallax()` for layered chapters, and `film()`, `strip()`, `rotate()` or `jaemin()` for whole pages.
+For apps start with drill() for depth, sheet() for temporary tasks and axis() for peers.
+Consider zoom(), hero(), container(), panel(), unfold() or dock() for a particular visual anchor.
+Read https://ssgoi.dev/llms/transitions.txt for the full catalog and required markup.
+For brand work use https://ssgoi.dev/llms/custom-transitions.txt to build from scratch.
+Use hero() when a shared element alone expresses the relationship. Treat web demos as inspiration.
+Implement, test, and report each route pair and why its motion fits.
 
 ## 5. Verify and avoid common mistakes
 
@@ -185,7 +186,6 @@ persistent shell, tab changes keep the header and nav still.
   Wrong region: keep persistent UI outside the inner boundary whose key changes.
 
 ## Read next when needed
-
 | Need | Guide |
 | --- | --- |
 | complete Next.js setup and supported versions | https://ssgoi.dev/llms/frameworks/nextjs.txt |

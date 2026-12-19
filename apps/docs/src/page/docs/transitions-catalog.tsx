@@ -23,40 +23,19 @@ import {
 } from "@/page/docs/ui";
 
 type Recommendation = {
-  name: "drill" | "sheet" | "slide" | "zoom";
+  name: "drill" | "sheet" | "axis";
   ux: string;
   rule: string;
 };
 
-/**
- * The four presets with live demos on this page. `rule` is the form the preset
- * is normally written with and must agree with UX_DECISION_ROWS below and with
- * `ruleStyle` in transitions-data.ts.
- */
 const MOBILE_RECOMMENDATIONS: Recommendation[] = [
-  {
-    name: "drill",
-    ux: "List → detail",
-    rule: "on + except",
-  },
-  {
-    name: "sheet",
-    ux: "Compose, filters, temporary tasks",
-    rule: "on",
-  },
-  {
-    name: "slide",
-    ux: "Tabs and ordered steps",
-    rule: "ordered",
-  },
-  {
-    name: "zoom",
-    ux: "Card or image → detail",
-    rule: "from / to",
-  },
+  { name: "drill", ux: "A list opens a deeper page", rule: "on + except" },
+  { name: "sheet", ux: "Compose, filters or a temporary task", rule: "on" },
+  { name: "axis", ux: "Peer screens with a shared order", rule: "ordered" },
 ];
 
 const UX_DECISION_ROWS: Array<{ ux: string; name: string; rule: string }> = [
+  ...MOBILE_RECOMMENDATIONS,
   {
     ux: "An inbox row opens a conversation",
     name: "container",
@@ -67,17 +46,13 @@ const UX_DECISION_ROWS: Array<{ ux: string; name: string; rule: string }> = [
     name: "panel",
     rule: "from / to",
   },
-  { ux: "Compare two aligned views", name: "wipe", rule: "from / to" },
   { ux: "A mini player expands", name: "dock", rule: "from / to" },
   { ux: "A transaction opens a receipt", name: "unfold", rule: "from / to" },
-  { ux: "A list opens a detail page", name: "drill", rule: "on + except" },
   {
     ux: "Tabs or steps with a left-right order",
     name: "slide",
     rule: "ordered",
   },
-  { ux: "Peer screens, Material shared axis", name: "axis", rule: "ordered" },
-  { ux: "Compose, filters, a modal-like route", name: "sheet", rule: "on" },
   {
     ux: "A card or image expands into detail",
     name: "zoom",
@@ -87,11 +62,6 @@ const UX_DECISION_ROWS: Array<{ ux: string; name: string; rule: string }> = [
     ux: "One element carries across two pages",
     name: "hero",
     rule: "from / to",
-  },
-  {
-    ux: "A vertical sequence, editorial paging",
-    name: "scroll",
-    rule: "ordered",
   },
   {
     ux: "Anything unrelated (the fallback)",
@@ -105,8 +75,15 @@ const RECOMMENDED_NAMES = new Set(
 );
 
 const MORE_TRANSITIONS = TRANSITION_DOCS.filter(
-  ({ name }) => !RECOMMENDED_NAMES.has(name as Recommendation["name"]),
+  ({ name }) =>
+    UX_DECISION_ROWS.some((row) => row.name === name) &&
+    !RECOMMENDED_NAMES.has(name as Recommendation["name"]),
 );
+
+function mobileRank(name: string) {
+  const index = MOBILE_RECOMMENDATIONS.findIndex((item) => item.name === name);
+  return index < 0 ? MOBILE_RECOMMENDATIONS.length : index;
+}
 
 // Derive the preview picker from the same clip pairs as the showcase.
 // Send only the fields needed by the player to the client.
@@ -123,6 +100,9 @@ function examplesFor(platform: ShowcasePlatform) {
         label:
           app.slug === "roam" && transition === "drill" ? "deck" : transition,
       })),
+    )
+    .sort((a, b) =>
+      platform === "mobile" ? mobileRank(a.label) - mobileRank(b.label) : 0,
     );
 }
 
@@ -131,12 +111,22 @@ export function TransitionsCatalog() {
     <div className="mt-8">
       <TransitionGallery
         examples={{ web: examplesFor("web"), mobile: examplesFor("mobile") }}
-      />
-      <p className={`${measure} ${prose}`}>
-        Start from what the user is doing — opening a detail page, switching
-        tabs, expanding a card — and pick the effect that matches. The Rule
-        column is the shape you write around it; the three shapes are explained
-        below.
+      >
+        <MobileGuide />
+      </TransitionGallery>
+    </div>
+  );
+}
+
+function MobileGuide() {
+  return (
+    <>
+      <h2 className="mt-12 text-2xl font-semibold tracking-tight">
+        Choose by interaction
+      </h2>
+      <p className={`mt-3 ${measure} ${prose}`}>
+        Each preset page has a live example and a prompt for applying that exact
+        configuration.
       </p>
 
       <DocsTable
@@ -156,11 +146,6 @@ export function TransitionsCatalog() {
         ])}
         minWidth="580px"
       />
-
-      <p className={`mt-4 ${measure} ${prose}`}>
-        For a campaign or portfolio, try iris, curtain, split, mosaic, film,
-        strip, rotate or jaemin. A from / to rule lets Back retrace a reveal.
-      </p>
 
       <Section
         id="rule-forms-heading"
@@ -229,10 +214,10 @@ export function TransitionsCatalog() {
 
       <Section
         id="featured-heading"
-        title="See the four most common ones move"
-        lead="These four cover most mobile navigation. Open one for its variants and props."
+        title="Depth, tasks and peers"
+        lead="See how the relationship between two screens changes their motion."
       >
-        <ul className="mt-6 grid gap-4 sm:grid-cols-2">
+        <ul className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {MOBILE_RECOMMENDATIONS.map((recommendation) => {
             const doc = getTransitionDoc(recommendation.name);
             if (!doc) return null;
@@ -286,7 +271,7 @@ export function TransitionsCatalog() {
 [
   {
     ordered: TABS,
-    transition: slide(),
+    transition: axis(),
   },
   {
     from: TABS,
@@ -300,11 +285,11 @@ export function TransitionsCatalog() {
 
       <Section
         id="more-transitions-heading"
-        title="More transitions"
+        title="More mobile patterns"
         lead={
           <>
-            Reach for these when the screen needs a different spatial model or a
-            more expressive treatment. The same list in plain text:{" "}
+            Follow the object that matters, whether it is a photo, a transaction
+            or an active player. Agents can read the full{" "}
             <a
               href="https://ssgoi.dev/llms/transitions.txt"
               target="_blank"
@@ -343,7 +328,7 @@ export function TransitionsCatalog() {
           },
         ]}
       />
-    </div>
+    </>
   );
 }
 
@@ -359,7 +344,7 @@ function FeaturedTransitionCard({
   return (
     <li>
       <article className="flex h-full flex-col overflow-hidden rounded-xl border border-line-strong bg-panel">
-        <div className="flex min-h-[428px] items-center justify-center border-b border-line bg-canvas p-5">
+        <div className="flex min-h-[428px] items-center justify-center border-b border-line bg-canvas p-4">
           {preview ? (
             <TransitionDemo
               platform={preview.demo.platform ?? "mobile"}
