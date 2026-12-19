@@ -5,7 +5,6 @@ export const mareShowcase: ShowcaseApp = {
   tagline: "A moving wave reveals the scent notes.",
   platforms: ["web"],
   category: "Fragrance",
-  badge: "New",
   logo: "/mare-icon.svg",
   demoOrigin: "/demo/mare",
   transitions: ["wave"],

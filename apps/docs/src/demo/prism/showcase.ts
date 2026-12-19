@@ -6,7 +6,6 @@ export const prismShowcase: ShowcaseApp = {
   tagline: "A grid of orange tiles opens a product design study.",
   platforms: ["web"],
   category: "Industrial design",
-  badge: "New",
   logo: "/prism-icon.svg",
   demoOrigin: "/demo/prism",
   transitions: ["mosaic"],

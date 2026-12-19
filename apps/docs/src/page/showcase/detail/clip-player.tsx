@@ -36,7 +36,7 @@ export function ClipPlayer({
   clip,
   platform = "mobile",
 }: {
-  /** Anchor for deep links (`#clip-i`), e.g. from a catalog search hit. */
+  /** Anchor for deep links (`#clip-i`), e.g. from a site search result. */
   id?: string;
   clip: ShowcaseClip;
   platform?: ShowcasePlatform;

@@ -7,7 +7,6 @@ export const roveShowcase: ShowcaseApp = {
   tagline: "Pick a destination, compare rides on the map and review the trip.",
   platforms: ["mobile"],
   category: "Transportation",
-  badge: "New",
   logo: "/rove-icon.svg",
   demoOrigin: base,
   transitions: ["panel", "container", "drill"],

@@ -6,7 +6,6 @@ export const indexSupplyShowcase: ShowcaseApp = {
   tagline: "One selected photograph connects two views of a studio archive.",
   platforms: ["web"],
   category: "Portfolio",
-  badge: "New",
   logo: "/index-supply-icon.svg",
   demoOrigin: "/demo/index-supply",
   transitions: ["hero"],

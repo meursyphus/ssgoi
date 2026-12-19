@@ -1,11 +1,7 @@
 import type { ShowcaseApp } from "@/page/showcase/types";
 import type { SearchDoc, SearchPlatform } from "./types";
 
-/**
- * Other names people type for a demo, keyed by showcase slug. Kept here rather
- * than in each demo's showcase.ts so the catalog and the palette share one
- * table and demo authors never have to think about search.
- */
+/** Other names people type for a demo, keyed by showcase slug. */
 export const DEMO_ALIASES: Record<string, string[]> = {
   parcel: ["parcels", "shipping", "tracking", "delivery", "adaptive"],
   "cinema-club": ["video", "movie", "miniplayer", "my list"],

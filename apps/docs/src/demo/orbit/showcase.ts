@@ -7,7 +7,6 @@ export const orbitShowcase: ShowcaseApp = {
     "A circular window opens from the mirrored lens onto a studio view of the frame.",
   platforms: ["web"],
   category: "Eyewear",
-  badge: "New",
   logo: "/orbit-icon.svg",
   demoOrigin: "/demo/orbit",
   transitions: ["iris"],

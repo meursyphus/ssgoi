@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { holdAnchor } from "@/lib/search/hold-anchor";
 
 /**
- * Deep links such as /showcase/air-bnb#clip-1 (catalog search, ⌘K palette).
+ * Deep links such as /showcase/air-bnb#clip-1 (⌘K palette).
  * Next scrolls to the hash on a client navigation, but the catalog's SSGOI
  * boundary then resets the arriving page to the top a frame or more later,
  * since no transition rule asks it to keep scroll. Hold the clip in place for

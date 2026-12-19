@@ -6,7 +6,6 @@ export const nightshiftShowcase: ShowcaseApp = {
     "The camera pulls back to a small frame before changing point of view.",
   platforms: ["web"],
   category: "Film",
-  badge: "New",
   logo: "/nightshift-icon.svg",
   demoOrigin: "/demo/nightshift",
   transitions: ["portal"],

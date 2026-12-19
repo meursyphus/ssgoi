@@ -7,7 +7,6 @@ export const parcelShowcase: ShowcaseApp = {
   tagline:
     "Track shipments with a persistent search field and a live Back preview.",
   category: "Delivery",
-  badge: "New",
   logo: "/parcel-icon.svg",
   platforms: ["mobile"],
   demoOrigin: base,
@@ -46,7 +45,6 @@ export const parcelDesktopShowcase: ShowcaseApp = {
   slug: "parcel-desktop",
   name: "Parcel Desktop",
   category: "Delivery",
-  badge: "New",
   tagline:
     "Switch shipments while keeping the order list and search field in place.",
   logo: parcelShowcase.logo,

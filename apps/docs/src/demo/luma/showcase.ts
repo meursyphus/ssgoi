@@ -6,7 +6,6 @@ export const lumaShowcase: ShowcaseApp = {
   tagline: "Compare daylight and lamplight without moving the product.",
   platforms: ["web"],
   category: "Lighting",
-  badge: "New",
   logo: "/luma-icon.svg",
   demoOrigin: "/demo/luma",
   transitions: ["wipe"],

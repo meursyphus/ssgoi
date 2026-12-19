@@ -5,7 +5,6 @@ export const loomShowcase: ShowcaseApp = {
   name: "Loom",
   tagline: "Open a furniture index or look closer at the fabric.",
   category: "Furniture",
-  badge: "New",
   platforms: ["web"],
   logo: "/loom-icon.svg",
   sourcePath: "apps/docs/src/demo/loom",

@@ -6,7 +6,6 @@ export const mangoBankShowcase: ShowcaseApp = {
   tagline: "The list opens at the selected transaction to show a receipt.",
   platforms: ["mobile"],
   category: "Finance",
-  badge: "New",
   logo: "/mango-bank-icon.svg",
   demoOrigin: "/demo/mango-bank",
   transitions: ["unfold", "sheet", "hero", "drill"],

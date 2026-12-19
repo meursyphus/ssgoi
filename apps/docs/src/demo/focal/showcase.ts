@@ -7,7 +7,6 @@ export const focalShowcase: ShowcaseApp = {
     "A film gate opens across a contact sheet, then up to the full frame.",
   platforms: ["web"],
   category: "Photography",
-  badge: "New",
   logo: "/focal-icon.svg",
   demoOrigin: "/demo/focal",
   transitions: ["aperture"],

@@ -6,7 +6,6 @@ export const monoShowcase: ShowcaseApp = {
   tagline: "The facade splits down the middle to reveal a residential project.",
   platforms: ["web"],
   category: "Architecture",
-  badge: "New",
   logo: "/mono-icon.svg",
   demoOrigin: "/demo/mono",
   transitions: ["split"],

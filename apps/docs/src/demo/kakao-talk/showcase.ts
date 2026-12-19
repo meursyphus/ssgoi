@@ -8,7 +8,6 @@ export const kakaoTalkShowcase: ShowcaseApp = {
   tagline: "Tab axis + sheet profile + drill chat detail",
   platforms: ["mobile"],
   category: "Messenger",
-  badge: "New",
   logo: "/kakao-talk-icon.svg",
   demoOrigin: BASE,
   transitions: ["axis", "sheet", "drill", "fade", "hero"],

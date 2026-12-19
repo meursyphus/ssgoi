@@ -9,7 +9,6 @@ export const pinterestShowcase: ShowcaseApp = {
   tagline: "Masonry zoom into pins + drill to results + sheet share & create",
   platforms: ["mobile"],
   category: "Social",
-  badge: "New",
   logo: "/pinterest-icon.svg",
   demoOrigin: BASE,
   transitions: ["zoom", "drill", "sheet", "fade"],

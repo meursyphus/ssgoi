@@ -7,7 +7,6 @@ export const bananaMusicShowcase: ShowcaseApp = {
     "The artwork moves from the mini player into Now Playing as the controls change around it.",
   platforms: ["mobile"],
   category: "Music",
-  badge: "New",
   logo: "/banana-music-icon.svg",
   demoOrigin: "/demo/banana-music",
   transitions: ["dock", "sheet"],

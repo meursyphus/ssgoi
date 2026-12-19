@@ -6,7 +6,6 @@ export const cinemaClubShowcase: ShowcaseApp = {
     "A single video keeps playing as its frame moves between the library and the player.",
   platforms: ["mobile"],
   category: "Streaming",
-  badge: "New",
   logo: "/cinema-club-icon.svg",
   demoOrigin: "/demo/cinema-club",
   transitions: ["custom"],

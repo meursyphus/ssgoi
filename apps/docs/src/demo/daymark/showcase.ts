@@ -8,7 +8,6 @@ export const daymarkShowcase: ShowcaseApp = {
     "A calendar event opens from its time slot. New events rise over the agenda.",
   platforms: ["mobile"],
   category: "Productivity",
-  badge: "New",
   logo: "/daymark-icon.svg",
   demoOrigin: base,
   transitions: ["container", "sheet"],

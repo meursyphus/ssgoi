@@ -3,7 +3,6 @@ export const meridianShowcase: ShowcaseApp = {
   slug: "meridian",
   name: "Meridian",
   category: "Travel editorial",
-  badge: "New",
   tagline:
     "Turn the page while the dunes drift more slowly than the headlines.",
   logo: "/meridian-icon.svg",

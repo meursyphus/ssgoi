@@ -6,7 +6,6 @@ export const formaShowcase: ShowcaseApp = {
   tagline: "A cobalt curtain carries the studio wordmark between projects.",
   platforms: ["web"],
   category: "Design",
-  badge: "New",
   logo: "/forma-icon.svg",
   demoOrigin: "/demo/forma",
   transitions: ["curtain"],

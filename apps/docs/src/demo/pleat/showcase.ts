@@ -5,7 +5,6 @@ export const pleatShowcase: ShowcaseApp = {
   tagline: "A rigid cover pivots around its spine to open the issue.",
   platforms: ["web"],
   category: "Fashion magazine",
-  badge: "New",
   logo: "/pleat-icon.svg",
   demoOrigin: "/demo/pleat",
   transitions: ["folio"],

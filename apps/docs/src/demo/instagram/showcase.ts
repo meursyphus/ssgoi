@@ -10,7 +10,6 @@ export const instagramShowcase: ShowcaseApp = {
   tagline: "Zoom into posts + sheet stories and create + slide between tabs",
   platforms: ["mobile"],
   category: "Social",
-  badge: "New",
   logo: "/instagram-icon.svg",
   demoOrigin: BASE,
   transitions: ["zoom", "slide", "sheet", "drill"],

@@ -6,7 +6,6 @@ export const roamShowcase: ShowcaseApp = {
   tagline: "Deck stacks a rounded itinerary over the trip list.",
   platforms: ["mobile"],
   category: "Travel",
-  badge: "New",
   logo: "/roam-icon.svg",
   demoOrigin: "/demo/roam",
   transitions: ["drill"],

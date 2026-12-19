@@ -6,7 +6,6 @@ export const youtubeMusicWebShowcase: ShowcaseApp = {
   tagline: "Sheet static — content rises while the background stays still",
   platforms: ["web"],
   category: "Music",
-  badge: "New",
   logo: "/youtube-music-icon.svg",
   demoOrigin: "/demo/youtube-music-web",
   transitions: ["sheet"],

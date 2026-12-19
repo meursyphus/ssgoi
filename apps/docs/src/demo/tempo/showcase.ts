@@ -6,7 +6,6 @@ export const tempoShowcase: ShowcaseApp = {
     "A festival poster opens onto the artist timetable in a sweep of color.",
   platforms: ["web"],
   category: "Music festival",
-  badge: "New",
   logo: "/tempo-icon.svg",
   demoOrigin: "/demo/tempo",
   transitions: ["ribbon"],

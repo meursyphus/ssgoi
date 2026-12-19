@@ -8,7 +8,6 @@ export const googlePhotosShowcase: ShowcaseApp = {
   tagline: "Hero into photos, drill into collections, axis z into search",
   platforms: ["mobile"],
   category: "Photos & Media",
-  badge: "New",
   logo: "/google-photos-icon.svg",
   demoOrigin: BASE,
   transitions: ["hero", "drill", "axis", "sheet", "slide"],

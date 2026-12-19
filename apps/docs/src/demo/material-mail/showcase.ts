@@ -9,7 +9,6 @@ export const materialMailShowcase: ShowcaseApp = {
     "Material You inbox: expanding messages, sender profiles and reply sheets",
   platforms: ["mobile"],
   category: "Productivity",
-  badge: "New",
   logo: "/material-mail-icon.svg",
   demoOrigin: BASE,
   transitions: ["sheet", "container", "drill", "axis", "fade"],
