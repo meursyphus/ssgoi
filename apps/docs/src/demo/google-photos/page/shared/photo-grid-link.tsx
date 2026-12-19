@@ -7,43 +7,17 @@ import type { PhotoSimple } from "@/demo/google-photos/state/photo";
 export function PhotoGridLink({ photo }: { photo: PhotoSimple }) {
   const linkRef = useRef<HTMLAnchorElement>(null);
 
+  // Start loading the full photo when a press begins. The viewer shows the
+  // thumbnail under it until it has arrived, so photos that are never opened
+  // are never fetched.
   useEffect(() => {
     const el = linkRef.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
-    const conn = (navigator as { connection?: { saveData?: boolean } })
-      .connection;
-    if (conn?.saveData) return;
-
-    let idleHandle: number | undefined;
-    let timeoutHandle: number | undefined;
-    const w = window as Window & {
-      requestIdleCallback?: (cb: () => void) => number;
-      cancelIdleCallback?: (id: number) => void;
+    if (!el) return;
+    const warm = () => {
+      new Image().src = photo.src;
     };
-
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (!entries.some((e) => e.isIntersecting)) return;
-        io.disconnect();
-        const fire = () => {
-          const img = new Image();
-          img.src = photo.src;
-        };
-        if (typeof w.requestIdleCallback === "function") {
-          idleHandle = w.requestIdleCallback(fire);
-        } else {
-          timeoutHandle = window.setTimeout(fire, 250);
-        }
-      },
-      { rootMargin: "200px" },
-    );
-    io.observe(el);
-
-    return () => {
-      io.disconnect();
-      if (idleHandle != null) w.cancelIdleCallback?.(idleHandle);
-      if (timeoutHandle != null) window.clearTimeout(timeoutHandle);
-    };
+    el.addEventListener("pointerdown", warm, { once: true });
+    return () => el.removeEventListener("pointerdown", warm);
   }, [photo.src]);
 
   return (

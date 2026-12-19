@@ -30,7 +30,7 @@ export function Home() {
         alt="A woven olive velvet lounge chair in the afternoon sun"
         fill
         className="-z-10 object-cover object-center max-sm:object-[69%_center]"
-        src="/demo/loom/knot.jpg"
+        src="/demo/loom/knot.webp"
       />
       <header className="flex items-center justify-between">
         {logo}
@@ -95,7 +95,7 @@ export function Materials() {
         unoptimized
         priority
         alt="A macro view of velvet fibers"
-        src="/demo/loom/velvet.jpg"
+        src="/demo/loom/velvet.webp"
         className="-z-10 object-cover"
       />
       <header className="flex items-center justify-between">
@@ -191,7 +191,7 @@ export function Menu() {
         </div>
         <Image
           alt=""
-          src="/demo/loom/velvet.jpg"
+          src="/demo/loom/velvet.webp"
           width={480}
           height={590}
           unoptimized

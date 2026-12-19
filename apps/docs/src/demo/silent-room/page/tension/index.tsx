@@ -14,7 +14,7 @@ export default function TensionPage() {
         year: "2023",
         caption:
           "Three cables span the gallery from floor to ceiling, tuned just below their breaking point. The room hums. If you stand still, you can hear it disagree with itself.",
-        bg: "https://images.unsplash.com/photo-1549490349-8643362247b5?auto=format&fit=crop&w=2400&q=80",
+        bg: "https://images.unsplash.com/photo-1549490349-8643362247b5?auto=format&fit=crop&w=1600&q=80",
         align: "right",
       }}
     />

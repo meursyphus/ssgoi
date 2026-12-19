@@ -83,7 +83,7 @@ function Chapters() {
                 unoptimized
                 alt=""
                 className="object-cover"
-                src={`/demo/cinema-club/chapter${c.time}.jpg`}
+                src={`/demo/cinema-club/chapter${c.time}.webp`}
               />
               <span className="absolute right-1 bottom-1 rounded bg-black/80 px-1 font-mono text-[10px]">
                 {stamp(c.time)}
@@ -138,7 +138,7 @@ export function Library() {
               <Image
                 unoptimized
                 priority
-                src="/demo/cinema-club/poster.jpg"
+                src="/demo/cinema-club/poster.webp"
                 alt="A sunrise beyond the rings of a distant planet"
                 fill
                 className="object-cover object-[center_20%]"

@@ -53,7 +53,7 @@ function Photo({ frame }: { frame: Frame }) {
       unoptimized
       priority
       fill
-      src={`/demo/focal/frame-${frame.number}.jpg`}
+      src={`/demo/focal/frame-${frame.number}.webp`}
       alt={frame.alt}
       style={{ objectPosition: frame.focus + " center" }}
       className="object-cover motion-safe:transition-transform motion-safe:duration-700 motion-safe:group-hover:scale-[1.035]"

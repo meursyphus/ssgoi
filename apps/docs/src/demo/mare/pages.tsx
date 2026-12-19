@@ -36,7 +36,7 @@ export function Home() {
         priority
         className="-z-10 object-cover object-[71%_center] motion-safe:transition-transform motion-safe:duration-1000 group-hover:scale-[1.025]"
         alt="Sculpted sea glass in a tide pool"
-        src="/demo/mare/bottle.jpg"
+        src="/demo/mare/bottle.webp"
       />
       <div className="absolute inset-0 -z-10 bg-linear-to-r from-black/55 to-transparent sm:from-black/15" />
       <div className={top}>
@@ -78,7 +78,7 @@ export function Detail() {
           <Image
             unoptimized
             fill
-            src="/demo/banana-music/sea.jpg"
+            src="/demo/banana-music/sea.webp"
             alt="Sea surface at dusk"
             className="rounded-t-full object-cover"
           />

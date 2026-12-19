@@ -12,13 +12,18 @@ export function HeroImage({ pin }: { pin: PinDetail }) {
   const imageSize = pinImageDimensions(pin.aspectRatio, 800);
   return (
     <div className="relative w-full overflow-hidden bg-neutral-100">
+      {/* The 400px image of the card this zoomed out of stays behind the
+          800px one until that has loaded. */}
       <img
         src={pinImageUrl(pin.image, pin.aspectRatio, 800)}
         alt={pin.title}
         width={imageSize.width}
         height={imageSize.height}
-        className="w-full object-cover"
-        style={{ aspectRatio: pin.aspectRatio }}
+        className="w-full bg-cover object-cover"
+        style={{
+          aspectRatio: pin.aspectRatio,
+          backgroundImage: `url(${pin.image})`,
+        }}
         data-zoom-enter-key={pin.id}
       />
 

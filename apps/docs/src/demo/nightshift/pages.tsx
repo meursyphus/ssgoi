@@ -27,11 +27,11 @@ const script = [
   ],
 ];
 export function Home() {
-  preload(base + "/window.jpg", { as: "image" });
+  preload(base + "/window.webp", { as: "image" });
   return (
     <Link href={base + "/inside"} className={shell + " group"}>
       <Image
-        src={base + "/diner.jpg"}
+        src={base + "/diner.webp"}
         alt="A diner at blue hour in the desert"
         unoptimized
         priority
@@ -63,7 +63,7 @@ export function Detail() {
   return (
     <article className={shell}>
       <Image
-        src={base + "/window.jpg"}
+        src={base + "/window.webp"}
         alt="A customer watching his car through a rainy window"
         unoptimized
         priority

@@ -2,6 +2,7 @@
 
 import { ChevronDown } from "lucide-react";
 import type { PostSimple } from "@/demo/instagram/state/post";
+import { gridThumb } from "@/demo/instagram/page/shared/thumb";
 
 export function CreateGallery({
   posts,
@@ -40,7 +41,7 @@ export function CreateGallery({
                   className="relative aspect-square overflow-hidden"
                 >
                   <img
-                    src={p.image}
+                    src={gridThumb(p.image)}
                     alt=""
                     className="h-full w-full object-cover"
                   />

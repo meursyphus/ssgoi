@@ -2,29 +2,29 @@ import type { HomeData, ShelfCard, SongDetail } from "./types";
 
 const COVERS = {
   irisOut:
-    "https://images.unsplash.com/photo-1611162616305-c69b3fa7fbe0?w=600&q=80",
+    "https://images.unsplash.com/photo-1611162616305-c69b3fa7fbe0?auto=format&w=600&q=80",
   yinYang:
-    "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=600&q=80",
+    "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?auto=format&w=600&q=80",
   actually:
-    "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&q=80",
+    "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&w=600&q=80",
   ghostagram:
-    "https://images.unsplash.com/photo-1518972559570-7cc1309f3229?w=600&q=80",
+    "https://images.unsplash.com/photo-1518972559570-7cc1309f3229?auto=format&w=600&q=80",
   yarrr:
-    "https://images.unsplash.com/photo-1483412033650-1015ddeb83d1?w=600&q=80",
+    "https://images.unsplash.com/photo-1483412033650-1015ddeb83d1?auto=format&w=600&q=80",
   nikeShoes:
-    "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=600&q=80",
+    "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&w=600&q=80",
   landingInLove:
-    "https://images.unsplash.com/photo-1444703686981-a3abbc4d4fe3?w=600&q=80",
-  rude: "https://images.unsplash.com/photo-1490375966855-d4209f8b0a02?w=600&q=80",
+    "https://images.unsplash.com/photo-1444703686981-a3abbc4d4fe3?auto=format&w=600&q=80",
+  rude: "https://images.unsplash.com/photo-1490375966855-d4209f8b0a02?auto=format&w=600&q=80",
   catchCatch:
-    "https://images.unsplash.com/photo-1505236858219-8359eb29e329?w=600&q=80",
-  duet: "https://images.unsplash.com/photo-1493225255756-d9584f8606e9?w=600&q=80",
-  spot: "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=600&q=80",
+    "https://images.unsplash.com/photo-1505236858219-8359eb29e329?auto=format&w=600&q=80",
+  duet: "https://images.unsplash.com/photo-1493225255756-d9584f8606e9?auto=format&w=600&q=80",
+  spot: "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&w=600&q=80",
   showTheMoney:
-    "https://images.unsplash.com/photo-1571974599782-87624638275e?w=600&q=80",
+    "https://images.unsplash.com/photo-1571974599782-87624638275e?auto=format&w=600&q=80",
   bedroomPop:
-    "https://images.unsplash.com/photo-1485579149621-3123dd979885?w=600&q=80",
-  lofi: "https://images.unsplash.com/photo-1499415479124-43c32433a620?w=600&q=80",
+    "https://images.unsplash.com/photo-1485579149621-3123dd979885?auto=format&w=600&q=80",
+  lofi: "https://images.unsplash.com/photo-1499415479124-43c32433a620?auto=format&w=600&q=80",
 };
 
 const card = (

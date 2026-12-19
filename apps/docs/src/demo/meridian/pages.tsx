@@ -13,7 +13,7 @@ export function Coast() {
 
 function Chapter({ coast }: { coast: boolean }) {
   const image = (coast: boolean) =>
-    `/demo/meridian/${coast ? "coast" : "dunes"}.jpg`;
+    `/demo/meridian/${coast ? "coast" : "dunes"}.webp`;
   preload(image(!coast), { as: "image" });
   const Arrow = coast ? ArrowLeft : ArrowRight;
   const next = (

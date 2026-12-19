@@ -59,7 +59,9 @@ export function PhotoCanvas({ photo }: { photo: PhotoDetail }) {
         width={photo.width}
         height={photo.height}
         draggable={false}
-        className="block h-full w-full touch-pan-y touch-pinch-zoom object-contain select-none"
+        className="block h-full w-full touch-pan-y touch-pinch-zoom bg-contain bg-center bg-no-repeat object-contain select-none"
+        // The grid thumbnail stays behind the full photo until that has loaded.
+        style={{ backgroundImage: `url(${photo.thumbSrc})` }}
         data-hero-enter-key={photo.id}
         onPointerDown={(e) => {
           if (!e.isPrimary || e.button !== 0) return;

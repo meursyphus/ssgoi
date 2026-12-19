@@ -25,7 +25,7 @@ export default function FoundationsPage() {
         videoUrl:
           "https://videos.pexels.com/video-files/3576378/3576378-uhd_2560_1440_30fps.mp4",
         posterUrl:
-          "https://images.unsplash.com/photo-1505533321630-975218a5f66f?auto=format&fit=crop&w=2400&q=80",
+          "https://images.unsplash.com/photo-1505533321630-975218a5f66f?auto=format&fit=crop&w=1600&q=80",
       }}
     />
   );

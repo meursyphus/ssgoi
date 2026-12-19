@@ -13,7 +13,7 @@ export function Home() {
       href="/demo/mono/residence"
       className="group relative isolate flex h-full flex-col justify-between overflow-hidden bg-[#39382d] px-[4vw] pt-[5vh] pb-[max(6vh,56px)] text-[#faf6ee]"
     >
-      <div className="absolute inset-0 -z-10 bg-[url(/demo/mono/house.jpg)] bg-cover bg-center motion-safe:transition-transform motion-safe:duration-1000 motion-safe:group-hover:scale-[1.035]" />
+      <div className="absolute inset-0 -z-10 bg-[url(/demo/mono/house.webp)] bg-cover bg-center motion-safe:transition-transform motion-safe:duration-1000 motion-safe:group-hover:scale-[1.035]" />
       <div className="absolute inset-0 -z-10 bg-[linear-gradient(#0e0c0a88,transparent_45%,#110e09bb)]" />
       <header className="flex items-start justify-between leading-none">
         <span
@@ -109,7 +109,7 @@ export function Detail() {
             role="img"
             aria-label={alt}
             className={`absolute inset-0 -z-10 bg-cover bg-center motion-safe:transition-all motion-safe:duration-700 ${index === i ? "scale-100 opacity-100" : "scale-105 opacity-0"}`}
-            style={{ backgroundImage: `url(/demo/mono/${image}.jpg)` }}
+            style={{ backgroundImage: `url(/demo/mono/${image}.webp)` }}
           />
         ))}
         <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-3 bg-gradient-to-t from-black/75 to-transparent px-[4vw] pt-20 pb-[max(7vh,55px)]">

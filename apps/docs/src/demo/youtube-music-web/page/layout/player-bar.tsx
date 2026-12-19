@@ -24,7 +24,7 @@ const DEFAULT_TRACK = {
   year: "2025",
   duration: "2:32",
   thumbnail:
-    "https://images.unsplash.com/photo-1611162616305-c69b3fa7fbe0?w=600&q=80",
+    "https://images.unsplash.com/photo-1611162616305-c69b3fa7fbe0?auto=format&w=600&q=80",
 };
 
 export function PlayerBar() {

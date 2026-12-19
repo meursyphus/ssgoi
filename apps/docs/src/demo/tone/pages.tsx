@@ -30,7 +30,7 @@ export function Home() {
             unoptimized
             priority
             className="object-contain [mask-image:linear-gradient(to_right,transparent,black_5%,black_95%,transparent),linear-gradient(to_bottom,transparent,black_10%,black_88%,transparent)] [mask-composite:intersect] motion-safe:transition-transform motion-safe:duration-500 group-hover:-rotate-3"
-            src="/demo/tone/synth.jpg"
+            src="/demo/tone/synth.webp"
           />
         </div>
         <div className="flex flex-wrap items-end justify-between gap-2">

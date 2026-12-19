@@ -47,7 +47,7 @@ function Listing({ searching = false }: { searching?: boolean }) {
               height={250}
               unoptimized
               className="aspect-[1.5] max-h-[40vh] w-full max-w-[400px] rounded-2xl object-cover"
-              src={`/demo/${featured.art}.jpg`}
+              src={`/demo/${featured.art}-960.webp`}
               alt=""
             />
             <div>
@@ -201,7 +201,7 @@ export function Tracking({ order }: { order: Order }) {
               alt=""
               width={54}
               height={54}
-              src={`/demo/${order.art}.jpg`}
+              src={`/demo/${order.art}-240.webp`}
               className="size-12 rounded-xl object-cover"
             />
             <div>

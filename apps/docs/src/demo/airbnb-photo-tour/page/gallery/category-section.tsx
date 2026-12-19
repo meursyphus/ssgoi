@@ -6,9 +6,12 @@ import type { PhotoCategory } from "@/demo/airbnb-photo-tour/state/photo";
 export function CategorySection({
   category,
   registerRef,
+  lazy,
 }: {
   category: PhotoCategory;
   registerRef: (id: string, el: HTMLElement | null) => void;
+  /** Load the photos when the section nears the viewport. */
+  lazy: boolean;
 }) {
   const [hero, ...rest] = category.photos;
   return (
@@ -21,7 +24,7 @@ export function CategorySection({
       </h2>
 
       <div className="flex flex-col gap-2">
-        <PhotoTile photo={hero} sizeClass="aspect-[3/2]" />
+        <PhotoTile photo={hero} sizeClass="aspect-[3/2]" lazy={lazy} />
         {rest.length > 0 && (
           <div
             className={`grid gap-2 ${
@@ -29,7 +32,12 @@ export function CategorySection({
             }`}
           >
             {rest.map((p) => (
-              <PhotoTile key={p.id} photo={p} sizeClass="aspect-[4/3]" />
+              <PhotoTile
+                key={p.id}
+                photo={p}
+                sizeClass="aspect-[4/3]"
+                lazy={lazy}
+              />
             ))}
           </div>
         )}
@@ -41,9 +49,11 @@ export function CategorySection({
 function PhotoTile({
   photo,
   sizeClass,
+  lazy,
 }: {
   photo: PhotoCategory["photos"][number];
   sizeClass: string;
+  lazy: boolean;
 }) {
   return (
     <Link
@@ -57,6 +67,7 @@ function PhotoTile({
         alt={photo.alt}
         width={photo.width}
         height={photo.height}
+        loading={lazy ? "lazy" : undefined}
         className="h-full w-full object-cover"
       />
     </Link>
