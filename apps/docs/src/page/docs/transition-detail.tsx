@@ -100,6 +100,9 @@ const config = {
         </p>
       </Section>
 
+      {doc.markup && (
+        <CodeBlock className="mt-6" language="tsx" code={doc.markup} />
+      )}
       {doc.identity && <IdentitySection identity={doc.identity} />}
       {doc.pageChrome && <PageChromeSection chrome={doc.pageChrome} />}
 

@@ -1,22 +1,25 @@
 import { airBnbShowcase } from "@/demo/air-bnb/showcase";
 import { airbnbPhotoTourShowcase } from "@/demo/airbnb-photo-tour/showcase";
+import { bananaMusicShowcase } from "@/demo/banana-music/showcase";
 import { formaShowcase } from "@/demo/forma/showcase";
 import { gamjaMarketShowcase } from "@/demo/gamja-market/showcase";
 import { googlePhotosShowcase } from "@/demo/google-photos/showcase";
 import { honeydropShowcase } from "@/demo/honeydrop/showcase";
 import { instagramShowcase } from "@/demo/instagram/showcase";
 import { kakaoTalkShowcase } from "@/demo/kakao-talk/showcase";
+import { lumaShowcase } from "@/demo/luma/showcase";
 import { lumenShowcase } from "@/demo/lumen/showcase";
+import { mangoBankShowcase } from "@/demo/mango-bank/showcase";
 import { materialMailShowcase } from "@/demo/material-mail/showcase";
 import { monoShowcase } from "@/demo/mono/showcase";
 import { noraHaleShowcase } from "@/demo/nora-hale/showcase";
 import { orbitShowcase } from "@/demo/orbit/showcase";
 import { pinterestShowcase } from "@/demo/pinterest/showcase";
-import { pocketShowcase } from "@/demo/pocket/showcase";
+import { prismShowcase } from "@/demo/prism/showcase";
 import { roamShowcase } from "@/demo/roam/showcase";
+import { roveShowcase } from "@/demo/rove/showcase";
 import { silentRoomShowcase } from "@/demo/silent-room/showcase";
 import { voyageShowcase } from "@/demo/voyage/showcase";
-import { waveShowcase } from "@/demo/wave/showcase";
 import { youtubeMobileShowcase } from "@/demo/youtube-mobile/showcase";
 import { youtubeMusicWebShowcase } from "@/demo/youtube-music-web/showcase";
 import { yuzuClubShowcase } from "@/demo/yuzu-club/showcase";
@@ -47,9 +50,10 @@ export const showcases: ShowcaseApp[] = [
   gamjaMarketShowcase,
   materialMailShowcase,
   voyageShowcase,
-  waveShowcase,
-  pocketShowcase,
+  bananaMusicShowcase,
+  mangoBankShowcase,
   roamShowcase,
+  roveShowcase,
   //web
   youtubeMusicWebShowcase,
   airbnbPhotoTourShowcase,
@@ -57,6 +61,8 @@ export const showcases: ShowcaseApp[] = [
   orbitShowcase,
   formaShowcase,
   monoShowcase,
+  prismShowcase,
+  lumaShowcase,
   yuzuClubShowcase,
   silentRoomShowcase,
   honeydropShowcase,

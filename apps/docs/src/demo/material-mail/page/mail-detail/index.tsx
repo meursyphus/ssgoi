@@ -23,7 +23,10 @@ export default function MailDetailPage({
   }, [mail.actions, initialData.id]);
 
   return (
-    <div className="flex min-h-full flex-col bg-white">
+    <div
+      data-container-enter-key={initialData.id}
+      className="flex min-h-full flex-col bg-white"
+    >
       <DetailHeader id={initialData.id} />
       <SubjectRow mail={initialData} />
       <SenderRow mail={initialData} />

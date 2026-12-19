@@ -165,6 +165,9 @@ closures and restore styles when reusable page nodes finish animating.
 - `zoom`: card or image → detail.
 - `hero`: shared elements plus page chrome.
 - `scroll`: vertical sequences.
+- `container()` opens a keyed row or button into a detail surface.
+- `panel()` changes bottom controls over a persistent scene.
+- `wipe()` compares aligned views. `mosaic()` covers the swap with tiles.
 - `dock()` expands a mini player and its matching parts.
 - `unfold()` opens details at a selected row.
 - `drill({ type: "deck" })` stacks rounded detail cards.

@@ -31,6 +31,8 @@
       data-iris-exit-key="2"
       data-unfold-exit-key="2"
       data-dock-exit-key="2"
+      data-container-exit-key="2"
+      data-panel
     >
       <div data-dock-part="art" style="width: 40px; height: 40px"></div>
     </div>
@@ -42,7 +44,18 @@
       data-iris-enter-key="2"
       data-unfold-enter-key="2"
       data-dock-enter-key="2"
+      data-container-enter-key="2"
+      data-panel
+      style="height: 640px; background: white"
     >
+      <div
+        data-dock-backdrop
+        style="
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(red, navy);
+        "
+      ></div>
       <div data-dock-part="art" style="width: 300px; height: 300px"></div>
       <button data-dock-controls style="opacity: 0.8">Play</button>
     </section>
@@ -53,6 +66,10 @@
   import { observeSsgoiTransitions } from "../src/lib/ssgoi-transition/observe-ssgoi-transitions";
   import {
     iris,
+    container,
+    panel,
+    mosaic,
+    wipe,
     curtain,
     split,
     unfold,
@@ -61,6 +78,10 @@
   } from "../src/lib/transitions";
   const name = location.search.slice(1);
   const presets = {
+    container: container(),
+    panel: panel(),
+    mosaic: mosaic(),
+    wipe: wipe(),
     iris: iris(),
     curtain: curtain({ options: { label: "Studio" } }),
     split: split(),

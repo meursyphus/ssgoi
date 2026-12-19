@@ -15,7 +15,7 @@ export function MailCard({ item }: { item: MailSimple }) {
   const mail = useMail((s) => ({ actions: s.actions }));
 
   return (
-    <li className="relative">
+    <li data-container-exit-key={item.id} className="relative rounded-2xl">
       <Link
         href={`${BASE}/m/${item.id}`}
         scroll={false}

@@ -6,7 +6,18 @@ declare global {
   }
 }
 
-for (const name of ["iris", "curtain", "split", "dock", "unfold", "deck"]) {
+for (const name of [
+  "iris",
+  "curtain",
+  "split",
+  "dock",
+  "unfold",
+  "deck",
+  "panel",
+  "container",
+  "mosaic",
+  "wipe",
+]) {
   test(`${name} uses matching geometry in both directions and releases its layers`, async ({
     page,
   }) => {
@@ -37,6 +48,39 @@ for (const name of ["iris", "curtain", "split", "dock", "unfold", "deck"]) {
       if (name === "iris") expect(masks).toContain("at 180px 510px");
       if (name === "unfold") expect(masks).toContain("510px");
       if (name === "dock") expect(masks).toContain("480px 10px 100px");
+      if (name === "container") {
+        await expect(
+          scene.locator("[data-ssgoi-id=container-surface]"),
+        ).toHaveCount(1);
+        expect(masks).toContain("inset(");
+      }
+      if (name === "wipe") expect(masks).toContain("100%");
+      if (name === "mosaic") {
+        const layers = scene.locator("[data-ssgoi-id^=mosaic-]");
+        expect(await layers.count()).toBeGreaterThan(1);
+        await page.evaluate(() =>
+          document
+            .getAnimations()
+            .forEach(
+              (a) =>
+                (a.currentTime = Number(a.effect!.getTiming().duration) * 0.5),
+            ),
+        );
+        expect(
+          await layers.evaluateAll((nodes) =>
+            nodes.every((n) => getComputedStyle(n).opacity === "1"),
+          ),
+        ).toBe(true);
+      }
+      if (name === "panel") {
+        const frames = await page.evaluate(() =>
+          document
+            .getAnimations()
+            .flatMap((a) => (a.effect as KeyframeEffect).getKeyframes())
+            .map((k) => k.transform),
+        );
+        expect(frames).toContain("translateY(580px)");
+      }
       if (name === "deck") expect(masks).toContain("round 26px");
       if (name === "curtain")
         await expect(scene.locator("[data-ssgoi-id=curtain]")).toHaveText(
@@ -68,7 +112,16 @@ for (const name of ["iris", "curtain", "split", "dock", "unfold", "deck"]) {
   });
 }
 
-for (const name of ["curtain", "split", "unfold", "dock"]) {
+for (const name of [
+  "curtain",
+  "split",
+  "unfold",
+  "dock",
+  "container",
+  "panel",
+  "mosaic",
+  "wipe",
+]) {
   test(`${name} cleans up when an entry is interrupted by Back`, async ({
     page,
   }) => {
@@ -88,3 +141,54 @@ for (const name of ["curtain", "split", "unfold", "dock"]) {
     await expect(scene.locator("#bar")).toHaveCount(1);
   });
 }
+
+// The full title sits below the cover while the compact one is beside it.
+// Sample the actual DOM throughout both trajectories, including the handoff.
+test("dock keeps text clear of the artwork and reveals the resting bar before disposal", async ({
+  page,
+}) => {
+  await page.goto("/tests/reveals.html?dock");
+  await expect(page).toHaveTitle("ready");
+  for (const id of ["detail", "list"] as const) {
+    await page.evaluate((id) => window.navigate(id), id);
+    await page.waitForFunction(() => document.getAnimations().length >= 4);
+    const result = await page.evaluate(async () => {
+      const effects = document.getAnimations();
+      effects.forEach((a) => a.pause());
+      const surface = document.querySelector<HTMLElement>(
+        '[data-ssgoi-transition="/detail"]',
+      )!;
+      const cover = surface.querySelector<HTMLElement>("[data-dock-part]")!;
+      const title = surface.querySelector<HTMLElement>("[data-dock-controls]")!;
+      const gradient = surface.querySelector<HTMLElement>(
+        "[data-dock-backdrop]",
+      )!;
+      const points = [];
+      for (let i = 0; i <= 20; i++) {
+        effects.forEach(
+          (a) =>
+            (a.currentTime = (Number(a.effect!.getTiming().duration) * i) / 20),
+        );
+        await new Promise(requestAnimationFrame);
+        const opacity = Number(getComputedStyle(title).opacity);
+        points.push({
+          clear:
+            opacity === 0 ||
+            title.getBoundingClientRect().top >=
+              cover.getBoundingClientRect().bottom - 0.5,
+          surface: Number(getComputedStyle(surface).opacity),
+          gradient: Number(getComputedStyle(gradient).opacity),
+        });
+      }
+      return points;
+    });
+    expect(result.every((point) => point.clear)).toBe(true);
+    const ordered = id === "detail" ? result : result.reverse();
+    expect(ordered[0]).toMatchObject({ surface: 0, gradient: 0 });
+    expect(ordered.at(-1)).toMatchObject({ surface: 1, gradient: 1 });
+    await page.evaluate(() =>
+      document.getAnimations().forEach((a) => a.finish()),
+    );
+    await expect(page.locator("#scene > *")).toHaveCount(1);
+  }
+});

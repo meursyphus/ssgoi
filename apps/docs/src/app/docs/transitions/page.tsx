@@ -7,7 +7,7 @@ import { TransitionsCatalog } from "@/page/docs/transitions-catalog";
 export const metadata: Metadata = {
   title: "Transitions — SSGOI preset guide",
   description:
-    "drill, fade, slide, axis, scroll, sheet, hero, zoom, strip, film, rotate, jaemin, iris, curtain, split, dock, unfold. Each has its own page with variants, route config, published demos, and a self-contained .txt of the full API.",
+    "drill, fade, slide, axis, scroll, sheet, hero, zoom, strip, film, rotate, jaemin, iris, curtain, split, dock, unfold, container, panel, mosaic, wipe. Each has its own page with variants, route config, published demos, and a self-contained .txt of the full API.",
   alternates: { canonical: "/docs/transitions" },
   openGraph: buildOpenGraph({ path: "/docs/transitions" }),
 };

@@ -164,10 +164,10 @@ Render the `{modal}` slot outside the boundaries. Your app still owns the
 - `slide()` moves between tabs or steps. `axis()` uses Material shared-axis motion (`ordered`).
 - `sheet()` opens compose, filters or temporary tasks (`on`).
 - `zoom()` expands a card. `hero()` moves shared objects. Both use keyed elements and `from` / `to`.
-- `dock()` expands a mini player. `unfold()` opens a row. See https://ssgoi.dev/llms/transitions.txt for key markup.
+- `dock()` expands a mini player. `unfold()` parts a list. `container()` grows a row. `panel()` resizes bottom controls. See https://ssgoi.dev/llms/transitions.txt for key markup.
 - `scroll()` moves through a vertical sequence on web (`ordered`).
 - `fade()` provides a quiet, low-priority fallback.
-- `iris()`, `curtain()` and `split()` reveal the next scene through a circle, a brand panel or a central seam.
+- `iris()`, `curtain()`, `split()` and `mosaic()` reveal a new scene. `wipe()` compares aligned views.
 - `film()`, `strip()`, `rotate()` and `jaemin()` animate entire pages.
 
 ## 5. Verify and avoid common mistakes

@@ -1,0 +1,20 @@
+# SSGOI wipe transition
+
+Compare two aligned views through a moving edge. A straight edge reveals the incoming surface without translating either view. Back closes the same mask.
+
+Keep both views the same size and place the product controls outside the moving boundary. Horizontal is the default.
+
+```ts
+import { wipe } from "@ssgoi/react/view-transitions";
+
+const config = {
+  transitions: [
+    { from: "/demo/luma", to: "/demo/luma/night", transition: wipe({ type: "horizontal" }) },
+  ],
+};
+```
+
+Avoid unrelated scenes or photos with very different framing.
+
+Demo: https://ssgoi.dev/demo/luma
+Route rules: https://ssgoi.dev/llms/route-rules.txt

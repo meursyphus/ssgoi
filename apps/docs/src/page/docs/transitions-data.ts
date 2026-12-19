@@ -79,7 +79,8 @@ export type TransitionIdentitySpec = {
       | "data-zoom-exit-key"
       | "data-iris-exit-key"
       | "data-dock-exit-key"
-      | "data-unfold-exit-key";
+      | "data-unfold-exit-key"
+      | "data-container-exit-key";
   };
   destination: {
     label: string;
@@ -88,7 +89,8 @@ export type TransitionIdentitySpec = {
       | "data-zoom-enter-key"
       | "data-iris-enter-key"
       | "data-dock-enter-key"
-      | "data-unfold-enter-key";
+      | "data-unfold-enter-key"
+      | "data-container-enter-key";
   };
   keyRole: string;
   rules: string[];
@@ -122,7 +124,7 @@ export type TransitionDoc = {
   decision: TransitionDecision;
   /** Natural route rule for this effect in the usage example. */
   ruleStyle: "stack" | "target" | "pair" | "ordered" | "fallback";
-  /** Shared identity markers required by Hero and Zoom. */
+  markup?: string;
   identity?: TransitionIdentitySpec;
   /** Zoom: chrome of the detail page that must stay out of the tile. */
   pageChrome?: TransitionPageChromeSpec;
@@ -1132,12 +1134,12 @@ export const TRANSITION_DOCS: TransitionDoc[] = [
     blurb: "Expand a compact bar into a full screen.",
     use: "drill-in",
     intro:
-      "Give the full player an opaque background. Use unique data-dock-part values inside the bar and the detail page for matching pieces. Mark secondary controls with data-dock-controls to fade them in late.",
+      "Match the base color of both surfaces. Place the expanded gradient on a separate data-dock-backdrop layer. Use data-dock-part for the cover and data-dock-controls for the title and buttons.",
     decision: {
       whenToUse:
         "A mini player, workout or delivery tracker has a compact and a full view.",
       motion:
-        "The page opens from the bar bounds. Matching artwork and titles travel separately as the controls appear.",
+        "The cover stays in place until the compact labels clear, then expands. The title enters below the moving artwork. Back restores the compact colors before the detail disappears.",
       avoidWhen: "Choose zoom for a single image that fills the page.",
     },
     ruleStyle: "pair",
@@ -1158,24 +1160,24 @@ export const TRANSITION_DOCS: TransitionDoc[] = [
       ],
       failure:
         "With no matching bar, the full player opens from the bottom edge. Unmatched parts stay in place.",
-      code: '<a href="/detail/42" data-dock-exit-key="42">\n  <img data-dock-part="cover" src={cover} alt="" />\n  <span data-dock-part="title">{title}</span>\n</a>\n\n<main data-dock-enter-key="42">\n  <img data-dock-part="cover" src={cover} alt="" />\n  <h1 data-dock-part="title">{title}</h1>\n  <div data-dock-controls>{controls}</div>\n</main>',
+      code: '<a href="/detail/42" data-dock-exit-key="42" style={{ background: "#302a2b" }}>\n  <img data-dock-part="cover" src={cover} alt="" />\n  <span>{title}</span>\n</a>\n\n<main data-dock-enter-key="42" style={{ position: "relative", isolation: "isolate", background: "#302a2b" }}>\n  <div data-dock-backdrop aria-hidden style={{ position: "absolute", inset: 0, zIndex: -1, background: "linear-gradient(160deg, #9f5441, #151419 82%)" }} />\n  <img data-dock-part="cover" src={cover} alt="" />\n  <h1 data-dock-controls>{title}</h1>\n  <div data-dock-controls>{controls}</div>\n</main>',
     },
     variants: [
       {
         label: "dock",
         args: "",
-        ux: "The mini player grows into the full player with its artwork and track title.",
+        ux: "One cover expands from the mini player. The title and controls appear below it.",
         isDefault: true,
         demos: [
           {
-            enterPath: "/demo/wave/player",
-            exitPath: "/demo/wave",
+            enterPath: "/demo/banana-music/player",
+            exitPath: "/demo/banana-music",
             platform: "mobile",
           },
         ],
         gif: mobileGif(
           "dock",
-          "The mini player grows into the full player with its artwork and track title.",
+          "One cover expands from the mini player. The title and controls appear below it.",
         ),
       },
     ],
@@ -1220,8 +1222,8 @@ export const TRANSITION_DOCS: TransitionDoc[] = [
         isDefault: true,
         demos: [
           {
-            enterPath: "/demo/pocket/receipt/coffee",
-            exitPath: "/demo/pocket",
+            enterPath: "/demo/mango-bank/receipt/coffee",
+            exitPath: "/demo/mango-bank",
             platform: "mobile",
           },
         ],
@@ -1229,6 +1231,180 @@ export const TRANSITION_DOCS: TransitionDoc[] = [
           "unfold",
           "The list opens at the selected transaction to show a receipt.",
         ),
+      },
+    ],
+  },
+  {
+    name: "container",
+    blurb: "Open a row or button into a detail surface.",
+    use: "drill-in",
+    intro:
+      "Match a stable item key on the source and its opaque destination. Text stays at its natural size.",
+    decision: {
+      whenToUse: "A message, task or action button opens its own screen.",
+      motion:
+        "A mask grows from the row. A fill separates outgoing and incoming text. Back retraces the mask.",
+      avoidWhen:
+        "Prefer hero for a thumbnail that must remain visible throughout.",
+    },
+    ruleStyle: "pair",
+    identity: {
+      source: {
+        label: "Inbox row",
+        attribute: "data-container-exit-key",
+      },
+      destination: {
+        label: "Message surface",
+        attribute: "data-container-enter-key",
+      },
+      keyRole: "Match the same message ID on both screens.",
+      rules: [
+        "Keep each key unique within its moving boundary.",
+        "Use an opaque background on the destination and keep the sender and text together.",
+      ],
+      failure:
+        "When a message has been removed or either key is missing, the transition fades through instead.",
+      code: '{/* Source row or button */}\n<a data-container-exit-key={mail.id} href={mail.url}>{mail.subject}</a>\n\n{/* Destination, inside the moving boundary */}\n<article data-container-enter-key={mail.id} style={{ background: "white" }}>\n  {mail.body}\n</article>',
+    },
+    variants: [
+      {
+        label: "container",
+        args: "",
+        ux: "A message expands from the selected row. The sender and subject clear before the full conversation appears.",
+        isDefault: true,
+        demos: [
+          {
+            enterPath: "/demo/material-mail/m/m-001",
+            exitPath: "/demo/material-mail",
+            platform: "mobile",
+          },
+        ],
+        gif: mobileGif(
+          "container",
+          "A message expands from the selected row. The sender and subject clear before the full conversation appears.",
+        ),
+      },
+    ],
+  },
+  {
+    name: "panel",
+    blurb: "Change the height of a panel over a persistent scene.",
+    use: "sibling",
+    intro:
+      "Keep the map outside the moving boundary. Use transparent page backgrounds and clip the surrounding layout. Anchor both opaque data-panel surfaces to the same bottom edge.",
+    decision: {
+      whenToUse:
+        "The controls change while the map, camera feed or preview stays in place.",
+      motion:
+        "The taller panel starts at the shorter edge. The first set of controls leaves before the new choices appear.",
+      avoidWhen:
+        "Use sheet for dismissing a temporary task. Panel changes route states and does not track drags.",
+    },
+    ruleStyle: "pair",
+    markup:
+      '{/* Each route renders its own panel in the transparent boundary.\n    The shared map lives in the layout behind that boundary. */}\n<section data-panel style={{\n  position: "absolute", inset: "auto 0 0", background: "white",\n  borderRadius: "24px 24px 0 0", maxHeight: "65%", overflowY: "auto",\n}}>\n  <div>{children}</div>\n</section>',
+    variants: [
+      {
+        label: "panel",
+        args: "",
+        ux: "A ride summary expands into a fare selector while the route stays visible.",
+        isDefault: true,
+        demos: [
+          {
+            enterPath: "/demo/rove/rides",
+            exitPath: "/demo/rove",
+            platform: "mobile",
+          },
+        ],
+        gif: mobileGif(
+          "panel",
+          "A ride summary expands into a fare selector while the route stays visible.",
+        ),
+      },
+    ],
+  },
+  {
+    name: "mosaic",
+    blurb: "Reveal a project through a grid of colored tiles.",
+    use: "decorative",
+    intro:
+      "Set options.color to an opaque CSS color. The default is #ff5315. Keep persistent navigation outside the boundary.",
+    decision: {
+      whenToUse: "A studio or campaign marks a deliberate change of chapter.",
+      motion:
+        "Tile groups cover the viewport in a repeatable order. The pages swap under full coverage. Back reverses the pattern.",
+      avoidWhen: "Avoid frequent navigation and transparent tile colors.",
+    },
+    ruleStyle: "pair",
+    variants: [
+      {
+        label: "mosaic",
+        args: 'options: { color: "#ff5315" }',
+        ux: "A grid covers the studio index in orange, then clears to reveal the speaker study.",
+        isDefault: true,
+        demos: [
+          {
+            enterPath: "/demo/prism/project",
+            exitPath: "/demo/prism",
+            platform: "web",
+          },
+        ],
+        gif: webGif(
+          "mosaic",
+          "A grid covers the studio index in orange, then clears to reveal the speaker study.",
+        ),
+      },
+    ],
+  },
+  {
+    name: "wipe",
+    blurb: "Compare two aligned views through a moving edge.",
+    use: "sibling",
+    intro:
+      "Keep both views the same size and place the product controls outside the moving boundary. Horizontal is the default.",
+    decision: {
+      whenToUse:
+        "Compare finishes, light levels, filters or before-and-after images.",
+      motion:
+        "A straight edge reveals the incoming surface without translating either view. Back closes the same mask.",
+      avoidWhen:
+        "Avoid unrelated scenes or photos with very different framing.",
+    },
+    ruleStyle: "pair",
+    variants: [
+      {
+        label: "horizontal",
+        args: 'type: "horizontal"',
+        ux: "Daylight changes to lamplight while the selected size and product information stay in place.",
+        isDefault: true,
+        demos: [
+          {
+            enterPath: "/demo/luma/night",
+            exitPath: "/demo/luma",
+            platform: "web",
+          },
+        ],
+        settings: [
+          {
+            kind: "type",
+            value: "horizontal",
+          },
+        ],
+        gif: webGif(
+          "wipe",
+          "Daylight changes to lamplight while the selected size and product information stay in place.",
+        ),
+      },
+      {
+        label: "vertical",
+        args: 'type: "vertical"',
+        settings: [
+          {
+            kind: "type",
+            value: "vertical",
+          },
+        ],
+        ux: "Reveal the second view from top to bottom.",
       },
     ],
   },

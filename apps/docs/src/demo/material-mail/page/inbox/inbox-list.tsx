@@ -9,7 +9,8 @@ import { MAILBOX_LABELS } from "./mailbox-labels";
 export function InboxList() {
   const mail = useMail((s) => ({ mails: s.mails, mailbox: s.mailbox }));
 
-  if (mail.mails.isLoading) {
+  // Keep measured rows mounted during a background refetch on Back.
+  if (mail.mails.isLoading && !mail.mails.data.length) {
     return (
       <div className="flex flex-col">
         {Array.from({ length: 8 }).map((_, i) => (
@@ -26,7 +27,7 @@ export function InboxList() {
   }
 
   // Switching mailboxes in the drawer fades through to the new list. The
-  // first render (including a drill back from a conversation) does not fade.
+  // first render (including a return from a conversation) does not fade.
   return (
     <AnimatePresence initial={false} mode="wait">
       <motion.div

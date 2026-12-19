@@ -26,5 +26,5 @@ With no matching row, the cut falls halfway down the page.
 
 Avoid very large lists and live media. The lower half uses a temporary DOM copy.
 
-Demo: https://ssgoi.dev/demo/pocket
+Demo: https://ssgoi.dev/demo/mango-bank
 Route rules: https://ssgoi.dev/llms/route-rules.txt

@@ -10,7 +10,7 @@ const BASE = "/demo/material-mail";
 export function DetailHeader({ id }: { id: string }) {
   const mail = useMail((s) => ({ actions: s.actions }));
   // The list the conversation was opened from (inbox or search), else the
-  // inbox: the drill rule plays the replace backward.
+  // inbox: the inbox pair plays the container transform backward.
   const leave = useDemoBack(BASE);
 
   // Gmail leaves the conversation after each of these and confirms with a

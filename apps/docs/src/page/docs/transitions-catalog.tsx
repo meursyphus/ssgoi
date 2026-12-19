@@ -56,6 +56,17 @@ const MOBILE_RECOMMENDATIONS: Recommendation[] = [
 ];
 
 const UX_DECISION_ROWS: Array<{ ux: string; name: string; rule: string }> = [
+  {
+    ux: "An inbox row opens a conversation",
+    name: "container",
+    rule: "from / to",
+  },
+  {
+    ux: "A map stays under changing controls",
+    name: "panel",
+    rule: "from / to",
+  },
+  { ux: "Compare two aligned views", name: "wipe", rule: "from / to" },
   { ux: "A mini player expands", name: "dock", rule: "from / to" },
   { ux: "A transaction opens a receipt", name: "unfold", rule: "from / to" },
   { ux: "A list opens a detail page", name: "drill", rule: "on + except" },
@@ -126,8 +137,8 @@ export function TransitionsCatalog() {
       />
 
       <p className={`mt-4 ${measure} ${prose}`}>
-        For a campaign or portfolio, try iris, curtain, split, film, strip,
-        rotate or jaemin. A from / to rule lets Back retrace a reveal.
+        For a campaign or portfolio, try iris, curtain, split, mosaic, film,
+        strip, rotate or jaemin. A from / to rule lets Back retrace a reveal.
       </p>
 
       <Section

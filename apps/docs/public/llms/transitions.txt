@@ -34,6 +34,10 @@ Open an individual spec to see its variants and a route-config fragment.
 | Part a page along a central seam. | `split()` | https://ssgoi.dev/llms/transitions/split.txt |
 | Expand a compact bar into a full screen. | `dock()` | https://ssgoi.dev/llms/transitions/dock.txt |
 | Open a receipt at the selected row. | `unfold()` | https://ssgoi.dev/llms/transitions/unfold.txt |
+| Open a row or button into a detail surface. | `container()` | https://ssgoi.dev/llms/transitions/container.txt |
+| Change the height of a panel over a persistent scene. | `panel()` | https://ssgoi.dev/llms/transitions/panel.txt |
+| Reveal a project through a grid of colored tiles. | `mosaic()` | https://ssgoi.dev/llms/transitions/mosaic.txt |
+| Compare two aligned views through a moving edge. | `wipe()` | https://ssgoi.dev/llms/transitions/wipe.txt |
 
 Route rule syntax and matching:
 https://ssgoi.dev/llms/route-rules.txt

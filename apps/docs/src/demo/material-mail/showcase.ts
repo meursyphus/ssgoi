@@ -6,13 +6,13 @@ export const materialMailShowcase: ShowcaseApp = {
   slug: "material-mail",
   name: "Material Mail",
   tagline:
-    "Material You inbox: sheet/scale compose, drill-in mail and z-axis search",
+    "Material You inbox: compose sheet, expanding messages and z-axis search",
   platforms: ["mobile"],
   category: "Productivity",
   badge: "New",
   logo: "/material-mail-icon.svg",
   demoOrigin: BASE,
-  transitions: ["sheet", "drill", "axis", "fade"],
+  transitions: ["sheet", "container", "drill", "axis", "fade"],
   sourcePath: "apps/docs/src/demo/material-mail",
   previewTransition: "sheet",
   // Loop from the inbox: the FAB's compose sheet, a conversation with a
@@ -25,7 +25,7 @@ export const materialMailShowcase: ShowcaseApp = {
     { back: true },
     {
       push: `${BASE}/m/m-001`,
-      transition: "drill",
+      transition: "container",
       label: "Mail",
       dwell: 1800,
     },
@@ -57,7 +57,7 @@ export const materialMailShowcase: ShowcaseApp = {
     { replace: BASE, transition: "fade", label: "Inbox", dwell: 1600 },
   ],
   // One clip per flow: the bottom-nav tabs, the three ways out of the inbox
-  // (drill, z-axis, sheet), then the second-level moves from search and a
+  // (container, z-axis, sheet), then the second-level moves from search and a
   // conversation. Each player starts on `exitPath`, pushes `enterPath` and
   // returns with a real back.
   clips: [
@@ -85,11 +85,12 @@ export const materialMailShowcase: ShowcaseApp = {
       caption: "Sibling hubs trade places with the same M3 fade-through",
     },
     {
-      title: "Inbox → Mail (drill)",
-      transition: "drill",
+      title: "Inbox → Mail (container)",
+      transition: "container",
       enterPath: `${BASE}/m/m-001`,
       exitPath: BASE,
-      caption: "The conversation pushes in over the inbox",
+      caption:
+        "The selected row expands into the conversation and folds back on return",
     },
     {
       title: "Inbox → Search (axis z)",
