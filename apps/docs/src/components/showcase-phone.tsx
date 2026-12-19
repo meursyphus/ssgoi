@@ -28,6 +28,17 @@ type Props = {
    * the outer phone width to something close to a real device (e.g. 400px).
    */
   scaleViewport?: boolean;
+  /**
+   * A still of `src` (see `scripts/capture-preview-posters.mjs`), shown over
+   * the screen instead of the loader until the iframe has loaded.
+   */
+  poster?: string;
+  /**
+   * If false, the mockup is drawn without its iframe: the screen shows the
+   * poster (or the loader). The same mockup then takes the iframe when this
+   * turns true, so nothing moves when a preview loads or is given up.
+   */
+  live?: boolean;
   /** Overlay rendered above the iframe but inside the rounded screen area. */
   children?: ReactNode;
 };
@@ -59,6 +70,8 @@ export const ShowcasePhone = forwardRef<HTMLIFrameElement, Props>(
       className,
       interactive = true,
       scaleViewport = true,
+      poster,
+      live = true,
       children,
     },
     ref,
@@ -76,6 +89,8 @@ export const ShowcasePhone = forwardRef<HTMLIFrameElement, Props>(
       setTrackedSrc(src);
       setLoaded(false);
     }
+    // The iframe is gone: the next one starts under the overlay again.
+    if (!live && loaded) setLoaded(false);
 
     useLayoutEffect(() => {
       if (!scaleViewport) return;
@@ -150,26 +165,29 @@ export const ShowcasePhone = forwardRef<HTMLIFrameElement, Props>(
             className="relative h-full w-full isolate overflow-clip rounded-[26px] bg-white [clip-path:inset(0_round_26px)]"
           >
             <MiniStatusBar />
-            <iframe
-              ref={ref}
-              src={src}
-              title={title}
-              tabIndex={-1}
-              // A preview is watched, not used: `inert` keeps focus, text
-              // selection, find-in-page and assistive tech out of the demo
-              // as well (pointer-events alone only stops the pointer).
-              inert={!interactive}
-              // Not lazy: the preview scheduler creates this iframe only when
-              // it is near the viewport, and WebKit keeps a lazy iframe's
-              // pushState out of the session history (its back would then
-              // move the embedding page).
-              onLoad={() => setLoaded(true)}
-              style={iframeStyle}
-              {...phoneSafeAreaFrameProps}
-            />
+            {live && (
+              <iframe
+                ref={ref}
+                src={src}
+                title={title}
+                tabIndex={-1}
+                // A preview is watched, not used: `inert` keeps focus, text
+                // selection, find-in-page and assistive tech out of the demo
+                // as well (pointer-events alone only stops the pointer).
+                inert={!interactive}
+                // Not lazy: the preview scheduler creates this iframe only
+                // when it is near the viewport, and WebKit keeps a lazy
+                // iframe's pushState out of the session history (its back
+                // would then move the embedding page).
+                onLoad={() => setLoaded(true)}
+                style={iframeStyle}
+                {...phoneSafeAreaFrameProps}
+              />
+            )}
             <IframeLoadingOverlay
               visible={!loaded}
               variant="light"
+              poster={poster}
               style={{ top: STATUS_BAR_HEIGHT }}
             />
             <PhoneHomeIndicator scale={scale} />

@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { Link } from "@/lib/link";
 import { ShowcasePhone } from "@/components/showcase-phone";
 import { DesktopFrame } from "@/components/desktop-frame";
-import { IframeLoadingOverlay } from "@/components/iframe-loading-overlay";
+import previewPosters from "../preview/posters.json";
 import { tourProgram } from "../preview/program";
 import {
   PLAY_MIN_RATIO,
@@ -16,7 +16,14 @@ import {
   useReleasable,
   type PreviewPlayback,
 } from "../preview/use-preview-tour";
-import type { ShowcaseApp, ShowcasePlatform } from "../data";
+import type { ShowcaseApp } from "../data";
+
+/**
+ * A still of each showcase's tour start, by slug: what a card shows while
+ * its iframe is not there. Written by `scripts/capture-preview-posters.mjs`;
+ * a showcase without one shows the loader.
+ */
+const posters: Record<string, string | undefined> = previewPosters;
 
 export function ShowcaseCard({
   showcase,
@@ -63,31 +70,33 @@ export function ShowcaseCard({
           (platform === "web" ? "p-3 sm:p-5" : "px-3 py-4 sm:py-5")
         }
       >
-        {showLive ? (
-          platform === "web" ? (
-            <DesktopFrame
-              ref={setFrame}
-              src={program.start}
-              title={`${showcase.name} preview`}
-              widthClassName="w-full"
-              interactive={false}
-              urlLabel={`ssgoi.dev${path === "/" ? "" : path}`}
-            >
-              <RepositionMask playback={playback} />
-            </DesktopFrame>
-          ) : (
-            <ShowcasePhone
-              ref={setFrame}
-              src={program.start}
-              title={`${showcase.name} preview`}
-              widthClassName="w-full max-w-[214px] lg:max-w-[calc(14.8cqw-8px)]"
-              interactive={false}
-            >
-              <RepositionMask playback={playback} />
-            </ShowcasePhone>
-          )
+        {/* The frame is always drawn; only its iframe comes and goes. Until
+            the iframe has loaded, the screen shows the showcase's poster. */}
+        {platform === "web" ? (
+          <DesktopFrame
+            ref={setFrame}
+            src={program.start}
+            title={`${showcase.name} preview`}
+            widthClassName="w-full"
+            interactive={false}
+            live={showLive}
+            poster={posters[showcase.slug]}
+            urlLabel={`ssgoi.dev${path === "/" ? "" : path}`}
+          >
+            <RepositionMask playback={playback} />
+          </DesktopFrame>
         ) : (
-          <ShowcasePreviewLoadingFrame platform={platform} />
+          <ShowcasePhone
+            ref={setFrame}
+            src={program.start}
+            title={`${showcase.name} preview`}
+            widthClassName="w-full max-w-[214px] lg:max-w-[calc(14.8cqw-8px)]"
+            interactive={false}
+            live={showLive}
+            poster={posters[showcase.slug]}
+          >
+            <RepositionMask playback={playback} />
+          </ShowcasePhone>
         )}
       </div>
       <h3 className="flex items-center gap-2 text-[13px] font-medium leading-tight text-neutral-200 transition-colors group-hover:text-white sm:gap-2.5 sm:text-[15px]">
@@ -121,36 +130,5 @@ function RepositionMask({ playback }: { playback: PreviewPlayback }) {
         backgroundColor: playback.maskColor,
       }}
     />
-  );
-}
-
-function ShowcasePreviewLoadingFrame({
-  platform,
-}: {
-  platform: ShowcasePlatform;
-}) {
-  if (platform === "web") {
-    return (
-      <div className="w-full overflow-hidden rounded-[12px] bg-[#1c1611] p-[1px] shadow-[0_28px_60px_-18px_rgba(0,0,0,0.65),0_0_0_1px_rgba(255,255,255,0.05)_inset]">
-        <div className="flex h-7 w-full items-center gap-[5px] rounded-t-[11px] bg-gradient-to-b from-[#2a221c] to-[#1c1611] px-2.5">
-          <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#ff5f57]" />
-          <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#febc2e]" />
-          <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#28c840]" />
-        </div>
-        <div className="relative aspect-[1280/800] overflow-hidden rounded-b-[11px] bg-neutral-950">
-          <IframeLoadingOverlay visible variant="dark" />
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="w-full max-w-[214px] lg:max-w-[calc(14.8cqw-8px)]">
-      <div className="relative aspect-[9/19] min-h-0 rounded-[32px] bg-gradient-to-b from-[#1c1611] to-[#0f0b08] p-[6px] shadow-[0_22px_50px_-14px_rgba(0,0,0,0.7),0_0_0_1px_rgba(255,255,255,0.04)_inset]">
-        <div className="relative h-full overflow-hidden rounded-[26px] bg-white">
-          <IframeLoadingOverlay visible variant="light" />
-        </div>
-      </div>
-    </div>
   );
 }
