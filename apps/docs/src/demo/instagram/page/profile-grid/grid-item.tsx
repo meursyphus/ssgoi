@@ -2,6 +2,7 @@
 
 import { Link } from "@/lib/link";
 import type { PostSimple } from "@/demo/instagram/state/post";
+import { gridThumb } from "@/demo/instagram/page/shared/thumb";
 
 export function GridItem({ post }: { post: PostSimple }) {
   return (
@@ -11,7 +12,7 @@ export function GridItem({ post }: { post: PostSimple }) {
       className="relative block aspect-square overflow-hidden"
     >
       <img
-        src={post.image}
+        src={gridThumb(post.image)}
         alt=""
         width={600}
         height={600}

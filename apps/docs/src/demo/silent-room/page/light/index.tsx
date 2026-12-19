@@ -14,7 +14,7 @@ export default function LightPage() {
         year: "2025",
         caption:
           "A single west-facing wall is repainted each morning before opening. The work only exists in the hours after the sun has cleared the building across the street.",
-        bg: "https://images.unsplash.com/photo-1578321272176-b7bbc0679853?auto=format&fit=crop&w=2400&q=80",
+        bg: "https://images.unsplash.com/photo-1578321272176-b7bbc0679853?auto=format&fit=crop&w=1600&q=80",
         align: "left",
       }}
     />

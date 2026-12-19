@@ -29,7 +29,7 @@ function Cover({ track }: { track: Track }) {
       width={480}
       height={480}
       className="size-full rounded-[inherit] object-cover"
-      src={`/demo/banana-music/${track.id}.jpg`}
+      src={`/demo/banana-music/${track.id}.webp`}
     />
   );
 }

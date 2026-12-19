@@ -5,7 +5,7 @@ import Image from "next/image";
 import { Link } from "@/lib/link";
 import { DemoBackLink } from "@/lib/components/demo-back-link";
 
-const image = "/demo/pleat/cover.jpg";
+const image = "/demo/pleat/cover.webp";
 export function Home() {
   return (
     <Link

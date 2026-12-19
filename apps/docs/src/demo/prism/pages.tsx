@@ -6,8 +6,8 @@ import { ArrowLeft, ArrowUpRight, Plus, Minus } from "lucide-react";
 import { Link } from "@/lib/link";
 import { DemoBackLink } from "@/lib/components/demo-back-link";
 
-const photo = "/demo/prism/relay.jpg";
-const assembly = "/demo/prism/assembly.jpg";
+const photo = "/demo/prism/relay.webp";
+const assembly = "/demo/prism/assembly.webp";
 
 export function Home() {
   return (

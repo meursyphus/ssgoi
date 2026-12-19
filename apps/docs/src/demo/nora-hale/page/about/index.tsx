@@ -20,19 +20,19 @@ const FACTS = [
 ];
 const PORTRAITS = [
   {
-    src: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=facearea&facepad=2&w=400&h=400&q=80",
+    src: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=facearea&facepad=2&w=256&h=256&q=80",
     className: "top-[18%] left-[6%] size-20 lg:size-28 -rotate-6",
   },
   {
-    src: "https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=facearea&facepad=2&w=400&h=400&q=80",
+    src: "https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=facearea&facepad=2&w=256&h=256&q=80",
     className: "top-[10%] right-[8%] size-16 lg:size-24 rotate-3",
   },
   {
-    src: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=facearea&facepad=2&w=400&h=400&q=80",
+    src: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=facearea&facepad=2&w=256&h=256&q=80",
     className: "bottom-[24%] left-[12%] size-24 lg:size-32 rotate-2",
   },
   {
-    src: "https://images.unsplash.com/photo-1463453091185-61582044d556?auto=format&fit=facearea&facepad=2&w=400&h=400&q=80",
+    src: "https://images.unsplash.com/photo-1463453091185-61582044d556?auto=format&fit=facearea&facepad=2&w=256&h=256&q=80",
     className: "bottom-[18%] right-[10%] size-20 lg:size-28 -rotate-3",
   },
 ];

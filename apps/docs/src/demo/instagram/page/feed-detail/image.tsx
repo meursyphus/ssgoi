@@ -3,6 +3,7 @@
 import { Link } from "@/lib/link";
 import type { PostDetail } from "@/demo/instagram/state/post";
 import type { ProfileMe } from "@/demo/instagram/state/profile";
+import { gridThumb } from "@/demo/instagram/page/shared/thumb";
 
 const BASE = "/demo/instagram";
 
@@ -76,12 +77,19 @@ export function FeedDetailImage({
       </div>
 
       <div className="relative aspect-square w-full overflow-hidden bg-neutral-100">
+        {/* The grid tile this screen zooms out of shows a smaller copy; it
+            stays behind the full file until that has loaded. */}
         <img
           src={post.image}
           alt=""
           width={600}
           height={600}
-          className="h-full w-full object-cover"
+          className="h-full w-full bg-cover object-cover"
+          style={
+            isDetail
+              ? { backgroundImage: `url(${gridThumb(post.image)})` }
+              : undefined
+          }
           data-zoom-enter-key={isDetail ? post.id : undefined}
         />
       </div>

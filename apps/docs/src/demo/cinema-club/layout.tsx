@@ -191,7 +191,7 @@ function Surface() {
       <video
         ref={video}
         src="/demo/cinema-club/perihelion.mp4"
-        poster="/demo/cinema-club/poster.jpg"
+        poster="/demo/cinema-club/poster.webp"
         className="pointer-events-none size-full object-cover"
         preload="auto"
         autoPlay

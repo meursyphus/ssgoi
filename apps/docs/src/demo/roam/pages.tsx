@@ -67,7 +67,7 @@ function Photo({ stop }: { stop: Stop }) {
       <Image
         alt=""
         unoptimized
-        src={`/demo/roam/${stop.image}.jpg`}
+        src={`/demo/roam/${stop.image}.webp`}
         width={180}
         height={180}
         className="size-full rounded-xl object-cover"
@@ -113,7 +113,7 @@ export function Home() {
             priority
             fill
             unoptimized
-            src="/demo/roam/kyoto.jpg"
+            src="/demo/roam/kyoto.webp"
             className="object-cover object-[50%_52%]"
           />
           <span className="absolute top-4 left-4 rounded-full bg-white px-3 py-1.5 text-xs font-medium">
@@ -256,7 +256,7 @@ export function Place({ stop }: { stop: Stop }) {
           fill
           priority
           unoptimized
-          src={`/demo/roam/${stop.image ?? "kyoto"}.jpg`}
+          src={`/demo/roam/${stop.image ?? "kyoto"}.webp`}
           alt=""
           className="object-cover"
         />

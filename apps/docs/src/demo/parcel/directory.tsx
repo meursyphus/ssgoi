@@ -72,7 +72,7 @@ export function Directory({
               width={60}
               height={64}
               alt=""
-              src={`/demo/${o.art}.jpg`}
+              src={`/demo/${o.art}-240.webp`}
               className="size-[60px] shrink-0 rounded-[10px] object-cover"
             />
             <div className="min-w-0 flex-1">

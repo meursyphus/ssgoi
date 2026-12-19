@@ -12,7 +12,7 @@ export function Home() {
       href="/demo/orbit/alpine"
       className="group relative isolate flex h-full flex-col justify-between overflow-hidden bg-[#3d362e] px-[4vw] pt-[5vh] pb-[max(7vh,52px)] font-[Arial,sans-serif] text-white"
     >
-      <div className="absolute inset-0 -z-10 bg-[url(/demo/orbit/lens.jpg)] bg-cover bg-[43%_30%] origin-[43%_30%] motion-safe:transition-transform motion-safe:duration-1000 motion-safe:group-hover:scale-[1.035]" />
+      <div className="absolute inset-0 -z-10 bg-[url(/demo/orbit/lens.webp)] bg-cover bg-[43%_30%] origin-[43%_30%] motion-safe:transition-transform motion-safe:duration-1000 motion-safe:group-hover:scale-[1.035]" />
       <div className="absolute inset-0 -z-10 bg-[linear-gradient(0deg,#0808009c,transparent_48%,#0004)]" />
       <div className="flex items-center justify-between">
         <b className="text-[clamp(26px,3.6vw,60px)] leading-none tracking-[-.08em]">
@@ -102,7 +102,7 @@ export function Detail() {
             aria-hidden={view !== i}
             className={`absolute inset-0 bg-no-repeat mix-blend-multiply motion-safe:transition-all motion-safe:duration-500 ${i === 0 ? "bg-contain sm:scale-125" : "bg-cover"} ${view === i ? "opacity-100" : "opacity-0"}`}
             style={{
-              backgroundImage: `url(/demo/orbit/${image}.jpg)`,
+              backgroundImage: `url(/demo/orbit/${image}.webp)`,
               backgroundPosition: position,
             }}
           />

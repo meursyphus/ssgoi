@@ -39,7 +39,7 @@ export function ProjectList() {
           key={project.path}
           alt={project.name}
           data-hero-exit-key={project.path}
-          src={`/demo/${project.cover}`}
+          src={`/demo/${project.cover}.webp`}
           unoptimized
           priority
           fill
@@ -105,11 +105,13 @@ export function ProjectGrid() {
           className="relative flex min-h-0 cursor-pointer flex-col gap-2 text-left hover:text-[#2449ff] aria-pressed:z-10 aria-pressed:text-[#2449ff]"
         >
           <span className="relative w-full flex-1">
-            {/* Only the selected thumbnail travels. The other five fade with their labels. */}
+            {/* Only the selected thumbnail travels. The other five fade with their labels.
+                It keeps the list's full-size file, so the hero shows one image
+                at both ends; the rest load a 960px copy. */}
             <Image
               alt=""
               data-hero-enter-key={i === active ? item.path : undefined}
-              src={`/demo/${item.cover}`}
+              src={`/demo/${item.cover}${i === active ? "" : "-960"}.webp`}
               unoptimized
               priority
               fill

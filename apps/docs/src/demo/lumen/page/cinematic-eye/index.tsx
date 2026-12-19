@@ -25,7 +25,7 @@ export default function CinematicEyePage() {
         videoUrl:
           "https://videos.pexels.com/video-files/2022395/2022395-hd_1920_1080_30fps.mp4",
         posterUrl:
-          "https://images.unsplash.com/photo-1485846234645-a62644f84728?auto=format&fit=crop&w=2400&q=80",
+          "https://images.unsplash.com/photo-1485846234645-a62644f84728?auto=format&fit=crop&w=1600&q=80",
       }}
     />
   );

@@ -75,6 +75,9 @@ function CarouselNav() {
   );
 }
 
+/** A 48 px row cover: the 160 px copy of a 600 px shelf cover. */
+const rowThumb = (cover: string) => cover.replace("w=600", "w=160");
+
 function QuickPickGrid({ items }: { items: ShelfCard[] }) {
   return (
     <ul className="grid gap-x-8 gap-y-1 sm:grid-cols-2">
@@ -86,7 +89,7 @@ function QuickPickGrid({ items }: { items: ShelfCard[] }) {
           >
             <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded">
               <img
-                src={it.thumbnail}
+                src={rowThumb(it.thumbnail)}
                 alt={it.title}
                 className="h-full w-full object-cover"
               />

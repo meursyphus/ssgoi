@@ -26,7 +26,7 @@ export function Home() {
       className="group relative isolate flex h-full flex-col justify-between overflow-hidden bg-[#ff5733] px-[4vw] pt-[5vh] pb-[max(6vh,55px)] font-[Arial,sans-serif] text-[#151112]"
     >
       <div className="absolute inset-y-0 right-0 -z-10 w-[50%] overflow-hidden max-sm:top-[20%] max-sm:w-full">
-        <div className="h-full bg-[url(/demo/tempo/club.jpg)] bg-cover bg-[50%_36%] motion-safe:transition-transform motion-safe:duration-700 motion-safe:group-hover:scale-[1.045]" />
+        <div className="h-full bg-[url(/demo/tempo/club.webp)] bg-cover bg-[50%_36%] motion-safe:transition-transform motion-safe:duration-700 motion-safe:group-hover:scale-[1.045]" />
       </div>
       <header className="flex justify-between text-[clamp(11px,1.3vw,19px)] leading-[1] font-bold tracking-tight uppercase">
         <span>
