@@ -25,6 +25,17 @@ type Props = {
   scaleViewport?: boolean;
   /** Optional URL bar label (just text, not navigable). */
   urlLabel?: string;
+  /**
+   * A still of `src` (see `scripts/capture-preview-posters.mjs`), shown over
+   * the screen instead of the loader until the iframe has loaded.
+   */
+  poster?: string;
+  /**
+   * If false, the window is drawn without its iframe: the screen shows the
+   * poster (or the loader). The same window then takes the iframe when this
+   * turns true, so nothing moves when a preview loads or is given up.
+   */
+  live?: boolean;
   /** Overlay rendered inside the rounded screen area. */
   children?: ReactNode;
 };
@@ -50,6 +61,8 @@ export const DesktopFrame = forwardRef<HTMLIFrameElement, Props>(
       interactive = true,
       scaleViewport = true,
       urlLabel,
+      poster,
+      live = true,
       children,
     },
     ref,
@@ -67,6 +80,8 @@ export const DesktopFrame = forwardRef<HTMLIFrameElement, Props>(
       setTrackedSrc(src);
       setLoaded(false);
     }
+    // The iframe is gone: the next one starts under the overlay again.
+    if (!live && loaded) setLoaded(false);
 
     useLayoutEffect(() => {
       if (!scaleViewport) return;
@@ -119,23 +134,29 @@ export const DesktopFrame = forwardRef<HTMLIFrameElement, Props>(
             className="relative overflow-hidden rounded-b-[11px] bg-black"
             style={{ aspectRatio: `${NATIVE_WIDTH} / ${nativeHeight}` }}
           >
-            <iframe
-              ref={ref}
-              src={src}
-              title={title}
-              tabIndex={-1}
-              // A preview is watched, not used: `inert` keeps focus, text
-              // selection, find-in-page and assistive tech out of the demo
-              // as well (pointer-events alone only stops the pointer).
-              inert={!interactive}
-              // Not lazy: the preview scheduler creates this iframe only when
-              // it is near the viewport, and WebKit keeps a lazy iframe's
-              // pushState out of the session history (its back would then
-              // move the embedding page).
-              onLoad={() => setLoaded(true)}
-              style={iframeStyle}
+            {live && (
+              <iframe
+                ref={ref}
+                src={src}
+                title={title}
+                tabIndex={-1}
+                // A preview is watched, not used: `inert` keeps focus, text
+                // selection, find-in-page and assistive tech out of the demo
+                // as well (pointer-events alone only stops the pointer).
+                inert={!interactive}
+                // Not lazy: the preview scheduler creates this iframe only
+                // when it is near the viewport, and WebKit keeps a lazy
+                // iframe's pushState out of the session history (its back
+                // would then move the embedding page).
+                onLoad={() => setLoaded(true)}
+                style={iframeStyle}
+              />
+            )}
+            <IframeLoadingOverlay
+              visible={!loaded}
+              variant="dark"
+              poster={poster}
             />
-            <IframeLoadingOverlay visible={!loaded} variant="dark" />
             {children}
           </div>
         </div>
