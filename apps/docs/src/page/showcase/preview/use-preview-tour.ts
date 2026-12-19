@@ -32,6 +32,11 @@ const OPENING_DWELL_MS = 1000;
 const MASK_FADE_MS = 170;
 /** After a reposition: the mask fades out and the new screen reads, then the move. */
 const MASK_REVEAL_MS = 650;
+/**
+ * A live preview that has been out of range this long gives its iframe up.
+ * Long enough for a push that was in flight to be acknowledged and undone.
+ */
+const UNLOAD_AFTER_MS = 2500;
 
 /**
  * How long the push at `index` keeps its entry open: its own move and dwell
@@ -79,6 +84,20 @@ export type PreviewPlayback = {
   masked: boolean;
   /** The page's background where the mask was raised (CSS color). */
   maskColor: string;
+  /**
+   * The frame is on its first history entry (depth 0): removing the iframe
+   * now leaves nothing of it behind in the page's joint history.
+   */
+  home: boolean;
+};
+
+const NO_PLAYBACK: PreviewPlayback = {
+  ready: false,
+  step: null,
+  path: null,
+  masked: false,
+  maskColor: "#fff",
+  home: true,
 };
 
 type Inputs = {
@@ -98,13 +117,7 @@ export function usePreviewTour(
   program: PreviewProgram | null,
   { name, active, hold = false, mask = false }: PreviewTourOptions,
 ): PreviewPlayback {
-  const [playback, setPlayback] = useState<PreviewPlayback>({
-    ready: false,
-    step: null,
-    path: null,
-    masked: false,
-    maskColor: "#fff",
-  });
+  const [playback, setPlayback] = useState<PreviewPlayback>(NO_PLAYBACK);
   const inputs = useRef<Inputs>({ program, active, hold, mask });
   const runner = useRef<TourRunner | null>(null);
 
@@ -128,7 +141,8 @@ export function usePreviewTour(
           prev.step === next.step &&
           prev.path === next.path &&
           prev.masked === next.masked &&
-          prev.maskColor === next.maskColor
+          prev.maskColor === next.maskColor &&
+          prev.home === next.home
             ? prev
             : next,
         ),
@@ -139,6 +153,8 @@ export function usePreviewTour(
       r.stop();
       runner.current = null;
       scheduler.unregister(record);
+      // The iframe is gone (or replaced): the next one starts not ready.
+      setPlayback(NO_PLAYBACK);
     };
   }, [frame, name]);
 
@@ -167,11 +183,14 @@ class TourRunner {
     this.unsubscribe = scheduler.subscribe(() => {
       this.checkInterrupt();
       this.wake();
+      // Depth changes (`home`) reach the consumer as they happen.
+      if (this.frame.ready) this.publish();
     });
   }
 
   stop() {
     this.stopped = true;
+    this.report = () => {};
     this.abort.abort();
     this.unsubscribe();
     this.wake();
@@ -253,6 +272,7 @@ class TourRunner {
       path: this.frame.path,
       masked: this.masked,
       maskColor: this.maskColor,
+      home: this.frame.depth === 0,
     });
   }
 
@@ -539,8 +559,18 @@ function pageBackground(win: Window): string {
  * the frame is ready (hidden, scrolled away — a lazy iframe would never
  * load), the slot is returned and the iframe should unmount; it asks again
  * next time.
+ *
+ * `release` gives a live frame up: once it has held (with `want` false) for
+ * `UNLOAD_AFTER_MS`, this turns false and the iframe should unmount. Every
+ * preview is a whole app, so a page that kept each one it ever scrolled past
+ * ends up running dozens of them. Pass it only while the frame is home (see
+ * `useReleasable`).
  */
-export function useLoadSlot(want: boolean, ready: boolean): boolean {
+export function useLoadSlot(
+  want: boolean,
+  ready: boolean,
+  release = false,
+): boolean {
   // Previews stay inert inside an iframe (a demo page showing the docs site
   // itself): nested previews would push into the same joint history.
   const topLevel = useSyncExternalStore(
@@ -570,7 +600,33 @@ export function useLoadSlot(want: boolean, ready: boolean): boolean {
     };
   }, [wanted, live]);
 
+  useEffect(() => {
+    if (!live || !release || wanted) return;
+    const timer = window.setTimeout(() => setGranted(false), UNLOAD_AFTER_MS);
+    return () => window.clearTimeout(timer);
+  }, [live, release, wanted]);
+
   return live || (granted && wanted);
+}
+
+/**
+ * How far from the viewport a live preview keeps its iframe. Wider than any
+ * load margin, so a small scroll back does not reload what just left.
+ */
+const KEEP_MARGIN = "800px";
+
+/**
+ * Whether a live preview's iframe may be given up (`useLoadSlot`'s
+ * `release`): it is far from the viewport and back on its first history
+ * entry. An iframe removed while "out" would leave its entries in the page's
+ * history, where the next Back lands on them and appears to do nothing.
+ */
+export function useReleasable(
+  element: Element | null,
+  playback: PreviewPlayback,
+): boolean {
+  const kept = useOnScreen(element, KEEP_MARGIN);
+  return !kept && playback.home;
 }
 
 function subscribeNever() {

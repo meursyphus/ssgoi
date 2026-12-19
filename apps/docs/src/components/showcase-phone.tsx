@@ -19,7 +19,7 @@ type Props = {
   /** Tailwind classes that size the outer phone. Default is showcase-card size. */
   widthClassName?: string;
   className?: string;
-  /** If false, the iframe is pointer-events:none (used in cards / locked auto-mode). */
+  /** If false, the iframe is pointer-events:none and inert (used in cards / locked auto-mode). */
   interactive?: boolean;
   /**
    * If true (default), iframe renders at NATIVE_WIDTH viewport and is `transform: scale`-d
@@ -155,6 +155,10 @@ export const ShowcasePhone = forwardRef<HTMLIFrameElement, Props>(
               src={src}
               title={title}
               tabIndex={-1}
+              // A preview is watched, not used: `inert` keeps focus, text
+              // selection, find-in-page and assistive tech out of the demo
+              // as well (pointer-events alone only stops the pointer).
+              inert={!interactive}
               // Not lazy: the preview scheduler creates this iframe only when
               // it is near the viewport, and WebKit keeps a lazy iframe's
               // pushState out of the session history (its back would then
