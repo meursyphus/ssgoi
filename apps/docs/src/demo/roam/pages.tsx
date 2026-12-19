@@ -1,136 +1,295 @@
+"use client";
+
+import Image from "next/image";
 import {
   ArrowLeft,
   ArrowUpRight,
-  MapPin,
-  Footprints,
-  Sunrise,
-  Utensils,
-  Train,
+  Bookmark,
   CalendarDays,
-  Compass,
+  ChevronRight,
+  Coffee,
+  MapPin,
+  ShoppingBag,
+  TrainFront,
+  Footprints,
+  Clock3,
 } from "lucide-react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 import { Link } from "@/lib/link";
 import { DemoBackLink } from "@/lib/components/demo-back-link";
+import { days, stops, type Stop } from "./itinerary";
 
-const image = "bg-[url(/demo/roam/kyoto.jpg)] bg-cover bg-center";
-export function Home() {
+const base = "/demo/roam";
+const trip = base + "/kyoto";
+const shell =
+  "scrollbar-hide h-full overflow-y-auto bg-white pb-safe text-[#171c25]";
+const SavedContext = createContext<{
+  saved: string[];
+  toggle: (id: string) => void;
+  day: number;
+  select: (i: number) => void;
+} | null>(null);
+
+export function TripProvider({ children }: { children: ReactNode }) {
+  const [saved, setSaved] = useState(["walk", "inari", "noodles"]);
+  const [day, select] = useState(0);
+  function toggle(id: string) {
+    setSaved((list) =>
+      list.includes(id) ? list.filter((x) => x !== id) : [...list, id],
+    );
+  }
   return (
-    <main className="h-full overflow-y-auto bg-[#f9f3e7] p-5 text-[#272925]">
-      <header className="flex items-center justify-between pt-1 text-[#da4f22]">
-        <b className="text-3xl tracking-[-.07em] italic">roam</b>
-        <Compass />
+    <SavedContext.Provider value={{ saved, toggle, day, select }}>
+      {children}
+    </SavedContext.Provider>
+  );
+}
+function Save({ stop }: { stop: Stop }) {
+  const { saved, toggle } = useContext(SavedContext)!;
+  return (
+    <button
+      type="button"
+      aria-label={`Save ${stop.name}`}
+      aria-pressed={saved.includes(stop.id)}
+      onClick={() => toggle(stop.id)}
+      className="grid size-11 shrink-0 cursor-pointer place-items-center text-[#73808e] aria-pressed:text-[#2765df]"
+    >
+      <Bookmark
+        size={20}
+        fill={saved.includes(stop.id) ? "currentColor" : "none"}
+      />
+    </button>
+  );
+}
+function Photo({ stop }: { stop: Stop }) {
+  if (stop.image)
+    return (
+      <Image
+        alt=""
+        unoptimized
+        src={`/demo/roam/${stop.image}.jpg`}
+        width={180}
+        height={180}
+        className="size-full rounded-xl object-cover"
+      />
+    );
+  const Icon =
+    stop.id === "breakfast"
+      ? Coffee
+      : stop.id === "shops"
+        ? ShoppingBag
+        : stop.id === "river"
+          ? Footprints
+          : TrainFront;
+  return (
+    <div className="grid size-full place-items-center rounded-xl bg-[#eef4ff] text-[#265fc2]">
+      <Icon size={24} />
+    </div>
+  );
+}
+function toPlace(stop: Stop) {
+  return trip + "/place" + (stop.id === "walk" ? "" : "?stop=" + stop.id);
+}
+
+export function Home() {
+  const { saved, select } = useContext(SavedContext)!;
+  const items = stops.filter((stop) => saved.includes(stop.id));
+  return (
+    <main className={shell + " px-5 pt-5"}>
+      <header className="mb-5 flex items-center justify-between">
+        <h1 className="text-[30px] font-bold tracking-[-.05em]">My trips</h1>
+        <span className="text-sm font-bold tracking-tight text-[#2765df]">
+          roam
+        </span>
       </header>
-      <h1 className="mt-8 mb-5 font-serif text-4xl tracking-tight">My trips</h1>
       <Link
-        href="/demo/roam/kyoto"
-        className={
-          image +
-          " relative flex h-[53%] min-h-64 flex-col justify-between overflow-hidden rounded-[26px] p-5 text-white"
-        }
+        href={trip}
+        onClick={() => select(0)}
+        className="block overflow-hidden rounded-[20px] border border-black/10 shadow-[0_3px_12px_#00000009]"
       >
-        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/10" />
-        <div className="relative flex items-center justify-between">
-          <span className="rounded-full bg-[#f9f3e7] px-3 py-1.5 text-xs font-medium text-black">
+        <div className="relative h-[clamp(140px,25vh,222px)]">
+          <Image
+            alt="Yasaka Pagoda at dusk"
+            priority
+            fill
+            unoptimized
+            src="/demo/roam/kyoto.jpg"
+            className="object-cover object-[50%_52%]"
+          />
+          <span className="absolute top-4 left-4 rounded-full bg-white px-3 py-1.5 text-xs font-medium">
             Upcoming
           </span>
-          <ArrowUpRight />
         </div>
-        <div className="relative">
-          <p className="text-xs tracking-widest uppercase">Japan</p>
-          <p className="font-serif text-6xl tracking-[-.05em]">Kyoto</p>
-          <p className="mt-2 flex items-center gap-2 text-sm">
-            <CalendarDays size={16} /> Nov 12 – 16 &nbsp; · &nbsp; 5 days
-          </p>
+        <div className="flex items-center justify-between p-4">
+          <div>
+            <h2 className="text-[22px] font-semibold tracking-tight">
+              Kyoto, Japan
+            </h2>
+            <p className="mt-1 flex items-center gap-1.5 text-[13px] text-[#66717d]">
+              <CalendarDays size={15} /> Nov 12 – 14 · 3 days
+            </p>
+          </div>
+          <span className="grid size-10 place-items-center rounded-full bg-[#edf3ff] text-[#2765df]">
+            <ArrowUpRight size={21} />
+          </span>
         </div>
       </Link>
-      <section className="mt-5 flex items-center gap-4 rounded-2xl bg-[#f0e6d4] p-4">
-        <Train className="text-[#da4f22]" />
-        <div>
-          <h2 className="font-semibold">Next departure</h2>
-          <p className="text-sm">Tokyo → Kyoto &nbsp; · &nbsp; 07:12</p>
+      <div className="mt-6 mb-2 flex items-baseline gap-2">
+        <h2 className="text-[19px] font-semibold tracking-tight">
+          Saved places
+        </h2>
+        <span className="text-sm text-[#66717d]">{items.length}</span>
+      </div>
+      {items.map((stop) => (
+        <div key={stop.id} className="-mr-2 flex items-center">
+          <Link
+            href={toPlace(stop)}
+            className="flex min-w-0 flex-1 items-center gap-3 py-2.5"
+          >
+            <div className="size-[62px] shrink-0">
+              <Photo stop={stop} />
+            </div>
+            <div className="min-w-0">
+              <h3 className="truncate text-[15px] font-semibold">
+                {stop.name}
+              </h3>
+              <p className="mt-1 truncate text-[13px] text-[#68717f]">
+                {stop.type} · Kyoto
+              </p>
+            </div>
+          </Link>
+          <Save stop={stop} />
         </div>
-      </section>
+      ))}
+      {!items.length && (
+        <p className="mt-5 text-sm text-[#68717f]">
+          Open your itinerary to bookmark a place.
+        </p>
+      )}
+      <Link
+        href={trip}
+        className="my-4 flex w-fit items-center gap-1 py-2 text-sm font-medium text-[#2765df]"
+      >
+        View itinerary <ChevronRight size={15} />
+      </Link>
     </main>
   );
 }
+
 export function Detail() {
+  const { day, select } = useContext(SavedContext)!;
+  const current = days[day];
   return (
-    <main className="h-full overflow-y-auto bg-[#f9f3e7] text-[#272925]">
-      <div className={image + " h-[34%] min-h-40 p-5"}>
+    <main className={shell + " px-5"}>
+      <header className="-mx-2 grid grid-cols-[44px_1fr_44px] items-center pt-3 text-center font-semibold">
         <DemoBackLink
           aria-label="Back to trips"
-          fallback="/demo/roam"
-          className="grid size-10 place-items-center rounded-full bg-white"
+          fallback={base}
+          className="grid size-11 place-items-center"
         >
-          <ArrowLeft size={19} />
+          <ArrowLeft size={21} />
         </DemoBackLink>
+        Kyoto, Japan
+      </header>
+      <h1 className="mt-5 mb-4 text-[28px] font-bold tracking-[-.04em]">
+        Itinerary
+      </h1>
+      <div className="flex gap-2">
+        {days.map(({ date, weekday }, i) => (
+          <button
+            key={date}
+            type="button"
+            onClick={() => select(i)}
+            aria-pressed={day === i}
+            className="flex-1 cursor-pointer rounded-xl bg-[#f2f4f7] py-3 text-sm font-semibold aria-pressed:bg-[#2461d9] aria-pressed:text-white"
+          >
+            {weekday}, Nov {date}
+          </button>
+        ))}
       </div>
-      <section className="p-6">
-        <h1 className="font-serif text-4xl tracking-tight">Kyoto, Japan</h1>
-        <p className="mt-2 text-sm">
-          Wednesday, Nov 12 &nbsp; / &nbsp; Day 1 of 5
-        </p>
-        <div className="mt-6 space-y-3">
-          {[
-            { icon: Train, text: "Arrive at Kyoto Station", time: "09:25" },
-            { icon: Footprints, text: "Higashiyama walk", time: "10:00" },
-            { icon: Utensils, text: "Lunch at Nishiki Market", time: "13:30" },
-          ].map(({ icon: Icon, text, time }, i) => {
-            const body = (
-              <>
-                <Icon size={22} />
-                <div className="flex-1">
-                  <p className="text-xs opacity-75">{time}</p>
-                  <p className="font-medium">{text}</p>
-                </div>
-              </>
-            );
-            return i === 1 ? (
-              <Link
-                key={text}
-                href="/demo/roam/kyoto/place"
-                className="flex items-center gap-3 rounded-2xl bg-[#b4401c] p-4 text-white"
-              >
-                {body}
-                <ArrowUpRight size={18} />
-              </Link>
-            ) : (
-              <div
-                key={text}
-                className="flex items-center gap-3 rounded-2xl bg-white p-4"
-              >
-                {body}
+      <h2 className="mt-7 mb-3 text-lg font-semibold tracking-tight">
+        {current.area}
+      </h2>
+      <ol>
+        {current.stops.map((stop, i) => (
+          <li key={stop.id} className="relative flex gap-3">
+            <div className="relative flex flex-col items-center">
+              <span className="mt-3 grid size-6 place-items-center rounded-full bg-[#e8efff] text-xs font-semibold text-[#1855c8]">
+                {i + 1}
+              </span>
+              {i < current.stops.length - 1 && (
+                <span className="my-1 min-h-12 flex-1 border-l border-dashed border-[#bcc7da]" />
+              )}
+            </div>
+            <Link
+              href={toPlace(stop)}
+              className="flex min-w-0 flex-1 items-center gap-2 border-b border-black/5 py-3.5"
+            >
+              <div className="min-w-0 flex-1">
+                <span className="text-xs font-semibold text-[#2461d9] tabular-nums">
+                  {stop.time}
+                </span>
+                <h3 className="truncate text-[15px] font-semibold">
+                  {stop.name}
+                </h3>
+                <p className="mt-0.5 truncate text-[13px] text-[#68717f]">
+                  {stop.type}
+                </p>
               </div>
-            );
-          })}
-        </div>
-      </section>
+              <div className="size-14 shrink-0">
+                <Photo stop={stop} />
+              </div>
+              <ChevronRight size={16} className="text-slate-400" />
+            </Link>
+          </li>
+        ))}
+      </ol>
     </main>
   );
 }
-export function Place() {
+export function Place({ stop }: { stop: Stop }) {
+  const day = days.find((d) => d.stops.some((s) => s.id === stop.id))!;
   return (
-    <article className={image + " flex h-full flex-col justify-between p-5"}>
-      <DemoBackLink
-        aria-label="Back to itinerary"
-        fallback="/demo/roam/kyoto"
-        className="grid size-10 place-items-center rounded-full bg-white text-black"
-      >
-        <ArrowLeft />
-      </DemoBackLink>
-      <section className="mb-safe rounded-3xl bg-[#f9f3e7] p-6 text-[#272925]">
-        <span className="flex items-center gap-2 text-xs">
-          <Sunrise size={17} /> 10:00 &nbsp; · &nbsp; 2.4 km on foot
-        </span>
-        <h1 className="my-4 font-serif text-4xl tracking-tight">Higashiyama</h1>
-        <p className="text-sm leading-relaxed">
-          Start at the hilltop temple and follow the stone lanes down to Yasaka
-          Pagoda.
+    <article className={shell}>
+      <div className="relative h-[40%] min-h-48">
+        <Image
+          fill
+          priority
+          unoptimized
+          src={`/demo/roam/${stop.image ?? "kyoto"}.jpg`}
+          alt=""
+          className="object-cover"
+        />
+        <DemoBackLink
+          aria-label="Go back"
+          className="absolute top-5 left-5 grid size-11 place-items-center rounded-full bg-white shadow"
+          fallback={trip}
+        >
+          <ArrowLeft size={21} />
+        </DemoBackLink>
+      </div>
+      <div className="p-5">
+        <div className="flex items-center justify-between">
+          <span className="text-sm font-medium text-[#2765df]">
+            {stop.type}
+          </span>
+          <Save stop={stop} />
+        </div>
+        <h1 className="text-[27px] font-bold tracking-tight">{stop.name}</h1>
+        <p className="mt-3 flex items-center gap-2 text-sm">
+          <Clock3 size={17} /> {day.weekday}, Nov {day.date} · {stop.time}
         </p>
-        <p className="mt-5 flex items-center gap-2 text-sm font-medium">
-          <MapPin size={17} /> Kiyomizu-dera
+        <p className="mt-3 flex items-center gap-2 text-sm text-[#68717f]">
+          <MapPin className="shrink-0" size={17} />
+          {stop.address}
         </p>
-      </section>
+        <h2 className="mt-6 border-t border-black/10 pt-5 font-semibold">
+          Trip notes
+        </h2>
+        <p className="mt-2 text-[15px] leading-relaxed text-[#4a5260]">
+          {stop.note}
+        </p>
+      </div>
     </article>
   );
 }

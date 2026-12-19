@@ -1,168 +1,267 @@
+"use client";
 import {
   ArrowLeft,
   ArrowDownLeft,
-  Coffee,
-  TrainFront,
-  ShoppingBag,
-  Music2,
-  ChevronRight,
-  WalletCards,
+  Search,
+  Eye,
+  EyeOff,
   Check,
+  Plus,
+  X,
+  WalletCards,
+  NotebookPen,
 } from "lucide-react";
+import Image from "next/image";
+import { useState, useLayoutEffect, useRef } from "react";
 import { Link } from "@/lib/link";
 import { DemoBackLink } from "@/lib/components/demo-back-link";
+import { useActivity } from "./activity";
+import { transactions, type Transaction } from "./transactions";
 
-export const transactions = [
-  {
-    id: "metro",
-    name: "Metro Transit",
-    category: "Transport",
-    time: "14:20",
-    amount: "−$3.50",
-    icon: TrainFront,
-    color: "#cdddfd",
-  },
-  {
-    id: "coffee",
-    name: "Daylight Coffee",
-    category: "Food & drinks",
-    time: "10:34",
-    amount: "−$6.80",
-    icon: Coffee,
-    color: "#f3dec8",
-  },
-  {
-    id: "pay",
-    name: "Studio North",
-    category: "Payment received",
-    time: "09:00",
-    amount: "+$850.00",
-    icon: ArrowDownLeft,
-    color: "#d2f798",
-  },
-  {
-    id: "market",
-    name: "Green Market",
-    category: "Groceries",
-    time: "08:42",
-    amount: "−$42.20",
-    icon: ShoppingBag,
-    color: "#f7df91",
-  },
-  {
-    id: "music",
-    name: "Wave Music",
-    category: "Subscription",
-    time: "07:10",
-    amount: "−$9.99",
-    icon: Music2,
-    color: "#e1d3ff",
-  },
-];
+function merchantAmount(cents: number) {
+  return (cents > 0 ? "+" : "−") + "$" + (Math.abs(cents) / 100).toFixed(2);
+}
+function Merchant({
+  item,
+  large = false,
+}: {
+  item: Transaction;
+  large?: boolean;
+}) {
+  return (
+    <span
+      className={`grid shrink-0 place-items-center overflow-hidden rounded-full ring-1 ring-black/5 ${large ? "size-[68px]" : "size-11"} ${item.logo ? "bg-white" : "bg-emerald-50 text-emerald-700"}`}
+    >
+      {item.logo ? (
+        <Image
+          unoptimized
+          src={`/demo/pocket/${item.logo}.png`}
+          alt=""
+          width={72}
+          height={72}
+          className={
+            ["target", "apple", "amazon"].includes(item.logo)
+              ? "size-[66%] object-contain"
+              : "size-full object-cover"
+          }
+        />
+      ) : (
+        <ArrowDownLeft size={large ? 32 : 22} />
+      )}
+    </span>
+  );
+}
 
 export function Home() {
+  const { filter, setFilter, search, setSearch, hidden, setHidden, offset } =
+    useActivity();
+  const list = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (list.current) list.current.scrollTop = offset.current;
+  }, [offset]);
+  const visible = transactions.filter(
+    (item) =>
+      (filter === "All" ||
+        (filter === "Money in" ? item.amount > 0 : item.amount < 0)) &&
+      (item.name + " " + item.category)
+        .toLowerCase()
+        .includes(search?.trim().toLowerCase() ?? ""),
+  );
   return (
-    <main className="h-full overflow-y-auto bg-[#f5f6ef] px-5 pt-6 pb-safe text-[#183b32]">
-      <header className="mb-6 flex items-center justify-between">
-        <strong className="text-2xl tracking-[-.07em]">pocket.</strong>
-        <div className="grid size-9 place-items-center rounded-full bg-[#d2f798] text-xs font-bold">
-          MK
-        </div>
-      </header>
-      <section className="relative isolate overflow-hidden rounded-[24px] bg-[#145548] p-5 text-white">
-        <svg
-          viewBox="0 0 150 160"
-          aria-hidden
-          className="absolute inset-y-0 right-0 -z-10 h-full text-[#c7f394]"
-        >
-          {Array.from({ length: 12 }, (_, i) => (
-            <ellipse
-              key={i}
-              cx="167"
-              cy="82"
-              rx={42 + i * 6}
-              ry={8 + i * 6}
-              fill="none"
-              stroke="currentColor"
-              transform="rotate(-50 167 82)"
-            />
-          ))}
-        </svg>
-        <p className="text-sm text-white/80">Available balance</p>
-        <h1 className="mt-1 text-4xl font-medium tracking-tight">$4,281.12</h1>
-        <p className="mt-6 flex items-center gap-2 text-xs">
-          <WalletCards size={16} /> Debit •• 8492
-        </p>
-      </section>
-      <div className="mt-6 mb-2 flex items-baseline justify-between">
-        <h2 className="text-xl font-semibold tracking-tight">Activity</h2>
-        <span className="text-xs">Today, Oct 12</span>
-      </div>
-      {transactions.map(({ id, name, category, amount, icon: Icon, color }) => (
-        <Link
-          key={id}
-          href={`/demo/pocket/receipt/${id}`}
-          data-unfold-exit-key={id}
-          className="flex items-center gap-3 border-b border-black/5 py-3.5"
-        >
-          <span
-            className="grid size-11 place-items-center rounded-full"
-            style={{ backgroundColor: color }}
-          >
-            <Icon size={20} />
+    <main
+      ref={list}
+      className="scrollbar-hide h-full overflow-y-auto bg-white px-5 pt-4 pb-safe text-[#18191d]"
+    >
+      <header className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <span className="grid size-9 place-items-center rounded-full bg-[#eeedfe] text-xs font-bold text-[#5745ce]">
+            MK
           </span>
-          <div className="flex-1">
-            <p className="text-sm font-semibold">{name}</p>
-            <p className="text-xs text-black/55">{category}</p>
+          <p className="text-[15px] font-semibold">Personal account</p>
+        </div>
+        <button
+          aria-label={search === null ? "Search activity" : "Close search"}
+          onClick={() => setSearch(search === null ? "" : null)}
+          className="grid size-11 cursor-pointer place-items-center rounded-full bg-[#f4f5f7]"
+        >
+          {search === null ? <Search size={20} /> : <X size={20} />}
+        </button>
+      </header>
+      {search === null ? (
+        <section className="my-6">
+          <div className="flex items-center gap-2 text-[13px] font-medium text-[#656774]">
+            Available balance{" "}
+            <button
+              type="button"
+              className="-my-3 grid size-10 cursor-pointer place-items-center"
+              aria-label={hidden ? "Show balance" : "Hide balance"}
+              onClick={() => setHidden(!hidden)}
+            >
+              {hidden ? <EyeOff size={17} /> : <Eye size={17} />}
+            </button>
           </div>
-          <span className="text-sm font-semibold tabular-nums">{amount}</span>
-          <ChevronRight size={14} />
-        </Link>
+          <h1 className="mt-1 text-[40px] leading-tight font-semibold tracking-[-.05em] tabular-nums">
+            {hidden ? (
+              "••••••"
+            ) : (
+              <>
+                $4,281<span className="text-[#898b94]">.12</span>
+              </>
+            )}
+          </h1>
+          <div className="mt-2 flex items-center gap-2 text-sm font-medium text-[#656774]">
+            <WalletCards size={16} /> Checking •• 8492
+          </div>
+        </section>
+      ) : (
+        <input
+          type="search"
+          autoFocus
+          aria-label="Find a transaction"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search by name or category"
+          className="my-5 w-full rounded-xl bg-[#f4f5f7] px-4 py-3 text-[15px] outline-[#5148cd]"
+        />
+      )}
+      <h2 className="mb-3 text-[21px] font-semibold tracking-tight">
+        Activity
+      </h2>
+      <div className="flex gap-2">
+        {["All", "Money out", "Money in"].map((f) => (
+          <button
+            key={f}
+            aria-pressed={filter === f}
+            onClick={() => setFilter(f)}
+            className="cursor-pointer rounded-full bg-[#f3f4f7] px-4 py-2.5 text-[13px] font-medium text-[#525662] aria-pressed:bg-[#21222a] aria-pressed:text-white"
+          >
+            {f}
+          </button>
+        ))}
+      </div>
+      {visible.map((item, i) => (
+        <div key={item.id}>
+          {visible[i - 1]?.date !== item.date && (
+            <h3 className="mt-5 mb-1 text-[13px] font-medium text-[#737683]">
+              {item.date}
+            </h3>
+          )}
+          <Link
+            href={`/demo/pocket/receipt/${item.id}`}
+            onClick={() => {
+              offset.current = list.current?.scrollTop ?? 0;
+            }}
+            data-unfold-exit-key={item.id}
+            className="flex items-center gap-3 py-3"
+          >
+            <Merchant item={item} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[15px] font-semibold">{item.name}</p>
+              <p className="truncate text-[13px] text-[#6a6d79]">
+                {item.category} · {item.time}
+              </p>
+            </div>
+            <span
+              className={`text-[15px] font-semibold tabular-nums ${item.amount > 0 ? "text-[#078355]" : ""}`}
+            >
+              {merchantAmount(item.amount)}
+            </span>
+          </Link>
+        </div>
       ))}
+      {!visible.length && (
+        <p className="py-14 text-center text-sm text-[#676978]">
+          No matching transactions
+        </p>
+      )}
     </main>
   );
 }
 
-export function Receipt({ item }: { item: (typeof transactions)[number] }) {
-  const Icon = item.icon;
+export function Receipt({ item }: { item: Transaction }) {
+  const { notes, setNotes } = useActivity();
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState(notes[item.id] ?? "");
   return (
     <article
       data-unfold-enter-key={item.id}
-      className="h-full overflow-y-auto bg-[#d9eddf] p-5 text-[#153f35]"
+      className="h-full overflow-y-auto bg-[#f5f6f8] pb-safe text-[#18191d]"
     >
-      <DemoBackLink
-        fallback="/demo/pocket"
-        className="flex w-fit items-center gap-2 py-3 text-sm"
-      >
-        <ArrowLeft size={18} /> Activity
-      </DemoBackLink>
-      <div className="mt-[7vh] rounded-3xl bg-white px-6 py-8 text-center shadow-sm">
-        <div
-          className="mx-auto grid size-16 place-items-center rounded-full"
-          style={{ backgroundColor: item.color }}
+      <header className="grid grid-cols-[44px_1fr_44px] items-center px-3 pt-3 text-center text-[15px] font-semibold">
+        <DemoBackLink
+          aria-label="Back to activity"
+          className="grid size-11 place-items-center"
+          fallback="/demo/pocket"
         >
-          <Icon size={30} />
-        </div>
-        <h1 className="mt-5 text-lg font-medium">{item.name}</h1>
-        <p className="mt-2 text-[42px] leading-tight font-medium tracking-tight">
-          {item.amount}
+          <ArrowLeft size={22} />
+        </DemoBackLink>
+        Transaction details
+      </header>
+      <section className="flex flex-col items-center py-7">
+        <Merchant large item={item} />
+        <h1 className="mt-4 text-lg font-medium">{item.name}</h1>
+        <p className="mt-1 text-[38px] leading-tight font-semibold tracking-[-.045em]">
+          {merchantAmount(item.amount)}
         </p>
-        <span className="mt-3 inline-flex items-center gap-1 text-xs">
-          <Check size={14} /> Completed
-        </span>
-        <dl className="my-6 space-y-4 border-y border-dashed border-black/20 py-6 text-sm">
-          {[
-            ["Date", "Oct 12, " + item.time],
-            ["Category", item.category],
-            ["Account", "Debit •• 8492"],
-          ].map(([label, value]) => (
-            <div key={label} className="flex justify-between">
-              <dt className="opacity-60">{label}</dt>
-              <dd>{value}</dd>
+        <p className="mt-3 flex items-center gap-1.5 text-[13px] font-medium text-[#087958]">
+          <Check size={15} strokeWidth={3} /> Completed
+        </p>
+      </section>
+      <dl className="mx-4 divide-y divide-black/5 rounded-[18px] bg-white px-4 text-sm">
+        {[
+          ["Date", item.date + ", " + item.time],
+          ["Category", item.category],
+          ["Account", "Checking •• 8492"],
+          ["Reference", "PK" + item.reference],
+        ].map(([label, value]) => (
+          <div key={label} className="flex justify-between gap-2 py-4">
+            <dt className="text-[#666b78]">{label}</dt>
+            <dd className="font-medium">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="mx-4 my-3 rounded-[18px] bg-white p-4 text-sm">
+        {editing ? (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              setNotes({ ...notes, [item.id]: text.trim() });
+              setEditing(false);
+            }}
+          >
+            <input
+              aria-label="Transaction note"
+              className="w-full rounded-lg bg-[#f4f5f7] p-3"
+              autoFocus
+              placeholder="What was this for?"
+              maxLength={100}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+            />
+            <div className="mt-3 flex justify-end gap-4">
+              <button
+                type="button"
+                onClick={() => {
+                  setEditing(false);
+                  setText(notes[item.id] ?? "");
+                }}
+              >
+                Cancel
+              </button>
+              <button className="font-semibold text-[#5443cd]">
+                Save note
+              </button>
             </div>
-          ))}
-        </dl>
-        <strong className="tracking-tight">pocket.</strong>
+          </form>
+        ) : (
+          <button
+            className="flex w-full cursor-pointer items-center gap-3 text-left font-medium break-all text-[#5443cd]"
+            onClick={() => setEditing(true)}
+          >
+            {notes[item.id] ? <NotebookPen size={18} /> : <Plus size={18} />}
+            {notes[item.id] || "Add a note"}
+          </button>
+        )}
       </div>
     </article>
   );

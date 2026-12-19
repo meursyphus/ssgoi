@@ -96,7 +96,7 @@ export function ClipPlayer({
       ref={setBox}
       className={
         "flex scroll-mt-8 flex-col gap-3 " +
-        (platform === "web" ? "w-full max-w-[760px]" : "w-[300px]")
+        (platform === "web" ? "w-full max-w-[760px]" : "w-full max-w-[264px]")
       }
     >
       {!live ? (
@@ -119,13 +119,12 @@ export function ClipPlayer({
           title={clip.title}
           widthClassName="w-full"
           interactive={false}
-          scaleViewport={false}
         >
           {overlay}
         </ShowcasePhone>
       )}
 
-      <div className="flex items-center gap-2 text-sm">
+      <div className="flex flex-wrap items-center gap-2 text-sm">
         <h3 className="font-medium text-neutral-100">{clip.title}</h3>
         <span className="rounded-full border border-orange-400/30 bg-orange-400/[0.06] px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-orange-200">
           {clip.transition}

@@ -4,6 +4,8 @@ import { useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { TransitionDemo } from "@/components/transition-demo";
 import { Link } from "@/lib/link";
+import { youtubeMusicWebShowcase } from "@/demo/youtube-music-web/showcase";
+import { youtubeMobileShowcase } from "@/demo/youtube-mobile/showcase";
 import { orbitShowcase } from "@/demo/orbit/showcase";
 import { formaShowcase } from "@/demo/forma/showcase";
 import { monoShowcase } from "@/demo/mono/showcase";
@@ -12,9 +14,11 @@ import { pocketShowcase } from "@/demo/pocket/showcase";
 import { roamShowcase } from "@/demo/roam/showcase";
 
 const examples = [
+  youtubeMusicWebShowcase,
   orbitShowcase,
   formaShowcase,
   monoShowcase,
+  youtubeMobileShowcase,
   waveShowcase,
   pocketShowcase,
   roamShowcase,
@@ -28,7 +32,7 @@ export function TransitionGallery() {
       aria-label="Transition previews"
       className="mb-10 overflow-hidden rounded-2xl border border-line-strong bg-panel"
     >
-      <div className="grid grid-cols-3 gap-1 border-b border-line p-2 sm:grid-cols-6">
+      <div className="grid grid-cols-4 gap-1 border-b border-line p-2 sm:grid-cols-8">
         {examples.map((app) => (
           <button
             key={app.slug}

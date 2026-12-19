@@ -38,9 +38,6 @@ export function githubUrl(path: string): string {
 
 export const showcases: ShowcaseApp[] = [
   //mobile
-  roamShowcase,
-  pocketShowcase,
-  waveShowcase,
   youtubeMobileShowcase,
   googlePhotosShowcase,
   airBnbShowcase,
@@ -50,13 +47,16 @@ export const showcases: ShowcaseApp[] = [
   gamjaMarketShowcase,
   materialMailShowcase,
   voyageShowcase,
+  waveShowcase,
+  pocketShowcase,
+  roamShowcase,
   //web
-  monoShowcase,
-  formaShowcase,
-  orbitShowcase,
   youtubeMusicWebShowcase,
   airbnbPhotoTourShowcase,
   lumenShowcase,
+  orbitShowcase,
+  formaShowcase,
+  monoShowcase,
   yuzuClubShowcase,
   silentRoomShowcase,
   honeydropShowcase,

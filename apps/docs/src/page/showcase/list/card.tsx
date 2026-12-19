@@ -116,7 +116,7 @@ export function ShowcaseCard({
         ref={setBox}
         className={
           "relative flex justify-center rounded-3xl border border-white/5 bg-neutral-900/70 transition-all group-hover:border-white/15 " +
-          (platform === "web" ? "px-4 py-5 sm:px-6 sm:py-7" : "px-6 py-8")
+          (platform === "web" ? "px-4 py-5 sm:px-6 sm:py-7" : "px-5 py-6")
         }
       >
         {showLive ? (
@@ -136,7 +136,7 @@ export function ShowcaseCard({
               ref={setFrame}
               src={liveSrc}
               title={`${showcase.name} preview`}
-              widthClassName="w-[78%] max-w-[380px]"
+              widthClassName="w-full max-w-[238px]"
               interactive={false}
             >
               <RepositionMask playback={playback} />
@@ -262,7 +262,7 @@ function ShowcasePreviewLoadingFrame({
   }
 
   return (
-    <div className="w-[78%] max-w-[380px]">
+    <div className="w-full max-w-[238px]">
       <div className="relative aspect-[9/19] min-h-0 rounded-[32px] bg-gradient-to-b from-[#1c1611] to-[#0f0b08] p-[6px] shadow-[0_22px_50px_-14px_rgba(0,0,0,0.7),0_0_0_1px_rgba(255,255,255,0.04)_inset]">
         <div className="relative h-full overflow-hidden rounded-[26px] bg-white">
           <IframeLoadingOverlay visible variant="light" />

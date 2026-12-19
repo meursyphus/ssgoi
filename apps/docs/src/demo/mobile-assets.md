@@ -1,0 +1,29 @@
+# Mobile showcase assets
+
+The example apps use local media so opening a route does not depend on third-party image or audio requests.
+
+## WAVE
+
+The Low Tide cover was generated for this demo. The seven audio previews are original synthesized loops. The other covers use these Unsplash photos.
+
+- [desert.jpg](https://images.unsplash.com/photo-1509316785289-025f5b846b35)
+- [girl.jpg](https://images.unsplash.com/photo-1534528741775-53994a69daeb)
+- [jazz.jpg](https://images.unsplash.com/photo-1511192336575-5a79af67a629)
+- [night.jpg](https://images.unsplash.com/photo-1519608487953-e999c86e7455)
+- [sea.jpg](https://images.unsplash.com/photo-1518837695005-2083093ee35b)
+- [stage.jpg](https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f)
+
+## ROAM
+
+The itinerary uses these Unsplash photos.
+
+- [kyoto.jpg](https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e)
+- [lanterns.jpg](https://images.unsplash.com/photo-1528360983277-13d401cdc186)
+- [ramen.jpg](https://images.unsplash.com/photo-1569718212165-3a8278d5f624)
+- [sushi.jpg](https://images.unsplash.com/photo-1579871494447-9811cf80d66c)
+- [temple.jpg](https://images.unsplash.com/photo-1478436127897-769e1b3f0f36)
+- [tokyo.jpg](https://images.unsplash.com/photo-1513407030348-c983a97b98d8)
+
+## POCKET
+
+The transaction data is fictional. Merchant icons are the public site favicons of Amazon, Apple, Spotify, Starbucks, Target and Uber, retrieved via Google’s favicon service.

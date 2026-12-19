@@ -1,172 +1,202 @@
 "use client";
-import {
-  ChevronDown,
-  ArrowUpRight,
-  AudioLines,
-  Heart,
-  Disc3,
-  Headphones,
-} from "lucide-react";
-import { Controls, PlayButton } from "./player";
-import { useState } from "react";
+
+import { AudioLines, ChevronDown, Heart, Library, Search } from "lucide-react";
+import Image from "next/image";
 import { Link } from "@/lib/link";
 import { DemoBackLink } from "@/lib/components/demo-back-link";
+import {
+  Controls,
+  Like,
+  Transport,
+  tracks,
+  usePlayer,
+  type Track,
+} from "./player";
 
-const tracks = [
-  {
-    title: "Low Tide",
-    artist: "Kaia Moss",
-    duration: "3:12",
-    paper: "#ccf969",
-    ink: "#11392d",
-  },
-  {
-    title: "Solar Flare",
-    artist: "Unit 07",
-    duration: "2:48",
-    paper: "#fc713c",
-    ink: "#381520",
-  },
-  {
-    title: "Parallel",
-    artist: "Jun Park",
-    duration: "4:20",
-    paper: "#b6b1fd",
-    ink: "#18349c",
-  },
-  {
-    title: "Soft Static",
-    artist: "Mira Sato",
-    duration: "3:54",
-    paper: "#f4d5b9",
-    ink: "#710324",
-  },
-];
-
-function Art({ index = 0 }: { index?: number }) {
-  const song = tracks[index];
+function Cover({ track }: { track: Track }) {
   return (
-    <svg
-      aria-hidden
-      viewBox="0 0 200 200"
-      className="size-full rounded-[inherit]"
-      style={{ background: song.paper }}
-      fill={song.ink}
-    >
-      {Array.from({ length: 17 }, (_, i) => (
-        <ellipse
-          key={i}
-          cx={100}
-          cy={38 + i * 8}
-          rx={92}
-          ry={9}
-          transform={`rotate(${i * (index + 2) - 31} 100 ${38 + i * 8})`}
-        />
-      ))}
-      <circle cx="100" cy="100" r="26" fill={song.paper} />
-      <circle cx="100" cy="100" r="5" />
-    </svg>
+    <Image
+      unoptimized
+      alt=""
+      width={480}
+      height={480}
+      className="size-full rounded-[inherit] object-cover"
+      src={`/demo/wave/${track.id}.jpg`}
+    />
   );
 }
-
+const tabs = [
+  { name: "Library", icon: Library },
+  { name: "Favorites", icon: Heart },
+  { name: "Search", icon: Search },
+];
 export function Home() {
+  const {
+    track: current,
+    play,
+    likes,
+    recent,
+    tab,
+    setTab,
+    query,
+    setQuery,
+  } = usePlayer();
+  const visible = tracks.filter((t) =>
+    tab === "Favorites"
+      ? likes.includes(t.id)
+      : tab === "Search"
+        ? [t.title, t.artist]
+            .join(" ")
+            .toLowerCase()
+            .includes(query.trim().toLowerCase())
+        : true,
+  );
   return (
-    <main className="relative flex h-full flex-col bg-[#121312] px-5 pt-6 pb-safe text-white">
-      <header className="mb-6 flex items-center justify-between">
-        <strong className="flex items-center gap-2 text-2xl tracking-[-.06em]">
-          <AudioLines className="text-[#ccf969]" /> wave
-        </strong>
-        <Headphones size={22} />
-      </header>
-      <section className="min-h-0 flex-1 overflow-y-auto pb-4">
-        <h1 className="mb-4 text-3xl font-semibold tracking-tight">
-          Your library
-        </h1>
-        <div className="grid grid-cols-2 gap-3">
-          {[1, 2].map((i) => (
-            <div key={i}>
-              <div className="aspect-square rounded-xl">
-                <Art index={i} />
+    <main className="flex h-full flex-col bg-[#101012] pb-safe text-white">
+      <div
+        key={tab}
+        className="scrollbar-hide min-h-0 flex-1 overflow-y-auto px-5 pt-5"
+      >
+        <header className="mb-5 flex items-center justify-between">
+          <h1 className="text-[30px] font-bold tracking-[-.045em]">{tab}</h1>
+          <AudioLines size={27} strokeWidth={2.5} className="text-[#ff8c82]" />
+        </header>
+        {tab === "Search" && (
+          <input
+            type="search"
+            aria-label="Search tracks"
+            placeholder="Songs or artists"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            className="mb-4 w-full rounded-xl bg-white/10 px-4 py-3 text-sm"
+          />
+        )}
+        {tab === "Library" && (
+          <>
+            <h2 className="mb-3 text-lg font-semibold tracking-tight">
+              Recently played
+            </h2>
+            <div className="scrollbar-hide -mx-5 mb-5 flex snap-x gap-3 overflow-x-auto px-5">
+              {recent.map((t) => (
+                <button
+                  key={t.id}
+                  className="w-[37%] shrink-0 cursor-pointer snap-center text-left"
+                  onClick={() => play(t)}
+                >
+                  <div className="aspect-square rounded-lg">
+                    <Cover track={t} />
+                  </div>
+                  <p className="mt-2 truncate text-sm font-medium">{t.title}</p>
+                  <p className="truncate text-xs text-white/60">{t.artist}</p>
+                </button>
+              ))}
+            </div>
+            <h2 className="mb-1 text-lg font-semibold tracking-tight">Songs</h2>
+          </>
+        )}
+        {visible.map((t) => (
+          <div key={t.id} className="-mr-2 flex items-center gap-2 py-2">
+            <button
+              onClick={() => play(t)}
+              className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left"
+            >
+              <div className="size-12 shrink-0 rounded-md">
+                <Cover track={t} />
               </div>
-              <p className="mt-2 text-sm font-medium">{tracks[i].title}</p>
-            </div>
-          ))}
-        </div>
-        <h2 className="mt-6 mb-3 text-lg font-semibold tracking-tight">
-          On repeat
-        </h2>
-        {tracks.map(({ title, artist, duration }, i) => (
-          <div key={title} className="flex items-center gap-3 py-2">
-            <div className="size-10 rounded-md">
-              <Art index={i} />
-            </div>
-            <div className="flex-1">
-              <p className="text-sm font-semibold">{title}</p>
-              <p className="text-xs text-white/60">{artist}</p>
-            </div>
-            <span className="text-xs text-white/60">{duration}</span>
+              <div className="min-w-0">
+                <p
+                  className={`truncate text-[15px] font-medium ${current === t ? "text-[#ff8c82]" : ""}`}
+                >
+                  {t.title}
+                </p>
+                <p className="truncate text-[13px] text-white/60">{t.artist}</p>
+              </div>
+            </button>
+            <Like track={t} />
           </div>
         ))}
-      </section>
+        {!visible.length && (
+          <p className="py-12 text-center text-sm text-white/60">
+            {tab === "Favorites"
+              ? "Tap a heart to save a song."
+              : "No songs found."}
+          </p>
+        )}
+      </div>
       <div
-        data-dock-exit-key="tide"
-        className="my-3 flex shrink-0 items-center gap-3 rounded-2xl bg-[#343d2d] p-3"
+        data-dock-exit-key="player"
+        className="mx-3 mt-1 flex items-center rounded-[14px] bg-[#302a2b] p-2 shadow-lg"
       >
         <Link
           href="/demo/wave/player"
-          className="flex flex-1 items-center gap-3"
+          className="flex min-w-0 flex-1 items-center gap-3"
         >
-          <div data-dock-part="cover" className="size-12 rounded-md">
-            <Art />
+          <div data-dock-part="cover" className="size-11 shrink-0 rounded-lg">
+            <Cover track={current} />
           </div>
-          <div data-dock-part="title" className="w-fit">
-            <h2 className="font-semibold">Low Tide</h2>
-            <p className="text-xs text-white/70">Kaia Moss</p>
+          <div data-dock-part="title" className="w-fit min-w-0">
+            <h2 className="truncate text-sm font-semibold">{current.title}</h2>
+            <p className="truncate text-xs text-white/70">{current.artist}</p>
           </div>
-          <ArrowUpRight className="ml-auto" size={19} />
         </Link>
-        <PlayButton compact />
+        <Transport compact />
       </div>
+      <nav className="flex justify-around py-2">
+        {tabs.map(({ name, icon: Icon }) => (
+          <button
+            key={name}
+            aria-pressed={tab === name}
+            className="flex min-h-11 w-1/3 cursor-pointer flex-col items-center justify-center gap-1 text-[11px] font-medium text-white/60 aria-pressed:text-[#ff8c82]"
+            onClick={() => setTab(name)}
+          >
+            <Icon size={21} />
+            {name}
+          </button>
+        ))}
+      </nav>
     </main>
   );
 }
 export function Detail() {
-  const [liked, setLiked] = useState(false);
+  const { track: current } = usePlayer();
   return (
     <article
-      data-dock-enter-key="tide"
-      className="flex h-full flex-col justify-between gap-4 overflow-y-auto bg-gradient-to-b from-[#454f33] to-[#131612] px-7 py-7 text-white"
+      data-dock-enter-key="player"
+      className="flex h-full flex-col justify-evenly gap-4 overflow-y-auto px-7 py-4 text-white"
+      style={{
+        background: `linear-gradient(160deg,${current.tone},#151419 82%)`,
+      }}
     >
       <header
         data-dock-controls
-        className="grid grid-cols-[40px_1fr_40px] items-center text-center text-xs tracking-widest uppercase"
+        className="grid grid-cols-[44px_1fr_44px] items-center text-center text-sm font-medium"
       >
-        <DemoBackLink aria-label="Collapse player" fallback="/demo/wave">
-          <ChevronDown size={30} />
+        <DemoBackLink
+          aria-label="Collapse player"
+          className="grid size-11 place-items-center"
+          fallback="/demo/wave"
+        >
+          <ChevronDown size={29} />
         </DemoBackLink>
         Now playing
-        <Disc3 className="justify-self-end" />
+        <AudioLines size={20} className="justify-self-center" />
       </header>
       <div
         data-dock-part="cover"
-        className="mx-auto aspect-square w-full max-w-[44vh] shrink-0 rounded-2xl shadow-xl"
+        className="mx-auto aspect-square w-full max-w-[43vh] shrink-0 rounded-xl shadow-2xl"
       >
-        <Art />
+        <Cover track={current} />
       </div>
       <section className="flex items-center justify-between">
         <div data-dock-part="title" className="w-fit">
-          <h1 className="text-3xl font-semibold tracking-tight">Low Tide</h1>
-          <p className="mt-1 text-white/70">Kaia Moss</p>
+          <h1 className="text-[26px] font-semibold tracking-tight">
+            {current.title}
+          </h1>
+          <p className="text-lg text-white/70">{current.artist}</p>
         </div>
-        <button
-          data-dock-controls
-          aria-label="Save track"
-          aria-pressed={liked}
-          className="cursor-pointer p-2"
-          onClick={() => setLiked(!liked)}
-        >
-          <Heart fill={liked ? "#ccf969" : "none"} color="#ccf969" />
-        </button>
+        <div data-dock-controls>
+          <Like track={current} />
+        </div>
       </section>
       <Controls />
     </article>

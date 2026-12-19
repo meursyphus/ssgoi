@@ -45,7 +45,7 @@ type Props = {
  * (`phoneSafeAreaFrameProps`), so the demo's bottom bars inset themselves
  * with `--safe-bottom` as they would on a real iPhone.
  */
-const NATIVE_WIDTH = 440;
+const NATIVE_WIDTH = 390;
 const NATIVE_ASPECT = 19 / 9; // matches the outer phone aspect
 /** MiniStatusBar height, in the mockup's own (unscaled) px. */
 const STATUS_BAR_HEIGHT = 22;

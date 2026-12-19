@@ -1,5 +1,6 @@
 "use client";
 import type { ReactNode } from "react";
+import { TripProvider } from "./pages";
 import type { SsgoiConfig } from "@ssgoi/react";
 import { drill } from "@ssgoi/react/view-transitions";
 import { MobileShowcaseShell } from "@/lib/components/mobile-showcase-shell";
@@ -12,7 +13,7 @@ const config: SsgoiConfig = {
       transition: drill({ type: "deck" }),
     },
     {
-      from: "/demo/roam/kyoto",
+      from: ["/demo/roam", "/demo/roam/kyoto"],
       to: "/demo/roam/kyoto/place",
       transition: drill({ type: "deck" }),
     },
@@ -20,5 +21,9 @@ const config: SsgoiConfig = {
 };
 
 export default function Layout({ children }: { children: ReactNode }) {
-  return <MobileShowcaseShell config={config}>{children}</MobileShowcaseShell>;
+  return (
+    <TripProvider>
+      <MobileShowcaseShell config={config}>{children}</MobileShowcaseShell>
+    </TripProvider>
+  );
 }

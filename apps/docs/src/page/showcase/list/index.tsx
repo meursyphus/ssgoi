@@ -233,7 +233,7 @@ export default function ShowcaseCatalog() {
         }
         style={{
           gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${
-            platform === "web" ? "520px" : "380px"
+            platform === "web" ? "520px" : "300px"
           }), 1fr))`,
         }}
       >

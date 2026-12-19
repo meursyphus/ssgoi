@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
-import { Receipt, transactions } from "@/demo/pocket/pages";
+import { transactions } from "@/demo/pocket/transactions";
+import { Receipt } from "@/demo/pocket/pages";
 
 export default async function Page({
   params,
