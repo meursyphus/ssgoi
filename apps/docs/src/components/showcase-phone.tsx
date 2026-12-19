@@ -179,10 +179,10 @@ export const ShowcasePhone = forwardRef<HTMLIFrameElement, Props>(
 
 function MiniStatusBar() {
   return (
-    <div className="relative z-10 flex h-[22px] w-full items-center justify-between bg-white px-3 pt-1 text-[9px] font-semibold leading-none text-neutral-900">
+    <div className="@container relative z-10 flex h-[22px] w-full items-center justify-between bg-white px-3 pt-1 text-[9px] font-semibold leading-none text-neutral-900">
       <span className="tabular-nums">9:41</span>
-      <div className="pointer-events-none absolute left-1/2 top-[3px] h-3 w-10 -translate-x-1/2 rounded-full bg-black" />
-      <div className="flex items-center gap-[3px]">
+      <div className="pointer-events-none absolute left-1/2 top-[3px] h-3 w-10 @max-[140px]:w-7 @max-[100px]:w-5 -translate-x-1/2 rounded-full bg-black" />
+      <div className="flex items-center gap-[3px] @max-[150px]:[&>svg:first-child]:hidden @max-[100px]:[&>svg:nth-child(2)]:hidden">
         <Signal />
         <Wifi />
         <Battery />

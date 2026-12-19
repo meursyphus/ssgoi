@@ -15,26 +15,19 @@ import { isTypingTarget } from "@/components/search/site-search";
 import {
   CATALOG,
   catalogApp,
-  onPlatform,
   parseEffectQuery,
   searchCatalog,
   suggest,
   type CatalogFilter,
-  type CatalogHit,
   type Suggestion,
 } from "@/lib/search/catalog";
-import { useShowcasePlatform, useSiteSearch } from "@/lib/state";
+import { useSiteSearch } from "@/lib/state";
 import { validateTour } from "../preview/program";
-import type { ShowcaseApp, ShowcasePlatform } from "../data";
+
 import { ShowcaseCard } from "./card";
 import { SearchField, type SearchPill } from "./search-field";
 
 const SUGGESTIONS = ["sheet", "drill", "zoom", "hero", "youtube"];
-
-const PLATFORM_LABEL: Record<ShowcasePlatform, string> = {
-  mobile: "Mobile",
-  web: "Web",
-};
 
 /** Words of `text` that are effect terms ("zoom", "bottom", "sheet"…). */
 function effectWords(text: string) {
@@ -45,10 +38,6 @@ function effectWords(text: string) {
 }
 
 export default function ShowcaseCatalog() {
-  const { platform, setPlatform } = useShowcasePlatform((s) => ({
-    platform: s.value,
-    setPlatform: s.actions.set,
-  }));
   const openSiteSearch = useSiteSearch((s) => s.actions.open);
   const canRenderLivePreviews = useCanRenderShowcasePreviews();
   const [text, setText] = useState("");
@@ -66,20 +55,9 @@ export default function ShowcaseCatalog() {
   );
   const search = useMemo(() => searchCatalog(filter), [filter]);
   const groups = useMemo(
-    () => suggest({ text, effect, app, screen }, platform),
-    [text, effect, app, screen, platform],
+    () => suggest({ text, effect, app, screen }),
+    [text, effect, app, screen],
   );
-
-  const otherPlatform: ShowcasePlatform = platform === "web" ? "mobile" : "web";
-  const { current, other } = useMemo(() => {
-    const current: CatalogHit[] = [];
-    const other: ShowcaseApp[] = [];
-    for (const hit of search.hits.values()) {
-      if (onPlatform(hit.app, platform)) current.push(hit);
-      else other.push(hit.app.showcase);
-    }
-    return { current, other };
-  }, [search, platform]);
 
   // "/" jumps to the search field (the palette leaves "/" to the catalog here).
   useEffect(() => {
@@ -115,7 +93,6 @@ export default function ShowcaseCatalog() {
     setApp(slug);
     setScreen(s.kind === "screen" ? s.screen.key : undefined);
     setText(words.join(" "));
-    if (!onPlatform(s.app, platform)) setPlatform(s.app.showcase.platforms[0]);
   };
 
   const pills: SearchPill[] = [];
@@ -153,12 +130,10 @@ export default function ShowcaseCatalog() {
   };
 
   const active = search.active;
-  const currentCount = current.length;
-  const otherCount = other.length;
+  const count = search.hits.size;
   const queryLabel = [effect, pinned?.showcase.name, deferredText.trim()]
     .filter(Boolean)
     .join(" ");
-  const hitBySlug = new Map(current.map((h) => [h.app.showcase.slug, h]));
 
   return (
     <section
@@ -167,7 +142,12 @@ export default function ShowcaseCatalog() {
     >
       <div className="flex flex-wrap items-center gap-4 border-b border-white/5 pb-5">
         <h2 className="text-xl font-semibold tracking-tight text-ink sm:text-2xl">
-          {platform === "mobile" ? "Mobile showcases" : "Web showcases"}
+          Showcase{" "}
+          {!active && (
+            <span className="ml-1 align-middle font-mono text-sm font-normal text-neutral-500">
+              {count}
+            </span>
+          )}
         </h2>
         <div className="ml-auto flex w-full items-center gap-2 sm:w-[460px]">
           <SearchField
@@ -178,139 +158,75 @@ export default function ShowcaseCatalog() {
             onRemovePill={removePill}
             groups={groups}
             onPick={onPick}
-            platform={platform}
           />
         </div>
       </div>
 
-      {/* Always mounted, so screen readers hear each new count. */}
-      <p aria-live="polite" className="sr-only">
+      <p
+        aria-live="polite"
+        className={
+          active && count ? "mt-4 text-sm text-neutral-400" : "sr-only"
+        }
+      >
         {active &&
-          announce(
-            currentCount,
-            otherCount,
-            platform,
-            otherPlatform,
-            search.effect,
-          )}
+          `${count} ${count === 1 ? "demo" : "demos"}${search.effect ? ` · looping ${search.effect}` : ""}`}
       </p>
 
-      {active && currentCount > 0 && (
-        <p className="mt-4 flex flex-wrap items-center gap-x-2 text-sm text-neutral-400">
-          <span>
-            {currentCount} {PLATFORM_LABEL[platform].toLowerCase()}{" "}
-            {currentCount === 1 ? "demo" : "demos"}
-            {search.effect && (
-              <>
-                {" "}
-                with <span className="text-orange-200">{search.effect}</span>
-                <span className="text-neutral-500">
-                  {" "}
-                  — previews loop only its moves
-                </span>
-              </>
-            )}
-          </span>
-          {otherCount > 0 && (
-            <>
-              <span aria-hidden className="text-neutral-600">
-                ·
-              </span>
-              <button
-                type="button"
-                onClick={() => setPlatform(otherPlatform)}
-                className="-my-2 py-2 text-neutral-200 underline-offset-4 transition-colors hover:text-white hover:underline"
-              >
-                {otherCount} more on {PLATFORM_LABEL[otherPlatform]} →
-              </button>
-            </>
-          )}
-        </p>
-      )}
-
       <div
-        hidden={active && currentCount === 0}
-        className={
-          "grid grid-cols-1 gap-x-6 gap-y-12 " + (active ? "mt-6" : "mt-8")
-        }
-        style={{
-          gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${
-            platform === "web" ? "520px" : "300px"
-          }), 1fr))`,
-        }}
+        hidden={active && count === 0}
+        className={`@container grid grid-flow-row-dense grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-5 sm:gap-y-10 lg:grid-cols-4 ${active ? "mt-6" : "mt-8"}`}
       >
         {/* Every card stays mounted (hidden, not unmounted), and rank is CSS
             order: remounting would reload its live iframe and strand the
             history entries its preview pushed. */}
         {CATALOG.map((a) => {
-          const here = onPlatform(a, platform);
-          const hit = hitBySlug.get(a.showcase.slug);
+          const hit = search.hits.get(a.showcase.slug);
           return (
             <ShowcaseCard
               key={a.showcase.slug}
               app={a}
-              platform={here ? platform : a.showcase.platforms[0]}
+              platform={a.showcase.platforms[0]}
               livePreview={canRenderLivePreviews}
               plan={hit?.plan ?? { mode: "tour" }}
               clip={hit?.clip ?? -1}
-              hidden={!here || (active && !hit)}
+              hidden={active && !hit}
               order={active ? hit?.rank : undefined}
             />
           );
         })}
       </div>
 
-      {active && currentCount === 0 && (
+      {active && count === 0 && (
         <div className="mx-auto mt-12 max-w-xl text-center">
-          {otherCount > 0 ? (
-            <>
-              <p className="text-balance text-sm leading-6 text-neutral-400">
-                No {PLATFORM_LABEL[platform].toLowerCase()} demo matches{" "}
-                <span className="text-neutral-100">“{queryLabel}”</span> —{" "}
-                {listNames(other)} ({PLATFORM_LABEL[otherPlatform]}){" "}
-                {otherCount === 1 ? "does" : "do"}.
-              </p>
+          <p className="text-sm leading-6 text-neutral-400">
+            No demo matches{" "}
+            <span className="text-neutral-100">“{queryLabel}”</span>. Try a
+            transition or an app name:
+          </p>
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            {SUGGESTIONS.map((word) => (
               <button
+                key={word}
                 type="button"
-                onClick={() => setPlatform(otherPlatform)}
-                className="mt-5 inline-flex min-h-10 items-center rounded-full bg-orange-500 px-5 text-sm font-semibold text-[#0e0b08] transition-colors hover:bg-orange-400"
-              >
-                Show {PLATFORM_LABEL[otherPlatform].toLowerCase()} demos
-              </button>
-            </>
-          ) : (
-            <>
-              <p className="text-sm leading-6 text-neutral-400">
-                No demo matches{" "}
-                <span className="text-neutral-100">“{queryLabel}”</span>. Try a
-                transition or an app name:
-              </p>
-              <div className="mt-4 flex flex-wrap justify-center gap-2">
-                {SUGGESTIONS.map((word) => (
-                  <button
-                    key={word}
-                    type="button"
-                    onClick={() => {
-                      setEffect(undefined);
-                      setApp(undefined);
-                      setScreen(undefined);
-                      setText(word);
-                    }}
-                    className="min-h-9 rounded-full border border-white/10 bg-white/[0.02] px-3.5 text-sm text-neutral-300 transition-colors hover:border-white/20 hover:text-neutral-100"
-                  >
-                    {word}
-                  </button>
-                ))}
-              </div>
-              <DocsSearchLink
-                query={queryLabel}
-                onOpen={(opener) => {
-                  setOpener(opener);
-                  openSiteSearch(queryLabel);
+                onClick={() => {
+                  setEffect(undefined);
+                  setApp(undefined);
+                  setScreen(undefined);
+                  setText(word);
                 }}
-              />
-            </>
-          )}
+                className="min-h-9 rounded-full border border-white/10 bg-white/[0.02] px-3.5 text-sm text-neutral-300 transition-colors hover:border-white/20 hover:text-neutral-100"
+              >
+                {word}
+              </button>
+            ))}
+          </div>
+          <DocsSearchLink
+            query={queryLabel}
+            onOpen={(opener) => {
+              setOpener(opener);
+              openSiteSearch(queryLabel);
+            }}
+          />
         </div>
       )}
     </section>
@@ -329,31 +245,6 @@ function useDevTourCheck() {
         else console.warn(line);
       }
   }, []);
-}
-
-function announce(
-  current: number,
-  other: number,
-  platform: ShowcasePlatform,
-  otherPlatform: ShowcasePlatform,
-  effect: string | null,
-) {
-  const here = PLATFORM_LABEL[platform].toLowerCase();
-  const there = PLATFORM_LABEL[otherPlatform];
-  const found =
-    current === 0
-      ? `No ${here} demo matches.`
-      : `${current} ${here} ${current === 1 ? "demo matches" : "demos match"}${
-          effect ? `, looping ${effect}` : ""
-        }.`;
-  if (!other) return found;
-  return `${found} ${other} ${current ? "more " : ""}on ${there}.`;
-}
-
-function listNames(apps: ShowcaseApp[]) {
-  const names = apps.slice(0, 2).map((a) => a.name);
-  if (apps.length > 2) return `${names.join(", ")} and ${apps.length - 2} more`;
-  return names.join(" and ");
 }
 
 function DocsSearchLink({

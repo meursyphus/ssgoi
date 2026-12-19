@@ -52,46 +52,60 @@ export function githubUrl(path: string): string {
 }
 
 export const showcases: ShowcaseApp[] = [
-  //mobile
+  // Editorial order for the mixed grid. Phones use one column and browser
+  // previews two. Keep DOM order aligned with the full-width reading order.
   youtubeMobileShowcase,
+  youtubeMusicWebShowcase,
   googlePhotosShowcase,
+
+  orbitShowcase,
+  airbnbPhotoTourShowcase,
+
+  prismShowcase,
   airBnbShowcase,
   instagramShowcase,
+
   kakaoTalkShowcase,
-  pinterestShowcase,
-  gamjaMarketShowcase,
-  materialMailShowcase,
-  voyageShowcase,
-  bananaMusicShowcase,
-  mangoBankShowcase,
-  roamShowcase,
-  roveShowcase,
-  daymarkShowcase,
-  parcelShowcase,
-  cinemaClubShowcase,
-  //web
-  youtubeMusicWebShowcase,
-  airbnbPhotoTourShowcase,
-  lumenShowcase,
-  orbitShowcase,
-  formaShowcase,
-  monoShowcase,
-  prismShowcase,
-  lumaShowcase,
-  focalShowcase,
   meridianShowcase,
+  pinterestShowcase,
+
+  formaShowcase,
+  lumaShowcase,
+
+  materialMailShowcase,
+  cinemaClubShowcase,
   tempoShowcase,
-  loomShowcase,
-  indexSupplyShowcase,
+
+  focalShowcase,
+  monoShowcase,
+
+  bananaMusicShowcase,
   mareShowcase,
+  roveShowcase,
+
+  indexSupplyShowcase,
+  nightshiftShowcase,
+
+  loomShowcase,
+  gamjaMarketShowcase,
+  mangoBankShowcase,
+
   pleatShowcase,
   toneShowcase,
-  nightshiftShowcase,
-  parcelDesktopShowcase,
+
+  daymarkShowcase,
+  lumenShowcase,
+  voyageShowcase,
+
   yuzuClubShowcase,
   silentRoomShowcase,
+
+  parcelDesktopShowcase,
   honeydropShowcase,
+
+  parcelShowcase,
   noraHaleShowcase,
+  roamShowcase,
 ];
 
 export function findShowcase(slug: string): ShowcaseApp | undefined {

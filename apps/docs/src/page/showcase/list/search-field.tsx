@@ -18,7 +18,6 @@ import type {
   Suggestion,
   SuggestionGroups,
 } from "@/lib/search/catalog";
-import type { ShowcasePlatform } from "../data";
 
 export type SearchPill = {
   id: "effect" | "app";
@@ -41,7 +40,6 @@ export function SearchField({
   onRemovePill,
   groups,
   onPick,
-  platform,
 }: {
   inputRef: Ref<HTMLInputElement>;
   value: string;
@@ -50,7 +48,6 @@ export function SearchField({
   onRemovePill: (id: SearchPill["id"]) => void;
   groups: SuggestionGroups;
   onPick: (s: Suggestion) => void;
-  platform: ShowcasePlatform;
 }) {
   const baseId = useId();
   const listId = `${baseId}-list`;
@@ -270,7 +267,6 @@ export function SearchField({
                     id={optionId(i)}
                     item={item}
                     active={i === active}
-                    platform={platform}
                     onHover={() => setActive(i)}
                     onPick={() => pick(item)}
                   />
@@ -299,14 +295,12 @@ function SuggestionRow({
   id,
   item,
   active,
-  platform,
   onHover,
   onPick,
 }: {
   id: string;
   item: Suggestion;
   active: boolean;
-  platform: ShowcasePlatform;
   onHover: () => void;
   onPick: () => void;
 }) {
@@ -321,7 +315,7 @@ function SuggestionRow({
       className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 py-1.5 data-[active]:bg-white/[0.07]"
     >
       {item.kind === "effect" ? (
-        <EffectRow item={item} platform={platform} />
+        <EffectRow item={item} />
       ) : item.kind === "app" ? (
         <AppRow item={item} />
       ) : (
@@ -331,14 +325,7 @@ function SuggestionRow({
   );
 }
 
-function EffectRow({
-  item,
-  platform,
-}: {
-  item: EffectSuggestion;
-  platform: ShowcasePlatform;
-}) {
-  const elsewhere = item.total - item.here;
+function EffectRow({ item }: { item: EffectSuggestion }) {
   return (
     <>
       <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-orange-400/10 text-orange-200">
@@ -355,12 +342,7 @@ function EffectRow({
         )}
       </span>
       <span className="shrink-0 text-right text-xs tabular-nums text-neutral-400">
-        {item.here} {item.here === 1 ? "demo" : "demos"}
-        {elsewhere > 0 && (
-          <span className="block text-[10px] text-neutral-600">
-            +{elsewhere} {platform === "mobile" ? "web" : "mobile"}
-          </span>
-        )}
+        {item.total} {item.total === 1 ? "demo" : "demos"}
       </span>
     </>
   );

@@ -101,6 +101,9 @@ export function ShowcaseCard({
   const highlight = effect ?? step?.transition ?? null;
   const path = playback.path ?? liveSrc;
 
+  // At four columns the browser frame spans half the grid. Its 16:10
+  // viewport occupies 31.25cqw before padding and browser chrome. Size
+  // the phone from the same height at its 9:19 aspect ratio.
   return (
     <Link
       href={
@@ -110,13 +113,13 @@ export function ShowcaseCard({
       }
       hidden={hidden}
       style={order === undefined ? undefined : { order }}
-      className="group flex flex-col gap-3"
+      className={`group flex min-w-0 flex-col gap-3 ${platform === "web" ? "col-span-2" : ""}`}
     >
       <div
         ref={setBox}
         className={
-          "relative flex justify-center rounded-3xl border border-white/5 bg-neutral-900/70 transition-all group-hover:border-white/15 " +
-          (platform === "web" ? "px-4 py-5 sm:px-6 sm:py-7" : "px-5 py-6")
+          "relative flex items-center justify-center overflow-hidden rounded-2xl border border-white/5 bg-neutral-900/70 transition-colors group-hover:border-white/15 sm:rounded-3xl lg:h-[calc(31.25cqw+24px)] " +
+          (platform === "web" ? "p-3 sm:p-5" : "px-3 py-4 sm:py-5")
         }
       >
         {showLive ? (
@@ -136,7 +139,7 @@ export function ShowcaseCard({
               ref={setFrame}
               src={liveSrc}
               title={`${showcase.name} preview`}
-              widthClassName="w-full max-w-[238px]"
+              widthClassName="w-full max-w-[214px] lg:max-w-[calc(14.8cqw-8px)]"
               interactive={false}
             >
               <RepositionMask playback={playback} />
@@ -145,13 +148,8 @@ export function ShowcaseCard({
         ) : (
           <ShowcasePreviewLoadingFrame platform={platform} />
         )}
-        {showcase.badge && (
-          <span className="absolute left-4 top-4 rounded-md bg-black/70 px-2 py-1 text-[11px] font-medium uppercase tracking-wider text-white/80 backdrop-blur">
-            {showcase.badge}
-          </span>
-        )}
         {program.mode !== "tour" && (
-          <span className="absolute right-4 top-4 rounded-md bg-orange-500/15 px-2 py-1 text-[11px] font-medium text-orange-200 backdrop-blur">
+          <span className="absolute right-2 top-2 max-w-[90%] truncate rounded-md bg-black/80 px-2 py-1 text-[11px] font-medium text-orange-200 backdrop-blur">
             {program.mode === "effect"
               ? `Only ${program.effect}`
               : `Only ${program.steps[0]?.toLabel ?? "this screen"}`}
@@ -159,14 +157,14 @@ export function ShowcaseCard({
         )}
       </div>
 
-      <div className="flex items-start gap-3">
+      <div className="flex items-start gap-2 sm:gap-3">
         {showcase.logo ? (
           <Image
             src={showcase.logo}
             alt=""
             width={36}
             height={36}
-            className="h-9 w-9 shrink-0 rounded-xl"
+            className="size-7 shrink-0 rounded-lg sm:size-9 sm:rounded-xl"
           />
         ) : (
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-orange-400 to-amber-300 text-sm font-semibold text-neutral-900">
@@ -174,9 +172,16 @@ export function ShowcaseCard({
           </div>
         )}
         <div className="min-w-0 flex-1">
-          <h3 className="truncate text-sm font-semibold text-neutral-100 group-hover:text-white">
-            {showcase.name}
-          </h3>
+          <div className="flex items-center gap-2">
+            <h3 className="truncate text-sm font-semibold text-neutral-100 group-hover:text-white">
+              {showcase.name}
+            </h3>
+            {showcase.badge && (
+              <span className="hidden text-[10px] font-medium uppercase tracking-wider text-neutral-500 sm:inline">
+                {showcase.badge}
+              </span>
+            )}
+          </div>
           <p
             className="mt-1 flex h-4 min-w-0 items-center gap-1.5 text-xs text-neutral-500"
             data-preview-caption=""
@@ -201,7 +206,7 @@ export function ShowcaseCard({
               </>
             )}
           </p>
-          <div className="mt-1 flex flex-wrap gap-1">
+          <div className="mt-1 flex flex-wrap gap-1 max-sm:-ml-9 max-sm:pt-1">
             {showcase.transitions.map((t) => (
               <span
                 key={t}
@@ -262,7 +267,7 @@ function ShowcasePreviewLoadingFrame({
   }
 
   return (
-    <div className="w-full max-w-[238px]">
+    <div className="w-full max-w-[214px] lg:max-w-[calc(14.8cqw-8px)]">
       <div className="relative aspect-[9/19] min-h-0 rounded-[32px] bg-gradient-to-b from-[#1c1611] to-[#0f0b08] p-[6px] shadow-[0_22px_50px_-14px_rgba(0,0,0,0.7),0_0_0_1px_rgba(255,255,255,0.04)_inset]">
         <div className="relative h-full overflow-hidden rounded-[26px] bg-white">
           <IframeLoadingOverlay visible variant="light" />

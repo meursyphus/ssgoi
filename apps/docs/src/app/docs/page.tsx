@@ -1,4 +1,3 @@
-import { ForProject } from "@/components/agent-prompt";
 import type { Metadata } from "next";
 import type { ComponentType } from "react";
 import Image from "next/image";
@@ -158,77 +157,71 @@ export default function DocsOverviewPage() {
         </ul>
       </Section>
 
-      <ForProject
-        mobile={
-          <Section
-            title="Let the motion say where the user went"
-            lead="A list going to a detail page should not look like a tab switch. Each preset carries a different spatial meaning."
-          >
-            <div className="mt-8 grid gap-10 sm:grid-cols-2">
-              <TransitionPreview
-                name="Drill"
-                description="List to detail, with depth and an obvious way back."
-                href="/docs/transitions/drill"
-                src="/readme-drill.gif"
-              />
-              <TransitionPreview
-                name="Sheet"
-                description="A focused task rises while the origin stays in view behind it."
-                href="/docs/transitions/sheet"
-                src="/blog/view-transition-api-limitations/sheet-blur-full.gif"
-              />
-            </div>
-            <p className={`mt-8 ${measure} ${prose}`}>
-              <Link href="/docs/transitions/axis" className={link}>
-                Axis
-              </Link>{" "}
-              suits ordered tabs and steps, and{" "}
-              <Link href="/docs/transitions/zoom" className={link}>
-                Zoom
-              </Link>{" "}
-              unfolds a selected card into its detail route. The{" "}
-              <Link href="/docs/transitions" className={link}>
-                full catalog
-              </Link>{" "}
-              has the rest.
-            </p>
-          </Section>
-        }
-        web={
-          <Section
-            title="Motion built around a brand"
-            lead="See how a photograph or a product shapes the transition. Use these examples to brief your agent."
-          >
-            <div className="mt-8 grid gap-6 sm:grid-cols-2">
-              <TransitionPreview
-                name="MARÉ"
-                href="/demo/mare"
-                description="A moving waterline connects the fragrance to its ingredients."
-                src="/docs/transitions/wave.gif"
-                web
-              />
-              <TransitionPreview
-                name="Index Supply"
-                href="/demo/index-supply"
-                description="A single photograph carries the selection between two layouts."
-                src="/docs/transitions/hero-index.gif"
-                web
-              />
-            </div>
-            <p className={`mt-6 ${prose}`}>
-              For a shared element, start with{" "}
-              <Link className={link} href="/docs/transitions/hero">
-                hero()
-              </Link>
-              . To design both directions yourself,{" "}
-              <Link className={link} href="/docs/custom-transitions">
-                create a transition
-              </Link>
-              .
-            </p>
-          </Section>
-        }
-      />
+      <Section
+        title="Let the motion say where the user went"
+        lead="A list going to a detail page should not look like a tab switch. Each preset carries a different spatial meaning."
+      >
+        <div className="mt-8 grid gap-10 sm:grid-cols-2">
+          <TransitionPreview
+            name="Drill"
+            description="List to detail, with depth and an obvious way back."
+            href="/docs/transitions/drill"
+            src="/readme-drill.gif"
+          />
+          <TransitionPreview
+            name="Sheet"
+            description="A focused task rises while the origin stays in view behind it."
+            href="/docs/transitions/sheet"
+            src="/blog/view-transition-api-limitations/sheet-blur-full.gif"
+          />
+        </div>
+        <p className={`mt-8 ${measure} ${prose}`}>
+          <Link href="/docs/transitions/axis" className={link}>
+            Axis
+          </Link>{" "}
+          suits ordered tabs and steps, and{" "}
+          <Link href="/docs/transitions/zoom" className={link}>
+            Zoom
+          </Link>{" "}
+          unfolds a selected card into its detail route. The{" "}
+          <Link href="/docs/transitions" className={link}>
+            full catalog
+          </Link>{" "}
+          has the rest.
+        </p>
+      </Section>
+      <Section
+        title="Motion built around a brand"
+        lead="See how a photograph or a product shapes the transition. Use these examples to brief your agent."
+      >
+        <div className="mt-8 grid gap-6 sm:grid-cols-2">
+          <TransitionPreview
+            name="MARÉ"
+            href="/demo/mare"
+            description="A moving waterline connects the fragrance to its ingredients."
+            src="/docs/transitions/wave.gif"
+            web
+          />
+          <TransitionPreview
+            name="Index Supply"
+            href="/demo/index-supply"
+            description="A single photograph carries the selection between two layouts."
+            src="/docs/transitions/hero-index.gif"
+            web
+          />
+        </div>
+        <p className={`mt-6 ${prose}`}>
+          For a shared element, start with{" "}
+          <Link className={link} href="/docs/transitions/hero">
+            hero()
+          </Link>
+          . To design both directions yourself,{" "}
+          <Link className={link} href="/docs/custom-transitions">
+            create a transition
+          </Link>
+          .
+        </p>
+      </Section>
       <Section
         title="Routers and browsers it runs on"
         lead="SSGOI watches the DOM lifecycle your framework already drives, so routing and SSR behave exactly as they did before."

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { Check, Copy, Monitor, Smartphone, Terminal } from "lucide-react";
 import { useShowcasePlatform, type ShowcasePlatform } from "@/lib/state";
 import { Link } from "@/lib/link";
@@ -11,20 +11,9 @@ const check = "Test navigation, Back and reduced motion. Explain your choices.";
 
 const tasks = {
   mobile:
-    "Inspect my routes and implement SSGOI transitions. Start with drill(), sheet() and axis(). Use more specific presets where they fit, and honor my explicit choices.",
-  web: "Study my site’s typography, imagery and layout. Create an original SSGOI transition with defineTransition() that fits the brand. Design both directions.",
+    "Choose and implement SSGOI presets for my routes. Start with drill(), sheet() and axis(). Honor my choices.",
+  web: "Study my site’s typography, imagery and layout. Build original motion for my brand with defineTransition() in both directions.",
 };
-
-export function ForProject({
-  mobile,
-  web,
-}: {
-  mobile: ReactNode;
-  web: ReactNode;
-}) {
-  const platform = useShowcasePlatform((s) => s.value);
-  return platform === "mobile" ? mobile : web;
-}
 
 export function PlatformSwitch() {
   const { value, set } = useShowcasePlatform((s) => ({
@@ -58,10 +47,10 @@ export function PlatformSwitch() {
 
 function CopyPrompt({
   prompt,
-  small = false,
+  mode,
 }: {
   prompt: string;
-  small?: boolean;
+  mode?: ShowcasePlatform;
 }) {
   const [status, setStatus] = useState<"ready" | "copied" | "manual">("ready");
   async function copy() {
@@ -78,19 +67,24 @@ function CopyPrompt({
       <button
         type="button"
         onClick={copy}
+        aria-label={mode ? `Copy ${mode} prompt` : "Copy preset prompt"}
         aria-live="polite"
-        className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-full text-sm font-semibold transition-colors ${small ? "border border-line-strong px-3.5 py-2 text-ink hover:bg-raised" : "bg-orange-500 px-4 py-2.5 text-[#120b04] hover:bg-orange-400"}`}
+        className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-full text-sm font-semibold transition-colors ${mode ? "bg-orange-500 px-3.5 py-2 text-[#120b04] hover:bg-orange-400" : "border border-line-strong px-3.5 py-2 text-ink hover:bg-raised"}`}
       >
         {status === "copied" ? (
           <Check size={15} aria-hidden />
         ) : (
           <Copy size={15} aria-hidden />
         )}
-        {status === "copied"
-          ? "Copied"
-          : small
-            ? "Copy preset prompt"
-            : "Copy agent prompt"}
+        {status === "copied" ? (
+          "Copied"
+        ) : mode ? (
+          <>
+            Copy<span className="hidden min-[390px]:inline"> prompt</span>
+          </>
+        ) : (
+          "Copy preset prompt"
+        )}
       </button>
       {status === "manual" && (
         <label className="w-full text-sm text-ink-soft">
@@ -111,51 +105,62 @@ function CopyPrompt({
 export function PresetPrompt({ name, args }: { name: string; args: string }) {
   const call = args ? `${name}({ ${args} })` : `${name}()`;
   const prompt = `${setup} I chose ${call}. Read https://ssgoi.dev/llms/transitions/${name}.txt and implement this specific preset and configuration for the flow I describe. Check the installed version, route rules and required markup. If the target flow is ambiguous, ask which routes I mean. ${check}`;
-  return <CopyPrompt key={call} prompt={prompt} small />;
+  return <CopyPrompt key={call} prompt={prompt} />;
 }
 
-export function AgentPanel({ mode }: { mode?: ShowcasePlatform }) {
-  const selected = useShowcasePlatform((s) => s.value);
-  const platform = mode ?? selected;
-  const guide = `/llms/${platform}.txt`;
-  const prompt = `Read https://ssgoi.dev/llms.txt and https://ssgoi.dev${guide}. ${tasks[platform]} ${check}`;
+function PromptRow({ mode }: { mode: ShowcasePlatform }) {
+  const mobile = mode === "mobile";
+  const Icon = mobile ? Smartphone : Monitor;
+  const guide = `/llms/${mode}.txt`;
+  const prompt = `Read https://ssgoi.dev/llms.txt and https://ssgoi.dev${guide}. ${tasks[mode]} ${check}`;
   return (
-    <section
-      aria-label="Coding agent prompt"
-      className="rounded-2xl border border-line-strong bg-panel p-5 sm:p-6"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className="inline-flex items-center gap-2 font-mono text-xs text-ink-dim">
-          <Terminal size={16} className="text-brand" aria-hidden /> Coding agent
-        </span>
-        {!mode && <PlatformSwitch />}
+    <div className="py-4 sm:py-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="flex items-center gap-2 text-sm sm:text-[15px] font-semibold tracking-tight text-ink">
+          <Icon size={17} className="shrink-0 text-ink-dim" aria-hidden />
+          {mobile ? "Mobile apps" : "Brand websites"}
+        </h3>
+        <CopyPrompt mode={mode} prompt={prompt} />
       </div>
-      <p
-        className="my-5 text-[15px] leading-relaxed text-ink-soft"
-        aria-live="polite"
-      >
+      <p className="mt-2 text-sm leading-relaxed text-ink-soft">
         Read{" "}
         <a
-          className="font-mono text-sm text-brand-soft hover:underline"
           href="/llms.txt"
+          className="font-mono text-[13px] text-brand-soft hover:underline"
         >
           llms.txt
         </a>{" "}
         and{" "}
         <a
-          className="font-mono text-sm text-brand-soft hover:underline"
           href={guide}
+          className="font-mono text-[13px] text-brand-soft hover:underline"
         >
-          {platform}.txt
+          {mode}.txt
         </a>
-        . {tasks[platform]} {check}
+        . {tasks[mode]} {check}
       </p>
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-        <CopyPrompt key={platform} prompt={prompt} />
-        <span className="text-xs text-ink-faint">
-          Paste into your coding agent
-        </span>
+    </div>
+  );
+}
+
+export function AgentPanel({ mode }: { mode?: ShowcasePlatform }) {
+  return (
+    <section
+      aria-label="Coding agent prompts"
+      className="divide-y divide-line-strong rounded-2xl border border-line-strong bg-panel px-4 sm:px-6"
+    >
+      <div className="flex items-center gap-2 py-4 font-mono text-xs text-ink-dim">
+        <Terminal size={16} className="text-brand" aria-hidden />
+        Paste into your coding agent
       </div>
+      {mode ? (
+        <PromptRow key={mode} mode={mode} />
+      ) : (
+        <>
+          <PromptRow mode="mobile" />
+          <PromptRow mode="web" />
+        </>
+      )}
     </section>
   );
 }

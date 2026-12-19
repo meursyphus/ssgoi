@@ -240,18 +240,13 @@ export function searchCatalog(filter: CatalogFilter): CatalogSearch {
   };
 }
 
-export function onPlatform(app: CatalogApp, platform: ShowcasePlatform) {
-  return app.showcase.platforms.includes(platform);
-}
-
 /* ------------------------------------------------------------ suggestions */
 
 export type EffectSuggestion = {
   kind: "effect";
   effect: string;
   synonyms: string[];
-  /** Demos playing it on the current platform / on any platform. */
-  here: number;
+  /** All demos playing this effect. */
   total: number;
 };
 
@@ -320,35 +315,24 @@ const SCREEN_ITEMS = CATALOG.flatMap((app) =>
   })),
 );
 
-function countEffect(effect: string, platform?: ShowcasePlatform) {
-  return CATALOG.filter(
-    (a) => a.effects.includes(effect) && (!platform || onPlatform(a, platform)),
-  ).length;
+function countEffect(effect: string) {
+  return CATALOG.filter((app) => app.effects.includes(effect)).length;
 }
 
 function parsed(tokens: string[]): ParsedQuery {
   return { tokens, full: tokens.join("") };
 }
 
-/** Rows whose doc matches `q`, best first, current platform first on ties. */
+/** Rows whose doc matches `q`, best first, catalog order on ties. */
 function matching<T>(
   items: readonly T[],
   docOf: (item: T) => PreparedDoc,
-  appOf: (item: T) => CatalogApp | null,
   q: ParsedQuery,
-  platform: ShowcasePlatform,
 ): T[] {
-  const here = (item: T) => {
-    const app = appOf(item);
-    return app ? Number(onPlatform(app, platform)) : 0;
-  };
   return items
     .map((item, i) => ({ item, i, m: scoreDoc(docOf(item), q) }))
     .filter((x) => x.m)
-    .sort(
-      (a, b) =>
-        b.m!.score - a.m!.score || here(b.item) - here(a.item) || a.i - b.i,
-    )
+    .sort((a, b) => b.m!.score - a.m!.score || a.i - b.i)
     .map((x) => x.item);
 }
 
@@ -358,10 +342,7 @@ function matching<T>(
  * typed ("zo" → zoom), apps for the words before it, and that app's screens
  * for the last word.
  */
-export function suggest(
-  filter: CatalogFilter,
-  platform: ShowcasePlatform,
-): SuggestionGroups {
+export function suggest(filter: CatalogFilter): SuggestionGroups {
   const q = parseQuery(filter.text);
   const typing = q.tokens.length > 0;
   const last = typing ? parsed(q.tokens.slice(-1)) : null;
@@ -370,7 +351,6 @@ export function suggest(
     kind: "effect",
     effect,
     synonyms: (TRANSITION_TERMS[effect] ?? []).slice(0, 3),
-    here: countEffect(effect, platform),
     total: countEffect(effect),
   });
   const withEffect = (app: CatalogApp) =>
@@ -384,25 +364,22 @@ export function suggest(
             matching(
               CATALOG_EFFECTS,
               (e) => EFFECT_DOCS[CATALOG_EFFECTS.indexOf(e)],
-              () => null,
               query,
-              platform,
             );
           const full = byName(q);
           return full.length || !last || !head ? full : byName(last);
         })()
       : [...CATALOG_EFFECTS];
     effects = names.map(effectOf);
-    if (!typing) effects.sort((a, b) => b.here - a.here || b.total - a.total);
+    if (!typing) effects.sort((a, b) => b.total - a.total);
     effects = effects.filter((e) => e.total > 0).slice(0, typing ? 5 : 12);
   }
 
   const appDoc = (app: CatalogApp) => APP_DOCS[app.order];
-  let appRows = CATALOG.filter((a) => onPlatform(a, platform));
+  let appRows = CATALOG;
   if (typing) {
-    appRows = matching(CATALOG, appDoc, (a) => a, q, platform);
-    if (!appRows.length && head)
-      appRows = matching(CATALOG, appDoc, (a) => a, head, platform);
+    appRows = matching(CATALOG, appDoc, q);
+    if (!appRows.length && head) appRows = matching(CATALOG, appDoc, head);
   }
   const apps: AppSuggestion[] = appRows
     .filter((a) => a.showcase.slug !== filter.app && withEffect(a))
@@ -410,9 +387,7 @@ export function suggest(
     .map((app) => ({
       kind: "app",
       app,
-      platform: onPlatform(app, platform)
-        ? platform
-        : app.showcase.platforms[0],
+      platform: app.showcase.platforms[0],
     }));
 
   let screens: ScreenSuggestion[] = [];
@@ -420,26 +395,18 @@ export function suggest(
     const allowed = (item: (typeof SCREEN_ITEMS)[number]) =>
       (!filter.app || item.app.showcase.slug === filter.app) &&
       (!filter.effect || item.screen.transition === filter.effect);
-    let rows = matching(
-      SCREEN_ITEMS.filter(allowed),
-      (item) => item.doc,
-      (item) => item.app,
-      q,
-      platform,
-    );
+    let rows = matching(SCREEN_ITEMS.filter(allowed), (item) => item.doc, q);
     if (!rows.length && head && last) {
       // "youtube wat": the last word among the screens of the apps named first.
       const named = new Set(
-        matching(CATALOG, appDoc, (a) => a, head, platform).map((a) => a.order),
+        matching(CATALOG, appDoc, head).map((a) => a.order),
       );
       rows = matching(
         SCREEN_ITEMS.filter(
           (item) => allowed(item) && named.has(item.app.order),
         ),
         (item) => item.doc,
-        (item) => item.app,
         last,
-        platform,
       );
     }
     screens = rows.slice(0, 6).map((item) => ({
