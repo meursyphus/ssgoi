@@ -13,6 +13,7 @@ import {
   useLoadSlot,
   useOnScreen,
   usePreviewTour,
+  useReleasable,
   type PreviewPlayback,
 } from "../preview/use-preview-tour";
 import type { ShowcaseApp, ShowcasePlatform } from "../data";
@@ -39,8 +40,11 @@ export function ShowcaseCard({
     mask: true,
   });
   // The iframe is created only when no other preview is "out" (see
-  // `acquireLoad`), so its back can always find the entry it came from.
-  const showLive = useLoadSlot(livePreview && near, playback.ready);
+  // `acquireLoad`), so its back can always find the entry it came from. It
+  // is removed again once the card is far away, so the page never runs more
+  // than the previews around the viewport.
+  const releasable = useReleasable(box, playback);
+  const showLive = useLoadSlot(livePreview && near, playback.ready, releasable);
   const path = playback.path ?? program.start;
 
   // At four columns the browser frame spans half the grid. Its 16:10

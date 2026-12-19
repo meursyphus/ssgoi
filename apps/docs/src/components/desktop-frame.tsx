@@ -15,7 +15,7 @@ type Props = {
   /** Tailwind classes that size the outer window. Default fills container. */
   widthClassName?: string;
   className?: string;
-  /** If false, the iframe is pointer-events:none. */
+  /** If false, the iframe is pointer-events:none and inert. */
   interactive?: boolean;
   /**
    * If true (default), iframe renders at NATIVE_WIDTH viewport and is scaled
@@ -124,6 +124,10 @@ export const DesktopFrame = forwardRef<HTMLIFrameElement, Props>(
               src={src}
               title={title}
               tabIndex={-1}
+              // A preview is watched, not used: `inert` keeps focus, text
+              // selection, find-in-page and assistive tech out of the demo
+              // as well (pointer-events alone only stops the pointer).
+              inert={!interactive}
               // Not lazy: the preview scheduler creates this iframe only when
               // it is near the viewport, and WebKit keeps a lazy iframe's
               // pushState out of the session history (its back would then

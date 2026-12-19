@@ -12,6 +12,7 @@ import {
   useLoadSlot,
   useOnScreen,
   usePreviewTour,
+  useReleasable,
 } from "@/page/showcase/preview/use-preview-tour";
 
 type Props = {
@@ -78,8 +79,10 @@ export function TransitionDemo({
     name: `demo:${title}`,
     active: want && onScreen && playing && docVisible,
   });
-  // Created only while no other preview is "out" (see `acquireLoad`).
-  const show = useLoadSlot(want, playback.ready);
+  // Created only while no other preview is "out" (see `acquireLoad`), and
+  // removed again once it is far from the viewport.
+  const releasable = useReleasable(container, playback);
+  const show = useLoadSlot(want, playback.ready, releasable);
 
   return (
     <div ref={setContainer} className="flex w-full flex-col items-center">

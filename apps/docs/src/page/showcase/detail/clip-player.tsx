@@ -16,6 +16,7 @@ import {
   useLoadSlot,
   useOnScreen,
   usePreviewTour,
+  useReleasable,
 } from "../preview/use-preview-tour";
 import type { ShowcaseClip, ShowcasePlatform } from "../data";
 
@@ -55,13 +56,25 @@ export function ClipPlayer({
     active: onScreen && docVisible,
     hold: status === "paused",
   });
-  // Created only while no other clip is "out" (see `acquireLoad`).
-  const live = useLoadSlot(near, playback.ready);
+  // Created only while no other clip is "out" (see `acquireLoad`), and
+  // removed again once it is far from the viewport.
+  const releasable = useReleasable(box, playback);
+  const live = useLoadSlot(near, playback.ready, releasable);
 
   const post = useCallback(
     (msg: object) => frame?.contentWindow?.postMessage(msg, "*"),
     [frame],
   );
+  // A frame that was removed and loaded again starts at 1x: give it the
+  // dock's rate back.
+  useEffect(() => {
+    if (!playback.ready || rate === 1) return;
+    post({
+      type: showcaseFrameProtocol.messages.host,
+      command: "rate",
+      payload: rate,
+    });
+  }, [playback.ready, post, rate]);
   const sendHost = (command: string, payload?: number) =>
     post({ type: showcaseFrameProtocol.messages.host, command, payload });
 
@@ -171,7 +184,12 @@ function useFrameStatus(frame: HTMLIFrameElement | null) {
         setStatus(data.status as DockController["status"]);
     }
     window.addEventListener("message", onMessage);
-    return () => window.removeEventListener("message", onMessage);
+    return () => {
+      window.removeEventListener("message", onMessage);
+      // A removed frame reports nothing more: do not keep its last status
+      // (a stale "paused" would hold the next frame's loop forever).
+      setStatus("idle");
+    };
   }, [frame]);
   return status;
 }
