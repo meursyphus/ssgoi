@@ -1,12 +1,15 @@
 import type { ShowcaseApp } from "@/page/showcase/types";
 import type { SearchDoc, SearchPlatform } from "./types";
 
-/**
- * Other names people type for a demo, keyed by showcase slug. Kept here rather
- * than in each demo's showcase.ts so the catalog and the palette share one
- * table and demo authors never have to think about search.
- */
+/** Other names people type for a demo, keyed by showcase slug. */
 export const DEMO_ALIASES: Record<string, string[]> = {
+  parcel: ["parcels", "shipping", "tracking", "delivery", "adaptive"],
+  "cinema-club": ["video", "movie", "miniplayer", "my list"],
+  daymark: ["calendar", "agenda", "appointments"],
+  rove: ["uber", "lyft", "taxi", "rideshare"],
+  "banana-music": ["apple music", "wave", "player"],
+  "mango-bank": ["monzo", "pocket", "banking"],
+  roam: ["wanderlog", "itinerary"],
   "youtube-mobile": ["youtube", "yt"],
   "youtube-music-web": ["youtube music", "yt music"],
   "google-photos": ["google photo"],
@@ -106,7 +109,25 @@ export const TRANSITION_TERMS: Record<string, string[]> = {
     "overlay",
     "popup",
   ],
-  drill: ["push", "stack", "depth"],
+  drill: ["push", "stack", "depth", "deck"],
+  iris: ["circle", "aperture", "lens"],
+  curtain: ["wordmark"],
+  container: ["container transform", "material", "m3"],
+  mosaic: ["tiles", "pixel"],
+  wipe: ["before after", "compare"],
+  panel: ["bottom panel", "map"],
+  wave: ["crest", "water", "curved reveal"],
+  folio: ["book cover", "spine", "hinge"],
+  rail: ["divider", "color bar"],
+  portal: ["framed dissolve", "scene change"],
+  aperture: ["shutter", "film gate"],
+  cascade: ["stagger", "menu"],
+  parallax: ["background", "scenery"],
+  ribbon: ["bands", "stripes"],
+  blind: ["shutters", "slats"],
+  split: ["seam", "panels"],
+  dock: ["mini player", "now playing"],
+  unfold: ["receipt", "row"],
   axis: ["tab", "tabs", "shared axis"],
   slide: ["tab", "tabs", "swipe", "carousel"],
   zoom: ["expand", "card"],

@@ -10,6 +10,7 @@ import {
   sheet,
   zoom,
 } from "@ssgoi/react/view-transitions";
+import { WishlistPicker } from "../shared/wishlist-picker";
 import { MobileShowcaseShell } from "@/lib/components/mobile-showcase-shell";
 
 const BASE = "/demo/air-bnb";
@@ -68,7 +69,7 @@ export function AirBnbLayoutClient({ children }: { children: ReactNode }) {
       contentClassName="bg-white"
       withTransitionBoundary={false}
     >
-      {children}
+      <WishlistPicker>{children}</WishlistPicker>
     </MobileShowcaseShell>
   );
 }

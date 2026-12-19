@@ -6,7 +6,6 @@ export const yuzuClubShowcase: ShowcaseApp = {
   tagline: "Jaemin transition — flavor pages pop in tiny and unwind",
   platforms: ["web"],
   category: "Lifestyle",
-  badge: "New",
   logo: "/yuzu-club-icon.svg",
   demoOrigin: "/demo/yuzu-club",
   transitions: ["jaemin"],

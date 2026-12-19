@@ -19,6 +19,7 @@ export interface BlindOptions {
   blindCount?: number;
   direction?: "horizontal" | "vertical";
   blindColor?: string;
+  alternating?: boolean;
 }
 
 function makeBlinds(
@@ -27,7 +28,8 @@ function makeBlinds(
   direction: "horizontal" | "vertical",
   color: string,
   initial: "hidden" | "closed",
-  origin: "left" | "right",
+  firstOrigin: "left" | "right",
+  alternating: boolean,
 ): { container: HTMLDivElement; blinds: HTMLDivElement[] } {
   const parentStyle = window.getComputedStyle(host);
   if (parentStyle.position === "static") {
@@ -48,6 +50,12 @@ function makeBlinds(
 
   const blinds: HTMLDivElement[] = [];
   for (let i = 0; i < count; i++) {
+    const origin =
+      alternating && i % 2
+        ? firstOrigin === "left"
+          ? "right"
+          : "left"
+        : firstOrigin;
     const blind = document.createElement("div");
     if (direction === "horizontal") {
       const size = 100 / count;
@@ -112,6 +120,7 @@ export const blind = (options: BlindOptions = {}) => {
         blindColor,
         "hidden",
         "left",
+        !!options.alternating,
       );
       toEl.style.position = "relative";
       toEl.style.zIndex = "0";
@@ -122,6 +131,7 @@ export const blind = (options: BlindOptions = {}) => {
         blindColor,
         "closed",
         "right",
+        !!options.alternating,
       );
       onCleanup?.(() => {
         fromData.container.remove();
@@ -184,6 +194,14 @@ export const blind = (options: BlindOptions = {}) => {
       const outPhase = new MultiAnimation(out, { mode: "parallel" });
       const inPhase = new MultiAnimation(inAnims, { mode: "parallel" });
 
+      // Both pages have their own slats. Once the first set has closed,
+      // the incoming slats must be on top while they retract. The previous
+      // stacking order kept a solid black sheet above the entire reveal.
+      inPhase.set({ startAt: { after: outPhase, at: "settled" } });
+      outPhase.onComplete = () => {
+        if (fromEl.style.zIndex === "1000" && to.style.zIndex === "0")
+          to.style.zIndex = "1001";
+      };
       const animation = new MultiAnimation(
         { out: outPhase, in: inPhase },
         { mode: "sequence" },
@@ -191,6 +209,8 @@ export const blind = (options: BlindOptions = {}) => {
       animation.onDispose = (disposal) => {
         toContainer.remove();
         fromContainer.remove();
+        if (disposal.owns(to) && to.style.zIndex === "1001")
+          to.style.zIndex = "";
         if (disposal.owns(fromEl)) {
           fromEl.style.zIndex = "";
           fromEl.style.position = "";

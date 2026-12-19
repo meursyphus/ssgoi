@@ -1,0 +1,20 @@
+# SSGOI rail transition
+
+The leading edge pushes the catalog aside. The trailing edge uncovers the next view without stretching its type.
+
+Set options.color to an opaque CSS color. The default is #ff4928. Clip the moving boundary inside a positioned shell.
+
+```ts
+import { rail } from "@ssgoi/react/view-transitions";
+
+const config = {
+  transitions: [
+    { from: "/demo/tone", to: "/demo/tone/studio", transition: rail({ options: { color: "#ff4928" } }) },
+  ],
+};
+```
+
+Choose panel when a single control surface changes height over a persistent map.
+
+Demo: https://ssgoi.dev/demo/tone
+Route rules: https://ssgoi.dev/llms/route-rules.txt

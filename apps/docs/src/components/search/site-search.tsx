@@ -23,7 +23,7 @@ function isTopWindow() {
 }
 
 /** True for inputs, textareas, selects and contenteditable regions. */
-export function isTypingTarget(target: EventTarget | null) {
+function isTypingTarget(target: EventTarget | null) {
   if (!(target instanceof HTMLElement)) return false;
   if (target.isContentEditable) return true;
   const tag = target.tagName;
@@ -47,10 +47,10 @@ export function SiteSearch() {
     () => false,
   );
   if (!topWindow || isDemoPath(pathname)) return null;
-  return <SiteSearchHost pathname={pathname} />;
+  return <SiteSearchHost />;
 }
 
-function SiteSearchHost({ pathname }: { pathname: string }) {
+function SiteSearchHost() {
   const { open, actions } = useSiteSearch((s) => ({
     open: s.open,
     actions: s.actions,
@@ -94,14 +94,7 @@ function SiteSearchHost({ pathname }: { pathname: string }) {
         actions.toggle();
         return;
       }
-      // "/" belongs to the catalog's own search on the landing page.
-      if (
-        e.key === "/" &&
-        !mod &&
-        !e.altKey &&
-        pathname !== "/" &&
-        !isTypingTarget(e.target)
-      ) {
+      if (e.key === "/" && !mod && !e.altKey && !isTypingTarget(e.target)) {
         e.preventDefault();
         setOpener(document.activeElement);
         actions.open();
@@ -109,7 +102,7 @@ function SiteSearchHost({ pathname }: { pathname: string }) {
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [actions, pathname]);
+  }, [actions]);
 
   return Dialog ? <Dialog /> : null;
 }

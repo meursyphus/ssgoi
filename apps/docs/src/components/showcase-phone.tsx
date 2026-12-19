@@ -45,7 +45,7 @@ type Props = {
  * (`phoneSafeAreaFrameProps`), so the demo's bottom bars inset themselves
  * with `--safe-bottom` as they would on a real iPhone.
  */
-const NATIVE_WIDTH = 440;
+const NATIVE_WIDTH = 390;
 const NATIVE_ASPECT = 19 / 9; // matches the outer phone aspect
 /** MiniStatusBar height, in the mockup's own (unscaled) px. */
 const STATUS_BAR_HEIGHT = 22;
@@ -142,12 +142,12 @@ export const ShowcasePhone = forwardRef<HTMLIFrameElement, Props>(
       >
         <div className="relative aspect-[9/19] min-h-0 rounded-[32px] bg-gradient-to-b from-[#1c1611] to-[#0f0b08] p-[6px] shadow-[0_22px_50px_-14px_rgba(0,0,0,0.7),0_0_0_1px_rgba(255,255,255,0.04)_inset]">
           <div className="pointer-events-none absolute inset-[6px] rounded-[26px] ring-1 ring-white/5" />
-          {/* overflow-clip, not hidden: a hidden box is still a scroll
-              container, and scrolling the iframe into view used to scroll it,
-              sliding the status bar up. */}
+          {/* Clip the status bar and composited iframe as one screen, even
+              when the iframe promotes a moving page to its own layer.
+              overflow-clip keeps this wrapper out of scroll restoration. */}
           <div
             ref={screenRef}
-            className="relative h-full w-full overflow-clip rounded-[26px] bg-white"
+            className="relative h-full w-full isolate overflow-clip rounded-[26px] bg-white [clip-path:inset(0_round_26px)]"
           >
             <MiniStatusBar />
             <iframe
@@ -179,10 +179,10 @@ export const ShowcasePhone = forwardRef<HTMLIFrameElement, Props>(
 
 function MiniStatusBar() {
   return (
-    <div className="relative z-10 flex h-[22px] w-full items-center justify-between bg-white px-3 pt-1 text-[9px] font-semibold leading-none text-neutral-900">
+    <div className="@container relative z-10 flex h-[22px] w-full items-center justify-between bg-white px-3 pt-1 text-[9px] font-semibold leading-none text-neutral-900">
       <span className="tabular-nums">9:41</span>
-      <div className="pointer-events-none absolute left-1/2 top-[3px] h-3 w-10 -translate-x-1/2 rounded-full bg-black" />
-      <div className="flex items-center gap-[3px]">
+      <div className="pointer-events-none absolute left-1/2 top-[3px] h-3 w-10 @max-[140px]:w-7 @max-[100px]:w-5 -translate-x-1/2 rounded-full bg-black" />
+      <div className="flex items-center gap-[3px] @max-[150px]:[&>svg:first-child]:hidden @max-[100px]:[&>svg:nth-child(2)]:hidden">
         <Signal />
         <Wifi />
         <Battery />

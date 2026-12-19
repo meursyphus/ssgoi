@@ -1,0 +1,20 @@
+# SSGOI wave transition
+
+A wave rises from the bottom edge. Its height tapers as it reaches the opposite side. Back restores the original page along the same curve.
+
+The up direction starts at the bottom. Down starts at the top.
+
+```ts
+import { wave } from "@ssgoi/react/view-transitions";
+
+const config = {
+  transitions: [
+    { from: "/demo/mare", to: "/demo/mare/notes", transition: wave({ type: "up" }) },
+  ],
+};
+```
+
+Skip decorative motion for frequently repeated tasks. Use wipe for precise before-and-after comparisons.
+
+Demo: https://ssgoi.dev/demo/mare
+Route rules: https://ssgoi.dev/llms/route-rules.txt

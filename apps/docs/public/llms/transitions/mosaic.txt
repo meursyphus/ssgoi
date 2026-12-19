@@ -1,0 +1,20 @@
+# SSGOI mosaic transition
+
+Reveal a project through a grid of colored tiles. Tile groups cover the viewport in a repeatable order. The pages swap under full coverage. Back reverses the pattern.
+
+Set options.color to an opaque CSS color. The default is #ff5315. Keep persistent navigation outside the boundary.
+
+```ts
+import { mosaic } from "@ssgoi/react/view-transitions";
+
+const config = {
+  transitions: [
+    { from: "/demo/prism", to: "/demo/prism/project", transition: mosaic({ options: { color: "#ff5315" } }) },
+  ],
+};
+```
+
+Avoid frequent navigation and transparent tile colors.
+
+Demo: https://ssgoi.dev/demo/prism
+Route rules: https://ssgoi.dev/llms/route-rules.txt

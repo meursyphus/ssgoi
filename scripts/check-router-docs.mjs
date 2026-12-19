@@ -72,6 +72,18 @@ assert(
   "Section links leaked into page pagination",
 );
 const llms = readFileSync(join(root, "apps/docs/public/llms.txt"), "utf8");
+for (const [mode, expected] of [
+  ["mobile", ["drill()", "sheet()", "axis()", "dock()", "panel()"]],
+  ["web", ["defineTransition()", "hero()", "custom-transitions.txt"]],
+]) {
+  const path = `llms/${mode}.txt`;
+  assert(llms.includes(`https://ssgoi.dev/${path}`), `Missing agent entry for ${mode}`);
+  const guide = readFileSync(join(root, "apps/docs/public", path), "utf8");
+  for (const token of expected) assert(guide.includes(token), `${path} is missing ${token}`);
+  for (const [, file] of guide.matchAll(/https:\/\/ssgoi\.dev\/(llms[\w./-]*\.txt)/g)) {
+    assert(existsSync(join(root, "apps/docs/public", file)), `Broken ${path} link to ${file}`);
+  }
+}
 assert(llms.includes("Next.js App Router"));
 assert(llms.includes('import { Ssgoi, SsgoiLayoutBoundary, type SsgoiFramework } from "@ssgoi/react";'));
 assert(llms.includes("useRoute:"));

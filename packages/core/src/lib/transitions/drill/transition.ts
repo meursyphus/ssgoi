@@ -67,6 +67,7 @@ export const drill = (options: DrillOptions = {}) => {
               "";
             from.style.transform = "";
             from.style.opacity = "";
+            if (options.type === "deck") from.style.clipPath = "";
             from.style.pointerEvents = "";
             from.style.zIndex = "";
           },
@@ -83,6 +84,7 @@ export const drill = (options: DrillOptions = {}) => {
               "";
             to.style.transform = "";
             to.style.opacity = "";
+            if (options.type === "deck") to.style.clipPath = "";
             // `to` is the surviving page; clear the stacking props prepare set on
             // it (unmount mode gives the persistent `to` node no other cleanup).
             // Guard: if a follow-up navigation already re-claimed this node (e.g.

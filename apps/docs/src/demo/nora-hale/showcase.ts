@@ -6,7 +6,6 @@ export const noraHaleShowcase: ShowcaseApp = {
   tagline: "Strip transition — portfolio pages flip like printed pages",
   platforms: ["web"],
   category: "Portfolio",
-  badge: "New",
   logo: "/nora-hale-icon.svg",
   demoOrigin: "/demo/nora-hale",
   transitions: ["strip"],

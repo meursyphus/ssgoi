@@ -26,6 +26,7 @@ export type MailboxId =
   | "sent"
   | "drafts"
   | "all"
+  | "archive"
   | "trash";
 
 export type MoveTarget = "archive" | "trash" | "restore";
@@ -46,6 +47,7 @@ export type MailboxGroups = { categories: Mailbox[]; labels: Mailbox[] };
 
 export type MailSimple = {
   id: string;
+  location: "inbox" | "archive" | "trash";
   sender: string;
   senderInitial: string;
   /** tailwind background-color class for the avatar circle */

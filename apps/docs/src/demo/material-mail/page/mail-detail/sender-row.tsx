@@ -1,28 +1,53 @@
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { ChevronDown, Reply } from "lucide-react";
 import { Link } from "@/lib/link";
 import type { MailDetail } from "@/demo/material-mail/state/mail";
+
+import { useMailSession } from "../layout/session";
 
 const BASE = "/demo/material-mail";
 
 export function SenderRow({ mail }: { mail: MailDetail }) {
   const [open, setOpen] = useState(false);
+  const { returnFocusRef } = useMailSession();
+  const anchor = useRef<HTMLAnchorElement>(null);
+  useLayoutEffect(() => {
+    if (returnFocusRef.current === mail.id) {
+      returnFocusRef.current = null;
+      anchor.current?.focus({ preventScroll: true });
+    }
+  }, [mail.id, returnFocusRef]);
 
   return (
     <div className="px-4">
       <div className="flex items-start gap-3">
-        <div
+        <Link
+          ref={anchor}
+          href={`${BASE}/contact/${mail.id}`}
+          data-container-exit-key={`sender-${mail.id}`}
+          aria-label={`View ${mail.fromName} profile`}
+          onClick={() => {
+            returnFocusRef.current = mail.id;
+          }}
+          scroll={false}
           className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[15px] font-semibold text-white ${mail.senderColor}`}
         >
           {mail.senderInitial}
-        </div>
+        </Link>
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline gap-2">
-            <span className="truncate text-[15px] font-medium text-neutral-900">
+            <Link
+              href={`${BASE}/contact/${mail.id}`}
+              scroll={false}
+              onClick={() => {
+                returnFocusRef.current = mail.id;
+              }}
+              className="truncate text-[15px] font-medium text-neutral-900 hover:underline"
+            >
               {mail.fromName}
-            </span>
+            </Link>
             <span className="shrink-0 text-[12px] text-neutral-500">
               {mail.timeLabel}
             </span>

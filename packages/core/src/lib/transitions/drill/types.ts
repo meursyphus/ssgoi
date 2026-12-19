@@ -8,7 +8,7 @@ import type { PhysicsOptions } from "@types";
  *
  * @internal
  */
-export type DrillType = "parallax" | "crossfade";
+export type DrillType = "parallax" | "crossfade" | "deck";
 export type DrillDirection = "enter" | "exit";
 
 export interface DrillOptions {

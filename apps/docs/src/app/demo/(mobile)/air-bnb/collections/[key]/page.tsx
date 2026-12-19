@@ -4,7 +4,7 @@ import {
   CollectionPage,
   SavedCollectionPage,
 } from "@/demo/air-bnb/page/collection";
-import { SAVED_COLLECTION_KEY } from "@/demo/air-bnb/page/collection/keys";
+import { wishlistKeys } from "@/demo/air-bnb/page/collection/keys";
 
 export default async function Page({
   params,
@@ -14,7 +14,7 @@ export default async function Page({
   const { key } = await params;
   // The saved wishlist changes on the client (hearts), so it is only ever
   // read through the client query — never from this server module.
-  if (key === SAVED_COLLECTION_KEY) return <SavedCollectionPage />;
+  if (wishlistKeys.includes(key)) return <SavedCollectionPage listKey={key} />;
   const data = await listing.findCollection(key).catch(() => null);
   if (!data) notFound();
   return <CollectionPage initialData={data} />;

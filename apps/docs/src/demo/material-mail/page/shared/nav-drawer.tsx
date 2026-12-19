@@ -4,6 +4,7 @@ import { motion } from "motion/react";
 import { usePathname, useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
+  Archive,
   Inbox,
   Tag,
   Users,
@@ -23,9 +24,12 @@ import {
   type MailboxId,
 } from "@/demo/material-mail/state/mail";
 
+import { useMailSession } from "../layout/session";
+
 const BASE = "/demo/material-mail";
 
 const ICONS: Record<MailboxId, LucideIcon> = {
+  archive: Archive,
   primary: Inbox,
   promotions: Tag,
   social: Users,
@@ -41,25 +45,19 @@ const ICONS: Record<MailboxId, LucideIcon> = {
 const ENTER = { duration: 0.4, ease: [0.05, 0.7, 0.1, 1] } as const;
 const EXIT = { duration: 0.2, ease: [0.3, 0, 0.8, 0.15] } as const;
 
-export function NavDrawer({
-  height,
-  scroller,
-}: {
-  height: number;
-  scroller: HTMLElement | null;
-}) {
+export function NavDrawer({ height }: { height: number }) {
   const mail = useMail((s) => ({
     mailbox: s.mailbox,
     mailboxes: s.mailboxes,
     actions: s.actions,
   }));
+  const { drafts } = useMailSession();
   const pathname = usePathname();
   const router = useRouter();
 
   const pick = (id: MailboxId) => {
     void mail.actions.selectMailbox(id);
     if (pathname !== BASE) router.push(BASE, { scroll: false });
-    else scroller?.scrollTo({ top: 0 });
   };
   const mocked = (label: string) => {
     mail.actions.closeDrawer();
@@ -71,7 +69,9 @@ export function NavDrawer({
       key={box.id}
       icon={ICONS[box.id]}
       label={box.label}
-      count={box.count}
+      count={
+        box.id === "drafts" ? Object.keys(drafts).length || null : box.count
+      }
       active={box.id === mail.mailbox}
       onClick={() => pick(box.id)}
     />

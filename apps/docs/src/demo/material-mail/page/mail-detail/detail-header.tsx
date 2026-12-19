@@ -8,9 +8,12 @@ import { useDemoBack } from "@/lib/hooks";
 const BASE = "/demo/material-mail";
 
 export function DetailHeader({ id }: { id: string }) {
-  const mail = useMail((s) => ({ actions: s.actions }));
+  const mail = useMail((s) => ({
+    actions: s.actions,
+    archived: s.current?.location === "archive",
+  }));
   // The list the conversation was opened from (inbox or search), else the
-  // inbox: the drill rule plays the replace backward.
+  // inbox: the inbox pair plays the container transform backward.
   const leave = useDemoBack(BASE);
 
   // Gmail leaves the conversation after each of these and confirms with a
@@ -31,8 +34,12 @@ export function DetailHeader({ id }: { id: string }) {
       </DemoBackLink>
       <div className="flex-1" />
       <IconButton
-        label="Archive"
-        onClick={thenLeave(() => mail.actions.archive(id))}
+        label={mail.archived ? "Move to inbox" : "Archive"}
+        onClick={thenLeave(() =>
+          mail.archived
+            ? mail.actions.restoreInbox([id])
+            : mail.actions.archive(id),
+        )}
       >
         <Archive size={20} strokeWidth={2} />
       </IconButton>

@@ -11,8 +11,8 @@ export const wishlist = model<WishlistState>({
     initialData: { lists: [], savedIds: [] },
     queryFn: () => wishlistAPI.findAll(),
   }),
-  saved: query<ListingCollection, void>({
+  saved: query<ListingCollection, string>({
     initialData: { key: "saved", title: "", subtitle: "", items: [] },
-    queryFn: () => wishlistAPI.findSaved(),
+    queryFn: (key) => wishlistAPI.findSaved(key),
   }),
 });

@@ -1,11 +1,10 @@
-import Image from "next/image";
+import { TransitionExamples } from "./transition-examples";
 import { CodeBlock } from "@/components/code-block";
 import { Link } from "@/lib/link";
 import {
   USE_META,
   variantCall,
   type TransitionDoc,
-  type TransitionGif,
   type TransitionIdentitySpec,
   type TransitionPageChromeSpec,
   type TransitionSetting,
@@ -62,9 +61,12 @@ const config = {
 
   return (
     <div className="mt-4">
-      {/* Orienting line, not metadata: it names the relationship this motion  */}
-      {/* reads as, so it stays at lead weight directly under the h1 lead.     */}
-      <p className={`${measure} ${proseDim}`}>
+      <TransitionExamples
+        key={doc.name}
+        name={doc.name}
+        variants={doc.variants}
+      />
+      <p className={`mt-6 ${measure} ${proseDim}`}>
         {meta.label} — {meta.when}
       </p>
 
@@ -98,6 +100,9 @@ const config = {
         </p>
       </Section>
 
+      {doc.markup && (
+        <CodeBlock className="mt-6" language="tsx" code={doc.markup} />
+      )}
       {doc.identity && <IdentitySection identity={doc.identity} />}
       {doc.pageChrome && <PageChromeSection chrome={doc.pageChrome} />}
 
@@ -109,10 +114,8 @@ const config = {
             <>
               <code className={inlineCode}>type</code>,{" "}
               <code className={inlineCode}>variant</code> and{" "}
-              <code className={inlineCode}>option</code> are independent. Each
-              clip is recorded from a demo published on ssgoi.dev. Combinations
-              without a published demo keep the API details without a substitute
-              clip.
+              <code className={inlineCode}>option</code> are independent. Select
+              a recorded example above to see its motion.
             </>
           ) : undefined
         }
@@ -142,7 +145,7 @@ const config = {
           {
             href: "/docs/transitions",
             title: "All transitions",
-            body: "Compare the 12 documented effects side by side",
+            body: "Compare all documented effects side by side",
           },
           {
             href: "/docs/route-rules",
@@ -255,11 +258,6 @@ function VariantRow({
   variant: TransitionVariant;
 }) {
   const demos = variant.demos ?? [];
-  const gifs = [
-    ...(variant.gif ? [variant.gif] : []),
-    ...(variant.extraGifs ?? []),
-  ];
-
   return (
     <li>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -274,10 +272,6 @@ function VariantRow({
       </div>
 
       <p className={`mt-2 ${measure} ${prose}`}>{variant.ux}</p>
-
-      {gifs.map((gif) => (
-        <TransitionFigure key={gif.src} gif={gif} />
-      ))}
 
       <CodeBlock
         className="mt-5"
@@ -301,38 +295,6 @@ function VariantRow({
         </p>
       )}
     </li>
-  );
-}
-
-function TransitionFigure({ gif }: { gif: TransitionGif }) {
-  const isMobile = gif.width <= 360;
-
-  return (
-    <figure className="mt-6">
-      <div
-        className={
-          "flex justify-center overflow-hidden rounded-xl border border-line bg-panel " +
-          (isMobile ? "p-5 sm:p-7" : "")
-        }
-      >
-        <Image
-          src={gif.src}
-          alt={gif.alt}
-          width={gif.width}
-          height={gif.height}
-          sizes={isMobile ? "360px" : "(min-width: 1024px) 640px, 100vw"}
-          unoptimized
-          className={
-            isMobile
-              ? "h-auto w-full max-w-[360px] rounded-[1.5rem] border border-line-strong"
-              : "h-auto w-full"
-          }
-        />
-      </div>
-      {gif.label && (
-        <figcaption className={`mt-2 ${caption}`}>{gif.label}</figcaption>
-      )}
-    </figure>
   );
 }
 

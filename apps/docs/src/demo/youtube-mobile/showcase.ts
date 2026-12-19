@@ -8,7 +8,6 @@ export const youtubeMobileShowcase: ShowcaseApp = {
   tagline: "Axis-y tabs + zoom expand into the player + drill to channels",
   platforms: ["mobile"],
   category: "Video & Streaming",
-  badge: "New",
   logo: "/youtube-mobile-icon.svg",
   demoOrigin: BASE,
   transitions: ["axis", "zoom", "drill", "fade", "sheet"],

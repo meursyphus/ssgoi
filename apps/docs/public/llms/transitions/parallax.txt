@@ -1,0 +1,29 @@
+# SSGOI parallax transition
+
+Two page edges travel together. Full-bleed layers move a fraction of the distance while the type travels with the page.
+
+Mark one full-size image layer on each page with data-parallax. Set options.travel from 0 for fixed scenery to 1 for full page speed. The default is 0.3.
+
+```ts
+import { parallax } from "@ssgoi/react/view-transitions";
+
+const config = {
+  transitions: [
+    { from: "/demo/meridian", to: "/demo/meridian/coast", transition: parallax({ options: { travel: 0.3 } }) },
+  ],
+};
+```
+
+```tsx
+<article style={{ position: "relative", height: "100%" }}>
+  <div data-parallax style={{
+    position: "absolute", inset: 0, background: "url(/dunes.jpg) center / cover"
+  }} />
+  <h1 style={{position: "relative"}}>The Namib</h1>
+</article>
+```
+
+Avoid moving controls, cropped tiles or text on the slower layer.
+
+Demo: https://ssgoi.dev/demo/meridian
+Route rules: https://ssgoi.dev/llms/route-rules.txt

@@ -145,7 +145,7 @@ function SearchPanel({
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const navigating = useRef(false);
   // Radix returns focus only to a Dialog.Trigger; the palette has several
-  // openers (nav buttons, hotkeys, the catalog), so remember the one used.
+  // openers (nav buttons and hotkeys), so remember the one used.
   const [returnFocus] = useState(getOpener);
   const keyboardMove = useRef(false);
   const modLabel = useSearchShortcutLabel()?.startsWith("⌘") ? "⌘" : "Ctrl";

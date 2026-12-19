@@ -8,7 +8,6 @@ export const airBnbShowcase: ShowcaseApp = {
   tagline: "Zoom blur into listing + sheet checkout with axis-x steps",
   platforms: ["mobile"],
   category: "Travel",
-  badge: "New",
   logo: "/airbnb-icon.svg",
   demoOrigin: "/demo/air-bnb",
   transitions: ["zoom", "hero", "sheet", "axis", "fade", "drill"],

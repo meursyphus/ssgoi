@@ -29,6 +29,24 @@ Open an individual spec to see its variants and a route-config fragment.
 | shallow perspective page swap | `strip()` | https://ssgoi.dev/llms/transitions/strip.txt |
 | playful whole-page planar spin | `rotate()` | https://ssgoi.dev/llms/transitions/rotate.txt |
 | dramatic rotate-and-scale entrance | `jaemin()` | https://ssgoi.dev/llms/transitions/jaemin.txt |
+| Reveal a scene through a circular window. | `iris()` | https://ssgoi.dev/llms/transitions/iris.txt |
+| Carry a brand color between chapters. | `curtain()` | https://ssgoi.dev/llms/transitions/curtain.txt |
+| Part a page along a central seam. | `split()` | https://ssgoi.dev/llms/transitions/split.txt |
+| Expand a compact bar into a full screen. | `dock()` | https://ssgoi.dev/llms/transitions/dock.txt |
+| Open a receipt at the selected row. | `unfold()` | https://ssgoi.dev/llms/transitions/unfold.txt |
+| Open a row or button into a detail surface. | `container()` | https://ssgoi.dev/llms/transitions/container.txt |
+| Change the height of a panel over a persistent scene. | `panel()` | https://ssgoi.dev/llms/transitions/panel.txt |
+| Reveal a project through a grid of colored tiles. | `mosaic()` | https://ssgoi.dev/llms/transitions/mosaic.txt |
+| Compare two aligned views through a moving edge. | `wipe()` | https://ssgoi.dev/llms/transitions/wipe.txt |
+| A film gate reveals a photograph in two stages. | `aperture()` | https://ssgoi.dev/llms/transitions/aperture.txt |
+| Sweep a palette of color across a route change. | `ribbon()` | https://ssgoi.dev/llms/transitions/ribbon.txt |
+| Let the scenery drift behind a moving headline. | `parallax()` | https://ssgoi.dev/llms/transitions/parallax.txt |
+| Bring a full-screen index into view in reading order. | `cascade()` | https://ssgoi.dev/llms/transitions/cascade.txt |
+| Cover the view with a set of shutters. | `blind()` | https://ssgoi.dev/llms/transitions/blind.txt |
+| Reveal a new page along a moving crest. | `wave()` | https://ssgoi.dev/llms/transitions/wave.txt |
+| Turn a cover around its spine. | `folio()` | https://ssgoi.dev/llms/transitions/folio.txt |
+| Move a colored divider between two views. | `rail()` | https://ssgoi.dev/llms/transitions/rail.txt |
+| Change scenes inside a smaller frame. | `portal()` | https://ssgoi.dev/llms/transitions/portal.txt |
 
 Route rule syntax and matching:
 https://ssgoi.dev/llms/route-rules.txt

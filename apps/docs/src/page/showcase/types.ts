@@ -33,7 +33,7 @@ export type ShowcaseClip = {
  *   replacing back to the first tab plays the axis backward.
  *
  * `transition` names the effect the move plays (for a `back`, the effect of
- * the push it closes); search filters and effect loops read it. `label`
+ * the push it closes). `label`
  * names the screen the move lands on ("Watch", "Channel"). `dwell` is how
  * long the card holds the screen after the move settles, in ms (defaults:
  * push 1500, back 1000, replace 1300).
@@ -48,14 +48,12 @@ export type ShowcaseApp = {
   slug: string;
   /** display name, e.g. "Gamja Market" */
   name: string;
-  /** short tagline shown on the card */
+  /** short description for site search */
   tagline: string;
   /** which form factor(s) this showcase ships */
   platforms: ShowcasePlatform[];
   /** category tag, e.g. "Commerce", "Travel", "Productivity" */
   category: string;
-  /** optional badge such as "New" / "Updated" */
-  badge?: "New" | "Updated";
   /** Square app-icon URL (served from /public). Shown on cards and the detail header. */
   logo?: string;
   /**
@@ -64,8 +62,8 @@ export type ShowcaseApp = {
    */
   demoOrigin: string;
   /**
-   * Every transition this showcase demonstrates, kept explicit for search
-   * and the card badges. Must include each clip's and each tour step's
+   * Every transition this showcase demonstrates, kept explicit for site search
+   * and the detail page. Must include each clip's and each tour step's
    * `transition` (the tour validator warns about a missing one).
    */
   transitions: string[];
@@ -91,6 +89,6 @@ export type ShowcaseApp = {
   tour?: ShowcaseTourStep[];
   /** Where the tour starts and ends. Defaults to `demoOrigin`. */
   tourStart?: string;
-  /** Screen name for `tourStart` in the card caption. Defaults to "Home". */
+  /** Screen name for `tourStart` in the tour. Defaults to "Home". */
   tourStartLabel?: string;
 };

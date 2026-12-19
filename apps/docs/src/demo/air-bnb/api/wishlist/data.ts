@@ -1,22 +1,25 @@
-/** The mock user's one wishlist. Lives in the client module only. */
-const list = {
-  key: "saved",
-  title: "Summer in Korea",
-  /** Newest first */
-  ids: ["l-002"],
-};
+// Each saved home belongs to one private list. The demo stores changes only
+// for this browser session. Nothing is written until the user picks a list.
+const lists = [
+  { key: "saved", title: "Summer in Korea", ids: ["l-002"] },
+  { key: "weekends", title: "Weekend escapes", ids: ["l-006"] },
+  { key: "dream-stays", title: "Dream stays", ids: [] as string[] },
+];
 
 export const data = {
-  key: list.key,
-  title: list.title,
-  savedIds: () => [...list.ids],
-  toggle: (id: string) => {
-    const idx = list.ids.indexOf(id);
-    if (idx >= 0) {
-      list.ids.splice(idx, 1);
-      return false;
-    }
-    list.ids.unshift(id);
-    return true;
+  lists,
+  savedIds: () => lists.flatMap((list) => list.ids),
+  toggle(id: string, key = "saved") {
+    const current = lists.find((list) => list.ids.includes(id));
+    const list = current ?? lists.find((item) => item.key === key);
+    if (!list) throw new Error("Unknown wishlist");
+    if (current) list.ids.splice(list.ids.indexOf(id), 1);
+    else list.ids.unshift(id);
+    return {
+      saved: !current,
+      message: current
+        ? `Removed from ${list.title}`
+        : `Saved to ${list.title}`,
+    };
   },
 };

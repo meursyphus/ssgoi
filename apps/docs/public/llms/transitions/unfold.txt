@@ -1,0 +1,30 @@
+# SSGOI unfold transition
+
+A list of text rows opens details without a shared image. The list separates at the center of the selected row. Back folds the list around that transaction again.
+
+Use a viewport-sized boundary. Let the list scroll inside it so the cut follows the visible row.
+
+```ts
+import { unfold } from "@ssgoi/react/view-transitions";
+
+const config = {
+  transitions: [
+    { from: "/list", to: "/detail/*", transition: unfold() },
+  ],
+};
+```
+
+On the two pages, use matching keys.
+
+```tsx
+<a href="/detail/42" data-unfold-exit-key="42">Open</a>
+
+<main data-unfold-enter-key="42">Details</main>
+```
+
+With no matching row, the cut falls halfway down the page.
+
+Avoid very large lists and live media. The lower half uses a temporary DOM copy.
+
+Demo: https://ssgoi.dev/demo/mango-bank
+Route rules: https://ssgoi.dev/llms/route-rules.txt

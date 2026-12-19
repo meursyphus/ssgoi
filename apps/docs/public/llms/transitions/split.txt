@@ -1,0 +1,20 @@
+# SSGOI split transition
+
+A full-bleed photograph opens onto a project or a chapter. Two halves slide apart as the next scene settles from a slight zoom. Back brings the halves together.
+
+The default vertical seam opens left and right. A horizontal seam opens up and down. Use a viewport-sized boundary inside a clipped shell.
+
+```ts
+import { split } from "@ssgoi/react/view-transitions";
+
+const config = {
+  transitions: [
+    { from: "/list", to: "/detail/*", transition: split({ type: "vertical" }) },
+  ],
+};
+```
+
+Use a simple fade for live video, canvas, or very long pages. The second half uses a temporary DOM copy.
+
+Demo: https://ssgoi.dev/demo/mono
+Route rules: https://ssgoi.dev/llms/route-rules.txt

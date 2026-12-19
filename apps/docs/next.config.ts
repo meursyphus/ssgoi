@@ -36,6 +36,21 @@ const nextConfig: NextConfig = {
   // cacheComponents: true,
   async redirects() {
     return [
+      ...[
+        ["wave", "banana-music"],
+        ["pocket", "mango-bank"],
+      ].flatMap(([from, to]) => [
+        {
+          source: `/demo/${from}/:path*`,
+          destination: `/demo/${to}/:path*`,
+          permanent: true,
+        },
+        {
+          source: `/showcase/${from}`,
+          destination: `/showcase/${to}`,
+          permanent: true,
+        },
+      ]),
       { source: "/showcase", destination: "/", permanent: true },
       // /docs/core-options duplicated Scroll behavior and Middleware and was
       // never in the sidebar. Its content lives on those two pages now.

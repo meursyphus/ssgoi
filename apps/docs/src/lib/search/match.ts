@@ -2,7 +2,7 @@ import { TRANSITION_TERMS } from "./aliases";
 import type { SearchDoc, SearchGroup } from "./types";
 
 /*
- * One matcher for the catalog filter and the ⌘K palette.
+ * The ⌘K palette matches docs, demos and blog posts.
  *
  * Text is lower-cased and punctuation collapses to spaces ("next.js" →
  * "next js", "object-fit" → "object fit"). Every query token has to hit some

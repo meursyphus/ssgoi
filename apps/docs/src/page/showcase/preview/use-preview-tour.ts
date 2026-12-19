@@ -404,7 +404,7 @@ class TourRunner {
       if (this.program?.key !== wanted.key || this.program !== wanted) {
         const switching = this.program?.key !== wanted.key;
         if (switching) {
-          // Effect ↔ tour: return silently, then start the new loop.
+          // Return silently before starting the new loop.
           await this.unwind(true, this.masking());
           if (this.stopped) return;
           if (this.frame.depth > 0) {

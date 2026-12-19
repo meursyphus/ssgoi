@@ -6,7 +6,6 @@ export const airbnbPhotoTourShowcase: ShowcaseApp = {
   tagline: "Hero transition — gallery tile morphs into the fullscreen photo",
   platforms: ["web"],
   category: "Travel",
-  badge: "New",
   logo: "/airbnb-icon.svg",
   demoOrigin: "/demo/airbnb-photo-tour",
   transitions: ["hero"],
