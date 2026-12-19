@@ -4,9 +4,9 @@ export interface WishlistAPI {
   /** Wishlists tab: one card per list, plus the ids behind every heart */
   findAll: () => Promise<WishlistOverview>;
   /** The saved wishlist, shaped like any other collection page */
-  findSaved: () => Promise<ListingCollection>;
+  findSaved: (key?: string) => Promise<ListingCollection>;
   /** Saves or removes a listing; returns the snackbar copy */
-  toggle: (listingId: string) => Promise<WishlistToggleResult>;
+  toggle: (listingId: string, key?: string) => Promise<WishlistToggleResult>;
 }
 
 export type WishlistSummary = {

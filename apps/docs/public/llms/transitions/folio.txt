@@ -1,0 +1,20 @@
+# SSGOI folio transition
+
+The outgoing cover pivots away in perspective. The inside page stays flat and brightens as the cover clears.
+
+The type chooses the fixed spine edge. Use a clipped, viewport-sized wrapper for the perspective turn.
+
+```ts
+import { folio } from "@ssgoi/react/view-transitions";
+
+const config = {
+  transitions: [
+    { from: "/demo/pleat", to: "/demo/pleat/issue", transition: folio({ type: "left" }) },
+  ],
+};
+```
+
+Avoid using a full turn for sibling tabs or a long scrolling page.
+
+Demo: https://ssgoi.dev/demo/pleat
+Route rules: https://ssgoi.dev/llms/route-rules.txt

@@ -12,6 +12,7 @@ const FOLDER_LABEL: Record<SeedMail["folder"], string> = {
 export function toSimple(m: SeedMail): MailSimple {
   return {
     id: m.id,
+    location: m.location,
     sender: m.folder === "sent" ? `To: ${m.recipient}` : m.sender,
     senderInitial: m.senderInitial,
     senderColor: m.senderColor,

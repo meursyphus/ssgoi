@@ -43,6 +43,10 @@ Open an individual spec to see its variants and a route-config fragment.
 | Let the scenery drift behind a moving headline. | `parallax()` | https://ssgoi.dev/llms/transitions/parallax.txt |
 | Bring a full-screen index into view in reading order. | `cascade()` | https://ssgoi.dev/llms/transitions/cascade.txt |
 | Cover the view with a set of shutters. | `blind()` | https://ssgoi.dev/llms/transitions/blind.txt |
+| Reveal a new page along a moving crest. | `wave()` | https://ssgoi.dev/llms/transitions/wave.txt |
+| Turn a cover around its spine. | `folio()` | https://ssgoi.dev/llms/transitions/folio.txt |
+| Move a colored divider between two views. | `rail()` | https://ssgoi.dev/llms/transitions/rail.txt |
+| Change scenes inside a smaller frame. | `portal()` | https://ssgoi.dev/llms/transitions/portal.txt |
 
 Route rule syntax and matching:
 https://ssgoi.dev/llms/route-rules.txt

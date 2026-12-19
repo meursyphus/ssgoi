@@ -1,6 +1,7 @@
 import { airBnbShowcase } from "@/demo/air-bnb/showcase";
 import { airbnbPhotoTourShowcase } from "@/demo/airbnb-photo-tour/showcase";
 import { bananaMusicShowcase } from "@/demo/banana-music/showcase";
+import { cinemaClubShowcase } from "@/demo/cinema-club/showcase";
 import { daymarkShowcase } from "@/demo/daymark/showcase";
 import { focalShowcase } from "@/demo/focal/showcase";
 import { formaShowcase } from "@/demo/forma/showcase";
@@ -14,17 +15,22 @@ import { loomShowcase } from "@/demo/loom/showcase";
 import { lumaShowcase } from "@/demo/luma/showcase";
 import { lumenShowcase } from "@/demo/lumen/showcase";
 import { mangoBankShowcase } from "@/demo/mango-bank/showcase";
+import { mareShowcase } from "@/demo/mare/showcase";
 import { materialMailShowcase } from "@/demo/material-mail/showcase";
 import { meridianShowcase } from "@/demo/meridian/showcase";
 import { monoShowcase } from "@/demo/mono/showcase";
+import { nightshiftShowcase } from "@/demo/nightshift/showcase";
 import { noraHaleShowcase } from "@/demo/nora-hale/showcase";
 import { orbitShowcase } from "@/demo/orbit/showcase";
+import { parcelShowcase, parcelDesktopShowcase } from "@/demo/parcel/showcase";
 import { pinterestShowcase } from "@/demo/pinterest/showcase";
+import { pleatShowcase } from "@/demo/pleat/showcase";
 import { prismShowcase } from "@/demo/prism/showcase";
 import { roamShowcase } from "@/demo/roam/showcase";
 import { roveShowcase } from "@/demo/rove/showcase";
 import { silentRoomShowcase } from "@/demo/silent-room/showcase";
 import { tempoShowcase } from "@/demo/tempo/showcase";
+import { toneShowcase } from "@/demo/tone/showcase";
 import { voyageShowcase } from "@/demo/voyage/showcase";
 import { youtubeMobileShowcase } from "@/demo/youtube-mobile/showcase";
 import { youtubeMusicWebShowcase } from "@/demo/youtube-music-web/showcase";
@@ -61,6 +67,8 @@ export const showcases: ShowcaseApp[] = [
   roamShowcase,
   roveShowcase,
   daymarkShowcase,
+  parcelShowcase,
+  cinemaClubShowcase,
   //web
   youtubeMusicWebShowcase,
   airbnbPhotoTourShowcase,
@@ -75,6 +83,11 @@ export const showcases: ShowcaseApp[] = [
   tempoShowcase,
   loomShowcase,
   indexSupplyShowcase,
+  mareShowcase,
+  pleatShowcase,
+  toneShowcase,
+  nightshiftShowcase,
+  parcelDesktopShowcase,
   yuzuClubShowcase,
   silentRoomShowcase,
   honeydropShowcase,

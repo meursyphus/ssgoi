@@ -31,3 +31,7 @@ The transaction data is fictional. Merchant icons are the public site favicons o
 ## Rove
 
 See [map data and vehicle artwork](./rove/README.md).
+
+## Cinema Club and Parcel
+
+Cinema Club uses an original locally rendered silent orbital short, Perihelion, and stills from the same sequence. Its layout owns the video element. Parcel uses the Rove map and product thumbnails from the other local demos. Tracking updates and delivery locations are simulated.

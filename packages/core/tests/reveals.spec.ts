@@ -21,6 +21,10 @@ for (const name of [
   "parallax",
   "cascade",
   "aperture",
+  "wave",
+  "rail",
+  "folio",
+  "portal",
 ]) {
   test(`${name} uses matching geometry in both directions and releases its layers`, async ({
     page,
@@ -57,6 +61,48 @@ for (const name of [
           scene.locator("[data-ssgoi-id=container-surface]"),
         ).toHaveCount(1);
         expect(masks).toContain("inset(");
+      }
+      if (name === "rail") {
+        const divider = scene.locator('[data-ssgoi-id="rail"]');
+        await expect(divider).toHaveCount(1);
+        expect(masks).toContain("inset(");
+      }
+      if (name === "wave") {
+        expect(masks).toContain("polygon(");
+        const count = frames
+          .flatMap((f) => f.keys)
+          .map((key) => String(key).split(",").length);
+        expect(new Set(count)).toEqual(new Set([43]));
+      }
+      if (name === "folio") {
+        const keys = await page.evaluate(() =>
+          document
+            .getAnimations()
+            .flatMap((a) =>
+              (a.effect as KeyframeEffect)
+                .getKeyframes()
+                .map((k) => k.transform),
+            ),
+        );
+        expect(keys.some((t) => String(t).includes("rotateY(90deg)"))).toBe(
+          true,
+        );
+      }
+      if (name === "portal") {
+        const widths = await page.evaluate(() => {
+          document
+            .getAnimations()
+            .forEach(
+              (a) =>
+                (a.currentTime = Number(a.effect!.getTiming().duration) / 2),
+            );
+          return Array.from(
+            document.querySelectorAll("#scene > article"),
+            (el) => el.getBoundingClientRect().width,
+          );
+        });
+        expect(widths).toHaveLength(2);
+        for (const width of widths) expect(width).toBeCloseTo(360 * 0.54, 1);
       }
       if (name === "ribbon") {
         await expect(scene.locator('[data-ssgoi-id^="ribbon-"]')).toHaveCount(
@@ -138,6 +184,10 @@ for (const name of [
   "parallax",
   "cascade",
   "aperture",
+  "wave",
+  "rail",
+  "folio",
+  "portal",
 ]) {
   test(`${name} cleans up when an entry is interrupted by Back`, async ({
     page,

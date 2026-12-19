@@ -6,24 +6,26 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
-  Clock3,
+  ChevronRight,
   MapPin,
   Pencil,
   UserRound,
   X,
   Route as RouteIcon,
 } from "lucide-react";
+import { motion } from "motion/react";
 import { Link } from "@/lib/link";
 import { DemoBackLink } from "@/lib/components/demo-back-link";
 import { useDemoBack } from "@/lib/hooks";
 import { base, destinations, fareFor, tiers, useTrip } from "./trip";
 
-const action =
+export const action =
   "mt-4 flex min-h-12 w-full cursor-pointer items-center justify-center gap-3 rounded-xl bg-black px-3 text-base font-semibold text-white active:bg-neutral-800";
-const full = "scrollbar-hide h-full overflow-y-auto bg-white px-5 pb-safe";
+const full =
+  "pointer-events-auto scrollbar-hide h-full overflow-y-auto bg-white px-5 pb-safe";
 const heading = "text-[26px] font-bold tracking-tight";
 
-function Back({ href, label }: { href: string; label: string }) {
+export function Back({ href, label }: { href: string; label: string }) {
   return (
     <DemoBackLink
       fallback={href}
@@ -35,12 +37,14 @@ function Back({ href, label }: { href: string; label: string }) {
   );
 }
 
-function Panel({
+export function Panel({
   children,
   expanded = false,
+  handleLabel,
 }: {
   children: ReactNode;
   expanded?: boolean;
+  handleLabel?: string;
 }) {
   const back = useDemoBack(base);
   const router = useRouter();
@@ -60,14 +64,15 @@ function Panel({
     <section
       ref={sheet}
       data-panel=""
-      className="scrollbar-hide absolute inset-x-0 bottom-0 max-h-[64%] overflow-y-auto rounded-t-[26px] bg-white pb-safe"
+      className="pointer-events-auto scrollbar-hide absolute inset-x-0 bottom-0 max-h-[64%] overflow-y-auto rounded-t-[26px] bg-white pb-safe"
     >
       <div className="px-5 pb-4">
         {/* Drag previews a short pull. The route transition owns the actual height change. */}
         <button
           type="button"
           aria-label={
-            expanded ? "Collapse ride options" : "Expand ride options"
+            handleLabel ??
+            (expanded ? "Collapse ride options" : "Expand ride options")
           }
           aria-expanded={expanded}
           className="mx-auto flex h-8 w-24 touch-none cursor-grab items-center justify-center active:cursor-grabbing"
@@ -109,12 +114,26 @@ function Panel({
 }
 
 function Addresses({ editable = false }: { editable?: boolean }) {
-  const { destination } = useTrip();
+  const { destination, pickup } = useTrip();
   const label = (
-    <span className="flex min-w-0 flex-col">
+    <motion.span
+      key={destination.name}
+      initial={{ opacity: 0.35 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.16 }}
+      className="flex min-w-0 flex-col"
+    >
       <span className="truncate font-semibold">{destination.name}</span>
       <span className="truncate text-[13px] font-normal text-neutral-500">
         {destination.street} · San Francisco
+      </span>
+    </motion.span>
+  );
+  const pickupLabel = (
+    <span className="flex min-w-0 flex-col">
+      <span className="truncate font-semibold">{pickup.name}</span>
+      <span className="truncate text-[13px] text-neutral-500">
+        {pickup.street} · San Francisco
       </span>
     </span>
   );
@@ -126,14 +145,18 @@ function Addresses({ editable = false }: { editable?: boolean }) {
         <span className="size-2.5 bg-black" />
       </div>
       <div className="min-w-0 divide-y divide-neutral-200 text-[15px]">
-        <p className="flex flex-col py-2.5">
-          <span className="font-semibold">
-            <span className="sr-only">Pickup at </span>Union Square
-          </span>
-          <span className="text-[13px] text-neutral-500">
-            Post St · San Francisco
-          </span>
-        </p>
+        {editable ? (
+          <Link
+            href={base + "/pickup"}
+            className="flex items-center justify-between gap-2 py-2.5"
+          >
+            <span className="sr-only">Adjust pickup </span>
+            {pickupLabel}
+            <Pencil size={17} className="mr-1 shrink-0" />
+          </Link>
+        ) : (
+          <p className="py-2.5">{pickupLabel}</p>
+        )}
         {editable ? (
           <Link
             href={base + "/search"}
@@ -153,14 +176,18 @@ function Addresses({ editable = false }: { editable?: boolean }) {
 }
 
 export function Route() {
+  const { minutes } = useTrip();
   return (
     <Panel>
       <header className="flex items-center justify-between gap-2">
         <h1 className="text-[23px] font-bold tracking-tight">Your route</h1>
-        <span className="flex items-center gap-1.5 rounded-full bg-[#f1f2f3] px-3 py-2 text-xs font-medium">
-          <Clock3 size={14} />
-          Leave now
-        </span>
+        <Link
+          href={base + "/directions"}
+          className="flex items-center gap-1 rounded-full bg-[#edf4ff] px-3 py-2.5 text-xs font-semibold text-[#1256bf]"
+        >
+          <RouteIcon size={15} /> {minutes} min · Directions{" "}
+          <ChevronRight size={14} />
+        </Link>
       </header>
       <Addresses editable />
       <Link className={action} href={base + "/rides"}>
@@ -172,7 +199,7 @@ export function Route() {
 
 export function Search() {
   const [query, setQuery] = useState("");
-  const { destination, chooseDestination } = useTrip();
+  const { destination, chooseDestination, pickup } = useTrip();
   const back = useDemoBack(base);
   const matches = destinations.filter((d) =>
     [d.name, d.address, d.street]
@@ -193,7 +220,7 @@ export function Search() {
       <div className="mt-5 rounded-2xl bg-[#f3f4f5] px-4">
         <p className="flex items-center gap-3 border-b border-black/10 py-4 text-sm text-neutral-600">
           <span className="size-3 rounded-full border-[3px] border-blue-600" />
-          Union Square, Post St
+          {pickup.name}, {pickup.street}
         </p>
         <form
           className="flex items-center gap-3"
@@ -277,7 +304,7 @@ function Car({ index }: { index: number }) {
 }
 
 export function Rides() {
-  const { destination, tier, chooseTier } = useTrip();
+  const { destination, tier, chooseTier, minutes } = useTrip();
   return (
     <Panel expanded>
       <header className="relative flex h-10 items-center justify-center">
@@ -288,7 +315,7 @@ export function Rides() {
       </header>
       <div className="space-y-1" role="group" aria-label="Available rides">
         {tiers.map((option, i) => {
-          const { arrival, price } = fareFor(destination, option);
+          const { arrival, price } = fareFor(destination, option, minutes);
           return (
             <button
               key={option.name}
@@ -316,7 +343,8 @@ export function Rides() {
         })}
       </div>
       <Link className={action} href={base + "/review"}>
-        Review {tiers[tier].name} · {fareFor(destination, tiers[tier]).price}
+        Review {tiers[tier].name} ·{" "}
+        {fareFor(destination, tiers[tier], minutes).price}
       </Link>
       <p className="mt-2 text-center text-[11px] font-medium text-neutral-500">
         Demo fares · No ride will be booked
@@ -326,9 +354,9 @@ export function Rides() {
 }
 
 export function Review() {
-  const { tier, destination } = useTrip();
+  const { tier, destination, minutes, pickup } = useTrip();
   const ride = tiers[tier];
-  const { arrival, price } = fareFor(destination, ride);
+  const { arrival, price } = fareFor(destination, ride, minutes);
   const [saved, setSaved] = useState(false);
   return (
     <main className={full}>
@@ -348,14 +376,13 @@ export function Review() {
       </div>
       <Addresses />
       <div className="mt-3 flex items-center gap-2 border-y border-black/10 py-4 text-sm font-medium">
-        <RouteIcon size={17} /> {destination.minutes} min ride · Arrive at{" "}
-        {arrival} AM
+        <RouteIcon size={17} /> {minutes} min ride · Arrive at {arrival} AM
       </div>
       <h2 className="mt-6 text-lg font-semibold tracking-tight">
         Pickup in {ride.wait} minutes
       </h2>
       <p className="mt-1 text-sm leading-relaxed text-neutral-600">
-        Meet at the north entrance of Union Square on Post Street.
+        Meet at {pickup.name} on {pickup.street}.
       </p>
       <button
         type="button"

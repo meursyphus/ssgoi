@@ -21,6 +21,7 @@ const config: SsgoiConfig = {
       ordered: [BASE, `${BASE}/collections`, `${BASE}/create`],
       transition: axis({ type: "y", variant: "non-directional" }),
     },
+    { from: BASE, to: `${BASE}/memories`, transition: axis({ type: "z" }) },
     { on: `${BASE}/c/*`, transition: drill() },
     // Photo picker rises as a sheet over the Create tab or the "Create new"
     // sheet. Keep it above `on: new`: new → collage ties on specificity and

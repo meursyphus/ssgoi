@@ -180,6 +180,8 @@ const config: SsgoiConfig = {
 - `iris()`, `curtain()` and `split()` reveal a scene through a circle, a brand panel or a central seam.
 - `aperture()` opens a film gate. `ribbon()` sweeps a palette across both pages.
 - `parallax()` layers chapter imagery. `cascade()` introduces menu rows in sequence.
+- `wave()` draws a moving crest. `folio()` opens a hinged cover.
+- `rail()` moves a colored divider. `portal()` dissolves between framed scenes.
 - `strip`, `film`, `rotate`, `blind`, `jaemin`: expressive transitions.
 
 Options: https://ssgoi.dev/llms/transitions.txt

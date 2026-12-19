@@ -11,11 +11,15 @@ import {
 } from "@ssgoi/react/view-transitions";
 import { MobileShowcaseShell } from "@/lib/components/mobile-showcase-shell";
 
+import { MailSession } from "./session";
+
 const BASE = "/demo/material-mail";
 
 const config: SsgoiConfig = {
   transitions: [
-    // FAB ✏️ / Reply / Forward → Compose (the main showcase of sheet/scale).
+    // Only the inbox owns the FAB. Replies and forwards still open as a sheet.
+    { from: BASE, to: `${BASE}/compose`, priority: 1, transition: container() },
+    { from: `${BASE}/m/*`, to: `${BASE}/contact/*`, transition: container() },
     { on: `${BASE}/compose`, transition: sheet({ type: "scale" }) },
     // Bottom nav destinations: M3 fade-through, the nav itself stays put.
     {
@@ -44,7 +48,7 @@ export function MaterialMailLayoutClient({
       contentClassName="bg-[#FAFAFE]"
       withTransitionBoundary={false}
     >
-      {children}
+      <MailSession>{children}</MailSession>
     </MobileShowcaseShell>
   );
 }

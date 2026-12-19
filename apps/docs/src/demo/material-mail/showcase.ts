@@ -6,7 +6,7 @@ export const materialMailShowcase: ShowcaseApp = {
   slug: "material-mail",
   name: "Material Mail",
   tagline:
-    "Material You inbox: compose sheet, expanding messages and z-axis search",
+    "Material You inbox: expanding messages, sender profiles and reply sheets",
   platforms: ["mobile"],
   category: "Productivity",
   badge: "New",
@@ -14,14 +14,14 @@ export const materialMailShowcase: ShowcaseApp = {
   demoOrigin: BASE,
   transitions: ["sheet", "container", "drill", "axis", "fade"],
   sourcePath: "apps/docs/src/demo/material-mail",
-  previewTransition: "sheet",
-  // Loop from the inbox: the FAB's compose sheet, a conversation with a
+  previewTransition: "container",
+  // Loop from the inbox: the FAB's compose form, a conversation with a
   // reply sheet on top of it (depth 2), search along the z-axis into a
   // result, then a fade-through of every bottom-nav tab back to Mail. Each
   // push closes with a real history back, so the effect plays in reverse.
   tourStartLabel: "Inbox",
   tour: [
-    { push: `${BASE}/compose`, transition: "sheet", label: "Compose" },
+    { push: `${BASE}/compose`, transition: "container", label: "Compose" },
     { back: true },
     {
       push: `${BASE}/m/m-001`,
@@ -29,6 +29,12 @@ export const materialMailShowcase: ShowcaseApp = {
       label: "Mail",
       dwell: 1800,
     },
+    {
+      push: `${BASE}/contact/m-001`,
+      transition: "container",
+      label: "Contact",
+    },
+    { back: true },
     {
       push: `${BASE}/compose?reply=m-001&mode=reply`,
       transition: "sheet",
@@ -100,11 +106,11 @@ export const materialMailShowcase: ShowcaseApp = {
       caption: "Search surfaces along Material's shared z-axis",
     },
     {
-      title: "Inbox → Compose (sheet)",
-      transition: "sheet",
+      title: "Inbox → Compose (container)",
+      transition: "container",
       enterPath: `${BASE}/compose`,
       exitPath: BASE,
-      caption: "Compose modal scaling up from the FAB",
+      caption: "The FAB expands into the compose form and keeps a local draft",
     },
     {
       title: "Search → Mail (drill)",
@@ -118,8 +124,15 @@ export const materialMailShowcase: ShowcaseApp = {
       transition: "sheet",
       enterPath: `${BASE}/compose?reply=m-001&mode=reply`,
       exitPath: `${BASE}/m/m-001`,
+      caption: "Reply raises a compose sheet over the conversation it quotes",
+    },
+    {
+      title: "Mail → Contact (container)",
+      transition: "container",
+      enterPath: `${BASE}/contact/m-001`,
+      exitPath: `${BASE}/m/m-001`,
       caption:
-        "Reply raises the same compose sheet over the conversation it quotes",
+        "The sender chip expands into a profile and returns to its original position.",
     },
   ],
 };

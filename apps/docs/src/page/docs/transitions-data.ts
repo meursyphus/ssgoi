@@ -520,12 +520,12 @@ export const TRANSITION_DOCS: TransitionDoc[] = [
         ux: "The page scales back as the sheet rises, creating stacked-card depth.",
         gif: mobileGif(
           "sheet-scale",
-          "A compose sheet rises while the page beneath scales into the background.",
+          "A reply sheet rises while the open conversation recedes.",
         ),
         demos: [
           {
-            enterPath: "/demo/material-mail/compose",
-            exitPath: "/demo/material-mail",
+            enterPath: "/demo/material-mail/compose?reply=m-001&mode=reply",
+            exitPath: "/demo/material-mail/m/m-001",
           },
           {
             enterPath: "/demo/daymark/new",
@@ -1335,8 +1335,42 @@ export const TRANSITION_DOCS: TransitionDoc[] = [
             exitPath: "/demo/rove",
             platform: "mobile",
           },
+          {
+            enterPath: "/demo/material-mail/compose",
+            exitPath: "/demo/material-mail",
+          },
+          {
+            enterPath: "/demo/material-mail/contact/m-001",
+            exitPath: "/demo/material-mail/m/m-001",
+          },
+          { enterPath: "/demo/parcel/shipment/1042", exitPath: "/demo/parcel" },
         ],
         extraGifs: [
+          {
+            ...mobileGif(
+              "container-compose",
+              "The floating compose button opens into a new draft.",
+            ),
+            label: "Compose",
+            exitPath: "/demo/material-mail",
+          },
+          {
+            ...mobileGif(
+              "container-contact",
+              "A sender avatar opens a contact profile.",
+            ),
+            label: "Profile",
+            exitPath: "/demo/material-mail/m/m-001",
+          },
+          {
+            ...mobileGif(
+              "container-parcel",
+              "An order row expands into a shipment tracker.",
+            ),
+            label: "Parcel",
+            exitPath: "/demo/parcel",
+          },
+
           {
             ...mobileGif(
               "container-calendar",
@@ -1382,6 +1416,7 @@ export const TRANSITION_DOCS: TransitionDoc[] = [
             exitPath: "/demo/rove",
             platform: "mobile",
           },
+          { enterPath: "/demo/rove/directions", exitPath: "/demo/rove" },
         ],
         gif: mobileGif(
           "panel",
@@ -1716,6 +1751,178 @@ export const TRANSITION_DOCS: TransitionDoc[] = [
         isDefault: true,
         args: "",
         ux: "A uniform horizontal sweep covers and uncovers the page.",
+      },
+    ],
+  },
+  {
+    name: "wave",
+    blurb: "Reveal a new page along a moving crest.",
+    use: "decorative",
+    intro: "The up direction starts at the bottom. Down starts at the top.",
+    decision: {
+      whenToUse:
+        "A fragrance, beverage or coastal story needs a soft chapter change.",
+      motion:
+        "A wave rises from the bottom edge. Its height tapers as it reaches the opposite side. Back restores the original page along the same curve.",
+      avoidWhen:
+        "Skip decorative motion for frequently repeated tasks. Use wipe for precise before-and-after comparisons.",
+    },
+    ruleStyle: "pair",
+    variants: [
+      {
+        label: "up",
+        args: 'type: "up"',
+        ux: "Open a fragrance bottle into a list of scent notes.",
+        isDefault: true,
+        demos: [
+          {
+            enterPath: "/demo/mare/notes",
+            exitPath: "/demo/mare",
+            platform: "web",
+          },
+        ],
+        settings: [
+          {
+            kind: "type",
+            value: "up",
+          },
+        ],
+        gif: webGif(
+          "wave",
+          "A wave rises from the bottom edge. Its height tapers as it reaches the opposite side. Back restores the original page along the same curve.",
+        ),
+      },
+      {
+        label: "down",
+        args: 'type: "down"',
+        ux: "Open from the top edge.",
+        settings: [
+          {
+            kind: "type",
+            value: "down",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    name: "folio",
+    blurb: "Turn a cover around its spine.",
+    use: "decorative",
+    intro:
+      "The type chooses the fixed spine edge. Use a clipped, viewport-sized wrapper for the perspective turn.",
+    decision: {
+      whenToUse:
+        "A journal, digital catalog or invitation has a cover and an inside.",
+      motion:
+        "The outgoing cover pivots away in perspective. The inside page stays flat and brightens as the cover clears.",
+      avoidWhen:
+        "Avoid using a full turn for sibling tabs or a long scrolling page.",
+    },
+    ruleStyle: "pair",
+    variants: [
+      {
+        label: "left",
+        args: 'type: "left"',
+        ux: "Open a magazine cover to an editorial spread.",
+        isDefault: true,
+        demos: [
+          {
+            enterPath: "/demo/pleat/issue",
+            exitPath: "/demo/pleat",
+            platform: "web",
+          },
+        ],
+        settings: [
+          {
+            kind: "type",
+            value: "left",
+          },
+        ],
+        gif: webGif(
+          "folio",
+          "The outgoing cover pivots away in perspective. The inside page stays flat and brightens as the cover clears.",
+        ),
+      },
+      {
+        label: "right",
+        args: 'type: "right"',
+        ux: "Keep the right side of the cover fixed.",
+        settings: [
+          {
+            kind: "type",
+            value: "right",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    name: "rail",
+    blurb: "Move a colored divider between two views.",
+    use: "decorative",
+    intro:
+      "Set options.color to an opaque CSS color. The default is #ff4928. Clip the moving boundary inside a positioned shell.",
+    decision: {
+      whenToUse: "Adjacent workspaces or chapters share a strong brand accent.",
+      motion:
+        "The leading edge pushes the catalog aside. The trailing edge uncovers the next view without stretching its type.",
+      avoidWhen:
+        "Choose panel when a single control surface changes height over a persistent map.",
+    },
+    ruleStyle: "pair",
+    variants: [
+      {
+        label: "default",
+        args: 'options: { color: "#ff4928" }',
+        ux: "Move from a synthesizer catalog into a playable sound lab.",
+        isDefault: true,
+        demos: [
+          {
+            enterPath: "/demo/tone/studio",
+            exitPath: "/demo/tone",
+            platform: "web",
+          },
+        ],
+        gif: webGif(
+          "rail",
+          "The leading edge pushes the catalog aside. The trailing edge uncovers the next view without stretching its type.",
+        ),
+      },
+    ],
+  },
+  {
+    name: "portal",
+    blurb: "Change scenes inside a smaller frame.",
+    use: "decorative",
+    intro:
+      "Set options.scale to the size of the reduced frame. The default is 0.54. The value is limited to 0.2 through 0.9. The surrounding wrapper supplies the matte color.",
+    decision: {
+      whenToUse:
+        "Two cinematic views need a short, deliberate pause between them.",
+      motion:
+        "The view shrinks into a central frame, dissolves to the next camera angle, then expands back to full size.",
+      avoidWhen:
+        "Avoid frequent navigation and scenes that require continuous reading.",
+    },
+    ruleStyle: "pair",
+    variants: [
+      {
+        label: "default",
+        args: "options: { scale: 0.54 }",
+        ux: "Change viewpoint from the roadside to a seat inside the diner.",
+        isDefault: true,
+        demos: [
+          {
+            enterPath: "/demo/nightshift/inside",
+            exitPath: "/demo/nightshift",
+            platform: "web",
+          },
+        ],
+        gif: webGif(
+          "portal",
+          "The view shrinks into a central frame, dissolves to the next camera angle, then expands back to full size.",
+        ),
       },
     ],
   },

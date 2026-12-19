@@ -7,7 +7,14 @@ import type { MailActions, MailDetail, MailSimple } from "../types";
 export const detailActions = action<
   Pick<
     MailActions,
-    "init" | "open" | "toggleStar" | "archive" | "trash" | "markUnread"
+    | "init"
+    | "open"
+    | "toggleStar"
+    | "archive"
+    | "restoreInbox"
+    | "dismissArchive"
+    | "trash"
+    | "markUnread"
   >
 >(({ state }) => {
   class DetailActions {
@@ -41,15 +48,34 @@ export const detailActions = action<
       this.sync(row);
     }
 
-    async archive(id: string) {
-      await mailAPI.move(id, "archive");
+    async archive(ids: string | string[]) {
+      const rows = typeof ids === "string" ? [ids] : ids;
+      await Promise.all(rows.map((id) => mailAPI.move(id, "archive")));
+      // A second quick swipe joins the same undo batch.
+      this.model.archivedIds = [
+        ...new Set([...this.model.archivedIds, ...rows]),
+      ];
       await this.model.mails.query(this.model.mailbox, { force: true });
-      toast("Conversation archived", {
-        action: { label: "Undo", onClick: () => void this.restore(id) },
-      });
+    }
+
+    dismissArchive() {
+      this.model.archivedIds = [];
+    }
+
+    async restoreInbox(ids: string[]) {
+      const targets = [...ids];
+      this.model.archivedIds = this.model.archivedIds.filter(
+        (id) => !targets.includes(id),
+      );
+      await Promise.all(targets.map((id) => mailAPI.move(id, "restore")));
+      // The API sorts by original timestamp, independently of swipe order.
+      await this.model.mails.query(this.model.mailbox, { force: true });
     }
 
     async trash(id: string) {
+      this.model.archivedIds = this.model.archivedIds.filter(
+        (target) => target !== id,
+      );
       await mailAPI.move(id, "trash");
       await this.model.mails.query(this.model.mailbox, { force: true });
       toast("Conversation moved to Trash", {

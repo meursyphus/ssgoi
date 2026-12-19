@@ -111,6 +111,14 @@ export const googlePhotosShowcase: ShowcaseApp = {
         "Adjacent photos slide in grid order. Replace keeps only one viewer entry.",
     },
     {
+      title: "Photos → Memories",
+      transition: "axis",
+      enterPath: `${BASE}/memories`,
+      exitPath: BASE,
+      caption:
+        "Swipe sideways for a photo or vertically for another memory. Hold to pause.",
+    },
+    {
       title: "Photos → Search (axis z)",
       transition: "axis",
       enterPath: `${BASE}/search`,

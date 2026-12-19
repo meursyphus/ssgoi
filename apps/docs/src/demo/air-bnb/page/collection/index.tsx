@@ -25,14 +25,14 @@ export function CollectionPage({
 }
 
 /** The saved wishlist — client state, so hearts show up here immediately. */
-export function SavedCollectionPage() {
+export function SavedCollectionPage({ listKey }: { listKey: string }) {
   const wishlist = useWishlist((state) => ({
     saved: state.saved,
     actions: state.actions,
   }));
   useEffect(() => {
-    wishlist.actions.loadSaved();
-  }, [wishlist.actions]);
+    wishlist.actions.loadSaved(listKey);
+  }, [wishlist.actions, listKey]);
   return (
     <CollectionView
       collection={wishlist.saved.data}

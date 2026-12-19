@@ -94,7 +94,11 @@ export function TransitionGallery({
         <div className="flex items-center gap-4 text-sm">
           <Link
             className="text-ink-soft hover:underline"
-            href={`/docs/transitions/${active.transition}`}
+            href={
+              active.transition === "custom"
+                ? "/docs/custom-transitions"
+                : `/docs/transitions/${active.transition}`
+            }
           >
             {active.label === "deck" ? "drill · deck" : "Usage"}
           </Link>

@@ -167,7 +167,7 @@ Render the `{modal}` slot outside the boundaries. Your app still owns the
 - `dock()` expands a mini player. `unfold()` parts a list. `container()` grows a row. `panel()` resizes bottom controls. See https://ssgoi.dev/llms/transitions.txt for key markup.
 - `scroll()` moves through a vertical sequence on web (`ordered`).
 - `fade()` provides a quiet, low-priority fallback.
-- `iris()`, `curtain()`, `split()` and `mosaic()` reveal a new scene. `wipe()` compares aligned views.
+- `iris()`, `curtain()`, `split()` and `mosaic()` reveal a new scene. `wipe()` compares aligned views. Try `wave()` for a curved reveal, `folio()` for a hinged cover, `rail()` for a divider or `portal()` for a framed dissolve.
 - `aperture()`, `ribbon()` and `blind()` reveal a scene. Use `cascade()` for an index, `parallax()` for layered chapters, and `film()`, `strip()`, `rotate()` or `jaemin()` for whole pages.
 
 ## 5. Verify and avoid common mistakes

@@ -17,8 +17,9 @@ export const photoPath = (id: string) => `${BASE}/p/${id}`;
 type Source = { ids: string[]; href: string };
 function useViewerState() {
   const [source, setSource] = useState<Source>({ ids: libraryIds, href: BASE });
+  const [memory, setMemory] = useState({ group: 0, item: 0 });
   const [favorites, setFavorites] = useState<Record<string, boolean>>({});
-  return { source, setSource, favorites, setFavorites };
+  return { source, setSource, favorites, setFavorites, memory, setMemory };
 }
 const ViewerContext = createContext<ReturnType<typeof useViewerState> | null>(
   null,

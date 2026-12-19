@@ -15,6 +15,7 @@ export const mail = model<MailState>({
     placeholderData: keepPreviousData,
   }),
   current: null,
+  archivedIds: [],
   searchQuery: "",
   results: query<MailState["results"]["data"], string>({
     initialData: [],

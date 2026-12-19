@@ -10,11 +10,22 @@ export default async function Page({
   searchParams: Promise<{
     reply?: string | string[];
     mode?: string | string[];
+    recipient?: string;
   }>;
 }) {
-  const { reply, mode } = await searchParams;
+  const { reply, mode, recipient } = await searchParams;
   const replyMode = MODES.find((m) => m === mode) ?? "reply";
   const draft =
     typeof reply === "string" ? await mail.draftReply(reply, replyMode) : null;
-  return <ComposePage draft={draft} />;
+  const contact =
+    typeof recipient === "string" && !draft ? await mail.find(recipient) : null;
+  return (
+    <ComposePage
+      key={draft ? draft.mode + draft.id : (contact?.id ?? "compose")}
+      draft={draft}
+      recipient={
+        contact ? { id: contact.id, email: contact.fromEmail } : undefined
+      }
+    />
+  );
 }

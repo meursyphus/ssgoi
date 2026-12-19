@@ -43,6 +43,22 @@ export const roveShowcase: ShowcaseApp = {
       caption: "The destination field opens into a full-screen place search.",
     },
     {
+      title: "Route → Directions",
+      transition: "panel",
+      enterPath: base + "/directions",
+      exitPath: base,
+      caption:
+        "Compare two estimates while the route and current step stay visible on the map.",
+    },
+    {
+      title: "Route → Set pickup",
+      transition: "drill",
+      enterPath: base + "/pickup",
+      exitPath: base,
+      caption:
+        "Move the map under the pickup pin and confirm a nearby curb stop.",
+    },
+    {
       title: "Choose a ride → Review",
       transition: "drill",
       enterPath: base + "/review",
