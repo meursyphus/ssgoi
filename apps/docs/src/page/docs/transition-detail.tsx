@@ -142,7 +142,7 @@ const config = {
           {
             href: "/docs/transitions",
             title: "All transitions",
-            body: "Compare the 12 documented effects side by side",
+            body: "Compare all documented effects side by side",
           },
           {
             href: "/docs/route-rules",

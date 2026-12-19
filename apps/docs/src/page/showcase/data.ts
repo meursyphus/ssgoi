@@ -1,18 +1,24 @@
 import { airBnbShowcase } from "@/demo/air-bnb/showcase";
 import { airbnbPhotoTourShowcase } from "@/demo/airbnb-photo-tour/showcase";
+import { formaShowcase } from "@/demo/forma/showcase";
 import { gamjaMarketShowcase } from "@/demo/gamja-market/showcase";
 import { googlePhotosShowcase } from "@/demo/google-photos/showcase";
-import { materialMailShowcase } from "@/demo/material-mail/showcase";
 import { honeydropShowcase } from "@/demo/honeydrop/showcase";
 import { instagramShowcase } from "@/demo/instagram/showcase";
 import { kakaoTalkShowcase } from "@/demo/kakao-talk/showcase";
 import { lumenShowcase } from "@/demo/lumen/showcase";
+import { materialMailShowcase } from "@/demo/material-mail/showcase";
+import { monoShowcase } from "@/demo/mono/showcase";
 import { noraHaleShowcase } from "@/demo/nora-hale/showcase";
+import { orbitShowcase } from "@/demo/orbit/showcase";
 import { pinterestShowcase } from "@/demo/pinterest/showcase";
+import { pocketShowcase } from "@/demo/pocket/showcase";
+import { roamShowcase } from "@/demo/roam/showcase";
 import { silentRoomShowcase } from "@/demo/silent-room/showcase";
 import { voyageShowcase } from "@/demo/voyage/showcase";
-import { youtubeMusicWebShowcase } from "@/demo/youtube-music-web/showcase";
+import { waveShowcase } from "@/demo/wave/showcase";
 import { youtubeMobileShowcase } from "@/demo/youtube-mobile/showcase";
+import { youtubeMusicWebShowcase } from "@/demo/youtube-music-web/showcase";
 import { yuzuClubShowcase } from "@/demo/yuzu-club/showcase";
 import type { ShowcaseApp, ShowcaseClip } from "./types";
 
@@ -32,6 +38,9 @@ export function githubUrl(path: string): string {
 
 export const showcases: ShowcaseApp[] = [
   //mobile
+  roamShowcase,
+  pocketShowcase,
+  waveShowcase,
   youtubeMobileShowcase,
   googlePhotosShowcase,
   airBnbShowcase,
@@ -42,6 +51,9 @@ export const showcases: ShowcaseApp[] = [
   materialMailShowcase,
   voyageShowcase,
   //web
+  monoShowcase,
+  formaShowcase,
+  orbitShowcase,
   youtubeMusicWebShowcase,
   airbnbPhotoTourShowcase,
   lumenShowcase,

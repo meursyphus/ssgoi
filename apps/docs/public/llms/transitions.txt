@@ -29,6 +29,11 @@ Open an individual spec to see its variants and a route-config fragment.
 | shallow perspective page swap | `strip()` | https://ssgoi.dev/llms/transitions/strip.txt |
 | playful whole-page planar spin | `rotate()` | https://ssgoi.dev/llms/transitions/rotate.txt |
 | dramatic rotate-and-scale entrance | `jaemin()` | https://ssgoi.dev/llms/transitions/jaemin.txt |
+| Reveal a scene through a circular window. | `iris()` | https://ssgoi.dev/llms/transitions/iris.txt |
+| Carry a brand color between chapters. | `curtain()` | https://ssgoi.dev/llms/transitions/curtain.txt |
+| Part a page along a central seam. | `split()` | https://ssgoi.dev/llms/transitions/split.txt |
+| Expand a compact bar into a full screen. | `dock()` | https://ssgoi.dev/llms/transitions/dock.txt |
+| Open a receipt at the selected row. | `unfold()` | https://ssgoi.dev/llms/transitions/unfold.txt |
 
 Route rule syntax and matching:
 https://ssgoi.dev/llms/route-rules.txt

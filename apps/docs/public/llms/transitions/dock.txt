@@ -1,0 +1,37 @@
+# SSGOI dock transition
+
+A mini player, workout or delivery tracker has a compact and a full view. The page opens from the bar bounds. Matching artwork and titles travel separately as the controls appear.
+
+Give the full player an opaque background. Use unique data-dock-part values inside the bar and the detail page for matching pieces. Mark secondary controls with data-dock-controls to fade them in late.
+
+```ts
+import { dock } from "@ssgoi/react/view-transitions";
+
+const config = {
+  transitions: [
+    { from: "/list", to: "/detail/*", transition: dock() },
+  ],
+};
+```
+
+On the two pages, use matching keys.
+
+```tsx
+<a href="/detail/42" data-dock-exit-key="42">
+  <img data-dock-part="cover" src={cover} alt="" />
+  <span data-dock-part="title">{title}</span>
+</a>
+
+<main data-dock-enter-key="42">
+  <img data-dock-part="cover" src={cover} alt="" />
+  <h1 data-dock-part="title">{title}</h1>
+  <div data-dock-controls>{controls}</div>
+</main>
+```
+
+With no matching bar, the full player opens from the bottom edge. Unmatched parts stay in place.
+
+Choose zoom for a single image that fills the page.
+
+Demo: https://ssgoi.dev/demo/wave
+Route rules: https://ssgoi.dev/llms/route-rules.txt

@@ -399,6 +399,10 @@ const config = {
 - `zoom`: card/image → detail.
 - `hero`: shared elements and page chrome.
 - `scroll`: vertical sequences.
+- `dock()` expands a mini player and its matching parts.
+- `unfold()` opens details at a selected row.
+- `drill({ type: "deck" })` stacks rounded detail cards.
+- `iris()`, `curtain()` and `split()` reveal a scene through a circle, a brand panel or a central seam.
 - `strip`, `film`, `rotate`, `blind`, `jaemin`: expressive transitions.
 
 References: https://ssgoi.dev/llms/transitions.txt

@@ -1,3 +1,4 @@
+import { TransitionGallery } from "./transition-gallery";
 import type { ReactNode } from "react";
 import { CodeBlock } from "@/components/code-block";
 import { TransitionDemo } from "@/components/transition-demo";
@@ -55,6 +56,8 @@ const MOBILE_RECOMMENDATIONS: Recommendation[] = [
 ];
 
 const UX_DECISION_ROWS: Array<{ ux: string; name: string; rule: string }> = [
+  { ux: "A mini player expands", name: "dock", rule: "from / to" },
+  { ux: "A transaction opens a receipt", name: "unfold", rule: "from / to" },
   { ux: "A list opens a detail page", name: "drill", rule: "on + except" },
   {
     ux: "Tabs or steps with a left-right order",
@@ -96,6 +99,7 @@ const MORE_TRANSITIONS = TRANSITION_DOCS.filter(
 export function TransitionsCatalog() {
   return (
     <div className="mt-8">
+      <TransitionGallery />
       <p className={`${measure} ${prose}`}>
         Start from what the user is doing — opening a detail page, switching
         tabs, expanding a card — and pick the effect that matches. The Rule
@@ -122,8 +126,8 @@ export function TransitionsCatalog() {
       />
 
       <p className={`mt-4 ${measure} ${prose}`}>
-        The rest — film, strip, rotate and jaemin — are picked for tone rather
-        than for a route relationship, so any rule form works with them.
+        For a campaign or portfolio, try iris, curtain, split, film, strip,
+        rotate or jaemin. A from / to rule lets Back retrace a reveal.
       </p>
 
       <Section

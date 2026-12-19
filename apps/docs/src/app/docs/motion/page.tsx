@@ -45,7 +45,7 @@ export default function MotionPage() {
           head={["Preset", "Names"]}
           rows={[
             [
-              "Axis, Drill, Slide, Fade, Scroll, Strip, Rotate, Jaemin",
+              "Axis, Drill, Slide, Fade, Scroll, Strip, Rotate, Jaemin, Iris, Curtain, Split, Dock, Unfold",
               "out, in",
             ],
             ["Blind", "out, in — each contains its strips"],

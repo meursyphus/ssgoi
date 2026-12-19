@@ -160,15 +160,15 @@ Render the `{modal}` slot outside the boundaries. Your app still owns the
 
 ## 4. Pick an effect (all from `@ssgoi/react/view-transitions`)
 
-- `drill()`: list → detail, hierarchical depth (`on` + `except`).
-- `slide()`: tabs or ordered horizontal steps (`ordered`).
-- `axis()`: sibling pages with Material shared-axis motion (`ordered`).
-- `sheet()`: compose, filters, temporary tasks (`on`).
-- `zoom()` / `hero()`: a card or image expands into its detail, or a shared
-  object moves across two pages (`from` / `to`, element markup required).
-- `scroll()`: vertical full-page sequence on web (`ordered`).
-- `fade()`: quiet fade-through; a good low-priority fallback.
-- `film()`, `strip()`, `rotate()`, `jaemin()`: expressive page swaps.
+- `drill()` adds list → detail depth (`on` + `except`). Use `drill({ type: "deck" })` for rounded cards.
+- `slide()` moves between tabs or steps. `axis()` uses Material shared-axis motion (`ordered`).
+- `sheet()` opens compose, filters or temporary tasks (`on`).
+- `zoom()` expands a card. `hero()` moves shared objects. Both use keyed elements and `from` / `to`.
+- `dock()` expands a mini player. `unfold()` opens a row. See https://ssgoi.dev/llms/transitions.txt for key markup.
+- `scroll()` moves through a vertical sequence on web (`ordered`).
+- `fade()` provides a quiet, low-priority fallback.
+- `iris()`, `curtain()` and `split()` reveal the next scene through a circle, a brand panel or a central seam.
+- `film()`, `strip()`, `rotate()` and `jaemin()` animate entire pages.
 
 ## 5. Verify and avoid common mistakes
 

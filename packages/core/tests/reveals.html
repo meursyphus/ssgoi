@@ -1,0 +1,80 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Page reveal fixture</title>
+<style>
+  #scene {
+    position: relative;
+    width: 360px;
+    height: 640px;
+    overflow: hidden;
+  }
+  article {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    background: white;
+  }
+  #bar {
+    position: absolute;
+    left: 10px;
+    top: 480px;
+    width: 340px;
+    height: 60px;
+  }
+</style>
+<div id="scene"></div>
+<template id="list">
+  <article data-ssgoi-transition="/list">
+    <div data-iris-exit-key="1" data-unfold-exit-key="1"></div>
+    <div
+      id="bar"
+      data-iris-exit-key="2"
+      data-unfold-exit-key="2"
+      data-dock-exit-key="2"
+    >
+      <div data-dock-part="art" style="width: 40px; height: 40px"></div>
+    </div>
+  </article>
+</template>
+<template id="detail">
+  <article data-ssgoi-transition="/detail">
+    <section
+      data-iris-enter-key="2"
+      data-unfold-enter-key="2"
+      data-dock-enter-key="2"
+    >
+      <div data-dock-part="art" style="width: 300px; height: 300px"></div>
+      <button data-dock-controls style="opacity: 0.8">Play</button>
+    </section>
+  </article>
+</template>
+<script type="module">
+  import { createSggoiTransitionContext } from "../src/lib/ssgoi-transition/create-ssgoi-transition-context";
+  import { observeSsgoiTransitions } from "../src/lib/ssgoi-transition/observe-ssgoi-transitions";
+  import {
+    iris,
+    curtain,
+    split,
+    unfold,
+    dock,
+    drill,
+  } from "../src/lib/transitions";
+  const name = location.search.slice(1);
+  const presets = {
+    iris: iris(),
+    curtain: curtain({ options: { label: "Studio" } }),
+    split: split(),
+    unfold: unfold(),
+    dock: dock(),
+    deck: drill({ type: "deck" }),
+  };
+  const scene = document.querySelector("#scene");
+  const context = createSggoiTransitionContext({
+    transitions: [{ from: "/list", to: "/detail", transition: presets[name] }],
+  });
+  window.navigate = (id) =>
+    scene.replaceChildren(document.getElementById(id).content.cloneNode(true));
+  window.navigate("list");
+  observeSsgoiTransitions(scene, context);
+  document.title = "ready";
+</script>

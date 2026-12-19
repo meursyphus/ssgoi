@@ -165,6 +165,10 @@ closures and restore styles when reusable page nodes finish animating.
 - `zoom`: card or image → detail.
 - `hero`: shared elements plus page chrome.
 - `scroll`: vertical sequences.
+- `dock()` expands a mini player and its matching parts.
+- `unfold()` opens details at a selected row.
+- `drill({ type: "deck" })` stacks rounded detail cards.
+- `iris()`, `curtain()` and `split()` reveal a scene through a circle, a brand panel or a central seam.
 - `strip`, `film`, `rotate`, `blind`, `jaemin`: expressive transitions.
 
 Effect references: https://ssgoi.dev/llms/transitions.txt

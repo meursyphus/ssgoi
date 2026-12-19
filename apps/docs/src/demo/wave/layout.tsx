@@ -1,0 +1,21 @@
+"use client";
+import type { ReactNode } from "react";
+import type { SsgoiConfig } from "@ssgoi/react";
+import { dock } from "@ssgoi/react/view-transitions";
+import { MobileShowcaseShell } from "@/lib/components/mobile-showcase-shell";
+
+import { PlayerProvider } from "./player";
+
+const config: SsgoiConfig = {
+  transitions: [
+    { from: "/demo/wave", to: "/demo/wave/player", transition: dock() },
+  ],
+};
+
+export default function Layout({ children }: { children: ReactNode }) {
+  return (
+    <PlayerProvider>
+      <MobileShowcaseShell config={config}>{children}</MobileShowcaseShell>
+    </PlayerProvider>
+  );
+}

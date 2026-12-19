@@ -74,11 +74,21 @@ export type TransitionDecision = {
 export type TransitionIdentitySpec = {
   source: {
     label: string;
-    attribute: "data-hero-exit-key" | "data-zoom-exit-key";
+    attribute:
+      | "data-hero-exit-key"
+      | "data-zoom-exit-key"
+      | "data-iris-exit-key"
+      | "data-dock-exit-key"
+      | "data-unfold-exit-key";
   };
   destination: {
     label: string;
-    attribute: "data-hero-enter-key" | "data-zoom-enter-key";
+    attribute:
+      | "data-hero-enter-key"
+      | "data-zoom-enter-key"
+      | "data-iris-enter-key"
+      | "data-dock-enter-key"
+      | "data-unfold-enter-key";
   };
   keyRole: string;
   rules: string[];
@@ -195,6 +205,33 @@ export const TRANSITION_DOCS: TransitionDoc[] = [
             exitPath: "/demo/pinterest/search",
           },
         ],
+      },
+      {
+        label: "deck",
+        args: 'type: "deck"',
+        ux: "Deck stacks a rounded itinerary over the trip list.",
+        demos: [
+          {
+            enterPath: "/demo/roam/kyoto",
+            exitPath: "/demo/roam",
+            platform: "mobile",
+          },
+          {
+            enterPath: "/demo/roam/kyoto/place",
+            exitPath: "/demo/roam/kyoto",
+            platform: "mobile",
+          },
+        ],
+        settings: [
+          {
+            kind: "type",
+            value: "deck",
+          },
+        ],
+        gif: mobileGif(
+          "drill-deck",
+          "Deck stacks a rounded itinerary over the trip list.",
+        ),
       },
     ],
   },
@@ -922,6 +959,276 @@ export const TRANSITION_DOCS: TransitionDoc[] = [
             platform: "web",
           },
         ],
+      },
+    ],
+  },
+  {
+    name: "iris",
+    blurb: "Reveal a scene through a circular window.",
+    use: "decorative",
+    intro:
+      'Use options.origin = "trigger" (default) for a marked point or "center" for the center of the page.',
+    decision: {
+      whenToUse: "A product hotspot or a visual motif anchors the next scene.",
+      motion:
+        "A circle grows from the source marker to the farthest corner. Back closes it around the same point.",
+      avoidWhen: "Skip the reveal for repeated actions like switching tabs.",
+    },
+    ruleStyle: "pair",
+    identity: {
+      source: {
+        label: "Lens hotspot",
+        attribute: "data-iris-exit-key",
+      },
+      destination: {
+        label: "Detail page",
+        attribute: "data-iris-enter-key",
+      },
+      keyRole:
+        "Give the source and its detail the same stable key. The pair also works with keyboard navigation and history Back.",
+      rules: [
+        "Keep exit keys unique in the source boundary.",
+        "Use one enter key on the detail page. Without it, the first rendered source is used.",
+      ],
+      failure: "With no matching source, the circle opens from the center.",
+      code: '<a href="/detail/42" data-iris-exit-key="42">Open</a>\n\n<main data-iris-enter-key="42">Details</main>',
+    },
+    variants: [
+      {
+        label: "trigger",
+        args: 'options: { origin: "trigger" }',
+        ux: "A circular window opens from the mirrored lens onto a mountain ridge.",
+        isDefault: true,
+        demos: [
+          {
+            enterPath: "/demo/orbit/alpine",
+            exitPath: "/demo/orbit",
+            platform: "web",
+          },
+        ],
+        settings: [
+          {
+            kind: "option",
+            value: "origin: trigger",
+          },
+        ],
+        gif: webGif(
+          "iris",
+          "A circular window opens from the mirrored lens onto a mountain ridge.",
+        ),
+      },
+      {
+        label: "center",
+        args: 'options: { origin: "center" }',
+        settings: [
+          {
+            kind: "option",
+            value: "origin: center",
+          },
+        ],
+        ux: "Use the center even when the page has a marked source.",
+      },
+    ],
+  },
+  {
+    name: "curtain",
+    blurb: "Carry a brand color between chapters.",
+    use: "decorative",
+    intro:
+      "Set options.color for the panel (default #2545ff), options.label for optional plain text and options.textColor for the label (default white). Keep the label short.",
+    decision: {
+      whenToUse:
+        "A studio or campaign needs a short visual break between projects.",
+      motion:
+        "A panel sweeps up, covers the page swap, then clears the next project. Back sweeps down.",
+      avoidWhen:
+        "Avoid a full cover when users need to compare two screens quickly.",
+    },
+    ruleStyle: "pair",
+    variants: [
+      {
+        label: "wordmark",
+        args: 'options: {color: "#2545ff", label: "Forma®"}',
+        ux: "A cobalt curtain carries the studio wordmark between projects.",
+        demos: [
+          {
+            enterPath: "/demo/forma/phase",
+            exitPath: "/demo/forma",
+            platform: "web",
+          },
+        ],
+        settings: [
+          {
+            kind: "option",
+            value: "label",
+          },
+        ],
+        gif: webGif(
+          "curtain",
+          "A cobalt curtain carries the studio wordmark between projects.",
+        ),
+      },
+      {
+        label: "plain",
+        args: "",
+        isDefault: true,
+        ux: "Cover the swap with a solid cobalt panel.",
+      },
+    ],
+  },
+  {
+    name: "split",
+    blurb: "Part a page along a central seam.",
+    use: "decorative",
+    intro:
+      "The default vertical seam opens left and right. A horizontal seam opens up and down. Use a viewport-sized boundary inside a clipped shell.",
+    decision: {
+      whenToUse: "A full-bleed photograph opens onto a project or a chapter.",
+      motion:
+        "Two halves slide apart as the next scene settles from a slight zoom. Back brings the halves together.",
+      avoidWhen:
+        "Use a simple fade for live video, canvas, or very long pages. The second half uses a temporary DOM copy.",
+    },
+    ruleStyle: "pair",
+    variants: [
+      {
+        label: "vertical",
+        args: 'type: "vertical"',
+        ux: "The facade splits down the middle to reveal a residential project.",
+        isDefault: true,
+        demos: [
+          {
+            enterPath: "/demo/mono/residence",
+            exitPath: "/demo/mono",
+            platform: "web",
+          },
+        ],
+        settings: [
+          {
+            kind: "type",
+            value: "vertical",
+          },
+        ],
+        gif: webGif(
+          "split",
+          "The facade splits down the middle to reveal a residential project.",
+        ),
+      },
+      {
+        label: "horizontal",
+        args: 'type: "horizontal"',
+        settings: [
+          {
+            kind: "type",
+            value: "horizontal",
+          },
+        ],
+        ux: "Open the page toward the top and bottom edges.",
+      },
+    ],
+  },
+  {
+    name: "dock",
+    blurb: "Expand a compact bar into a full screen.",
+    use: "drill-in",
+    intro:
+      "Give the full player an opaque background. Use unique data-dock-part values inside the bar and the detail page for matching pieces. Mark secondary controls with data-dock-controls to fade them in late.",
+    decision: {
+      whenToUse:
+        "A mini player, workout or delivery tracker has a compact and a full view.",
+      motion:
+        "The page opens from the bar bounds. Matching artwork and titles travel separately as the controls appear.",
+      avoidWhen: "Choose zoom for a single image that fills the page.",
+    },
+    ruleStyle: "pair",
+    identity: {
+      source: {
+        label: "Mini player",
+        attribute: "data-dock-exit-key",
+      },
+      destination: {
+        label: "Detail page",
+        attribute: "data-dock-enter-key",
+      },
+      keyRole:
+        "Give the source and its detail the same stable key. The pair also works with keyboard navigation and history Back.",
+      rules: [
+        "Keep exit keys unique in the source boundary.",
+        "Use one enter key on the detail page. Without it, the first rendered source is used.",
+      ],
+      failure:
+        "With no matching bar, the full player opens from the bottom edge. Unmatched parts stay in place.",
+      code: '<a href="/detail/42" data-dock-exit-key="42">\n  <img data-dock-part="cover" src={cover} alt="" />\n  <span data-dock-part="title">{title}</span>\n</a>\n\n<main data-dock-enter-key="42">\n  <img data-dock-part="cover" src={cover} alt="" />\n  <h1 data-dock-part="title">{title}</h1>\n  <div data-dock-controls>{controls}</div>\n</main>',
+    },
+    variants: [
+      {
+        label: "dock",
+        args: "",
+        ux: "The mini player grows into the full player with its artwork and track title.",
+        isDefault: true,
+        demos: [
+          {
+            enterPath: "/demo/wave/player",
+            exitPath: "/demo/wave",
+            platform: "mobile",
+          },
+        ],
+        gif: mobileGif(
+          "dock",
+          "The mini player grows into the full player with its artwork and track title.",
+        ),
+      },
+    ],
+  },
+  {
+    name: "unfold",
+    blurb: "Open a receipt at the selected row.",
+    use: "drill-in",
+    intro:
+      "Use a viewport-sized boundary. Let the list scroll inside it so the cut follows the visible row.",
+    decision: {
+      whenToUse: "A list of text rows opens details without a shared image.",
+      motion:
+        "The list separates at the center of the selected row. Back folds the list around that transaction again.",
+      avoidWhen:
+        "Avoid very large lists and live media. The lower half uses a temporary DOM copy.",
+    },
+    ruleStyle: "pair",
+    identity: {
+      source: {
+        label: "Transaction row",
+        attribute: "data-unfold-exit-key",
+      },
+      destination: {
+        label: "Detail page",
+        attribute: "data-unfold-enter-key",
+      },
+      keyRole:
+        "Give the source and its detail the same stable key. The pair also works with keyboard navigation and history Back.",
+      rules: [
+        "Keep exit keys unique in the source boundary.",
+        "Use one enter key on the detail page. Without it, the first rendered source is used.",
+      ],
+      failure: "With no matching row, the cut falls halfway down the page.",
+      code: '<a href="/detail/42" data-unfold-exit-key="42">Open</a>\n\n<main data-unfold-enter-key="42">Details</main>',
+    },
+    variants: [
+      {
+        label: "unfold",
+        args: "",
+        ux: "The list opens at the selected transaction to show a receipt.",
+        isDefault: true,
+        demos: [
+          {
+            enterPath: "/demo/pocket/receipt/coffee",
+            exitPath: "/demo/pocket",
+            platform: "mobile",
+          },
+        ],
+        gif: mobileGif(
+          "unfold",
+          "The list opens at the selected transaction to show a receipt.",
+        ),
       },
     ],
   },
