@@ -216,6 +216,18 @@ export function tourProgram(showcase: ShowcaseApp): PreviewProgram {
   );
 }
 
+/**
+ * The clip a showcase card plays as its recorded loop: the first one with
+ * the card's effect (`previewTransition`), else the first one.
+ */
+export function signatureClip(showcase: ShowcaseApp): ShowcaseClip {
+  const effect = showcase.previewTransition;
+  return (
+    showcase.clips.find((clip) => clip.transition === effect) ??
+    showcase.clips[0]
+  );
+}
+
 /** A single round trip for a detail clip or a docs transition demo. */
 export function pairProgram({
   from,

@@ -1,58 +1,43 @@
 "use client";
 
 import Image from "next/image";
-import { useMemo, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link } from "@/lib/link";
 import { ShowcasePhone } from "@/components/showcase-phone";
 import { DesktopFrame } from "@/components/desktop-frame";
+import previewClips from "../preview/clips.json";
 import previewPosters from "../preview/posters.json";
-import { tourProgram } from "../preview/program";
+import { signatureClip } from "../preview/program";
 import {
   PLAY_MIN_RATIO,
   useDocumentVisible,
-  useLoadSlot,
   useOnScreen,
-  usePreviewTour,
-  useReleasable,
-  type PreviewPlayback,
 } from "../preview/use-preview-tour";
 import type { ShowcaseApp } from "../data";
 
 /**
- * A still of each showcase's tour start, by slug: what a card shows while
- * its iframe is not there. Written by `scripts/capture-preview-posters.mjs`;
- * a showcase without one shows the loader.
+ * A short loop of each showcase's signature transition, and a still of its
+ * first frame, by slug. Written by `scripts/record-preview-clips.mjs`.
  */
+const clips: Record<string, string | undefined> = previewClips;
 const posters: Record<string, string | undefined> = previewPosters;
 
-export function ShowcaseCard({
-  showcase,
-  livePreview,
-}: {
-  showcase: ShowcaseApp;
-  livePreview: boolean;
-}) {
+/**
+ * How far from the viewport a card keeps its video loaded. Past this it gives
+ * the source up: iOS decodes only a few videos at once.
+ */
+const KEEP_MARGIN = "800px";
+
+export function ShowcaseCard({ showcase }: { showcase: ShowcaseApp }) {
   const platform = showcase.platforms[0];
-  const program = useMemo(() => tourProgram(showcase), [showcase]);
-
   const [box, setBox] = useState<HTMLDivElement | null>(null);
-  const near = useOnScreen(box, "400px");
-  const onScreen = useOnScreen(box, "0px", PLAY_MIN_RATIO);
-  const docVisible = useDocumentVisible();
-
-  const [frame, setFrame] = useState<HTMLIFrameElement | null>(null);
-  const playback = usePreviewTour(frame, program, {
-    name: showcase.slug,
-    active: onScreen && docVisible,
-    mask: true,
-  });
-  // The iframe is created only when no other preview is "out" (see
-  // `acquireLoad`), so its back can always find the entry it came from. It
-  // is removed again once the card is far away, so the page never runs more
-  // than the previews around the viewport.
-  const releasable = useReleasable(box, playback);
-  const showLive = useLoadSlot(livePreview && near, playback.ready, releasable);
-  const path = playback.path ?? program.start;
+  const clip = (
+    <PreviewClip
+      box={box}
+      src={clips[showcase.slug]}
+      poster={posters[showcase.slug]}
+    />
+  );
 
   // At four columns the browser frame spans half the grid. Its 16:10
   // viewport occupies 31.25cqw before padding and browser chrome. Size
@@ -70,33 +55,19 @@ export function ShowcaseCard({
           (platform === "web" ? "p-3 sm:p-5" : "px-3 py-4 sm:py-5")
         }
       >
-        {/* The frame is always drawn; only its iframe comes and goes. Until
-            the iframe has loaded, the screen shows the showcase's poster. */}
         {platform === "web" ? (
           <DesktopFrame
-            ref={setFrame}
-            src={program.start}
-            title={`${showcase.name} preview`}
+            clip={clip}
             widthClassName="w-full"
             interactive={false}
-            live={showLive}
-            poster={posters[showcase.slug]}
-            urlLabel={`ssgoi.dev${path === "/" ? "" : path}`}
-          >
-            <RepositionMask playback={playback} />
-          </DesktopFrame>
+            urlLabel={urlLabel(signatureClip(showcase).exitPath)}
+          />
         ) : (
           <ShowcasePhone
-            ref={setFrame}
-            src={program.start}
-            title={`${showcase.name} preview`}
+            clip={clip}
             widthClassName="w-full max-w-[214px] lg:max-w-[calc(14.8cqw-8px)]"
             interactive={false}
-            live={showLive}
-            poster={posters[showcase.slug]}
-          >
-            <RepositionMask playback={playback} />
-          </ShowcasePhone>
+          />
         )}
       </div>
       <h3 className="flex items-center gap-2 text-[13px] font-medium leading-tight text-neutral-200 transition-colors group-hover:text-white sm:gap-2.5 sm:text-[15px]">
@@ -115,20 +86,88 @@ export function ShowcaseCard({
   );
 }
 
+function urlLabel(path: string) {
+  return `ssgoi.dev${path === "/" ? "" : path}`;
+}
+
 /**
- * Fade to the page background while the preview silently repositions
- * for its next move.
+ * The card's recorded loop. It shows the poster until it has a frame, plays
+ * only while the card is watched, and drops its source once the card is far
+ * away. With reduced motion, or where autoplay is refused (iOS Low Power
+ * Mode), the poster is all it shows.
  */
-function RepositionMask({ playback }: { playback: PreviewPlayback }) {
+function PreviewClip({
+  box,
+  src,
+  poster,
+}: {
+  box: HTMLElement | null;
+  src: string | undefined;
+  poster: string | undefined;
+}) {
+  const video = useRef<HTMLVideoElement>(null);
+  const kept = useOnScreen(box, KEEP_MARGIN);
+  const onScreen = useOnScreen(box, "0px", PLAY_MIN_RATIO);
+  const docVisible = useDocumentVisible();
+  const reducedMotion = useReducedMotion();
+  // Autoplay refused once (Low Power Mode) stays refused on this page.
+  const [refused, setRefused] = useState(false);
+  const play =
+    Boolean(src) && onScreen && docVisible && !reducedMotion && !refused;
+  const keep = Boolean(src) && kept && !reducedMotion && !refused;
+
+  // The source is set by hand, not rendered: only `load()` after removing it
+  // makes the browser let go of the decoder.
+  useEffect(() => {
+    const el = video.current;
+    if (!el || !src) return;
+    if (play) {
+      if (el.getAttribute("src") !== src) el.src = src;
+      // Autoplay is allowed only for muted video, and React sets `muted` as
+      // a property that may come after the source.
+      el.muted = true;
+      el.play().catch((error: unknown) => {
+        // A pause that cut the start short is not a refusal.
+        if (error instanceof DOMException && error.name === "NotAllowedError")
+          setRefused(true);
+      });
+    } else if (keep) {
+      el.pause();
+    } else if (el.hasAttribute("src")) {
+      el.pause();
+      el.removeAttribute("src");
+      el.load();
+    }
+  }, [src, play, keep]);
+
   return (
-    <div
+    <video
+      ref={video}
+      poster={poster}
+      muted
+      loop
+      playsInline
+      preload="none"
+      tabIndex={-1}
       aria-hidden
-      data-preview-mask={playback.masked ? "on" : "off"}
-      className="pointer-events-none absolute inset-0 transition-opacity duration-150 ease-out"
-      style={{
-        opacity: playback.masked ? 1 : 0,
-        backgroundColor: playback.maskColor,
-      }}
+      disablePictureInPicture
+      disableRemotePlayback
+      // Stretched over the screen like the iframe it stands in for.
+      className="pointer-events-none absolute inset-0 h-full w-full select-none object-fill"
     />
+  );
+}
+
+function subscribeReducedMotion(onChange: () => void) {
+  const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+}
+
+function useReducedMotion() {
+  return useSyncExternalStore(
+    subscribeReducedMotion,
+    () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    () => false,
   );
 }

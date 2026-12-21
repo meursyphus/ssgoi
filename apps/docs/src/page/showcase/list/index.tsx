@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect } from "react";
 import { showcases } from "../data";
 import { validateTour } from "../preview/program";
 import { ShowcaseCard } from "./card";
 
 export default function ShowcaseCatalog() {
-  const livePreview = useCanRenderShowcasePreviews();
   useDevTourCheck();
 
   return (
@@ -19,11 +18,7 @@ export default function ShowcaseCatalog() {
       </h2>
       <div className="@container grid grid-flow-row-dense grid-cols-2 gap-x-3 gap-y-7 sm:gap-x-5 sm:gap-y-9 lg:grid-cols-4">
         {showcases.map((showcase) => (
-          <ShowcaseCard
-            key={showcase.slug}
-            showcase={showcase}
-            livePreview={livePreview}
-          />
+          <ShowcaseCard key={showcase.slug} showcase={showcase} />
         ))}
       </div>
     </section>
@@ -42,28 +37,4 @@ function useDevTourCheck() {
         else console.warn(line);
       }
   }, []);
-}
-
-function useCanRenderShowcasePreviews() {
-  return useSyncExternalStore(
-    subscribeToFrameContext,
-    getCanRenderShowcasePreviewsSnapshot,
-    getServerCanRenderShowcasePreviewsSnapshot,
-  );
-}
-
-function subscribeToFrameContext() {
-  return () => {};
-}
-
-function getCanRenderShowcasePreviewsSnapshot() {
-  try {
-    return window.self === window.top;
-  } catch {
-    return false;
-  }
-}
-
-function getServerCanRenderShowcasePreviewsSnapshot() {
-  return false;
 }

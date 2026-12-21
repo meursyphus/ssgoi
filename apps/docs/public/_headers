@@ -1,0 +1,15 @@
+# Response headers for the static assets Cloudflare serves (not for pages the
+# Worker renders). Without this file every asset is `max-age=0,
+# must-revalidate`: a page load asks the network about each script and
+# stylesheet again, and a request that fails leaves a page without its CSS.
+
+# Build output: the file name carries a content hash.
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Showcase stills and clips keep their names across recaptures.
+/showcase-posters/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+/showcase-clips/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400

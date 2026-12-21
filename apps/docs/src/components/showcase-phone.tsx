@@ -14,8 +14,7 @@ import {
   phoneSafeAreaFrameProps,
 } from "./phone-home-indicator";
 
-type Props = {
-  src: string;
+type Props = Screen & {
   title?: string;
   /** Tailwind classes that size the outer phone. Default is showcase-card size. */
   widthClassName?: string;
@@ -29,20 +28,18 @@ type Props = {
    * the outer phone width to something close to a real device (e.g. 400px).
    */
   scaleViewport?: boolean;
-  /**
-   * A still of `src` (see `scripts/capture-preview-posters.mjs`), shown over
-   * the screen instead of the loader until the iframe has loaded.
-   */
-  poster?: string;
-  /**
-   * If false, the mockup is drawn without its iframe: the screen shows the
-   * poster (or the loader). The same mockup then takes the iframe when this
-   * turns true, so nothing moves when a preview loads or is given up.
-   */
-  live?: boolean;
   /** Overlay rendered above the iframe but inside the rounded screen area. */
   children?: ReactNode;
 };
+
+/**
+ * What the screen shows below the status bar: the live demo at `src`, or
+ * `clip`, drawn in its place (a recorded loop of it, stretched over the
+ * area the iframe would fill), with no iframe and no loader.
+ */
+type Screen =
+  | { src: string; clip?: undefined }
+  | { clip: ReactNode; src?: undefined };
 
 /**
  * Mobbin-style miniature phone mockup with a live iframe inside.
@@ -71,8 +68,7 @@ export const ShowcasePhone = forwardRef<HTMLIFrameElement, Props>(
       className,
       interactive = true,
       scaleViewport = true,
-      poster,
-      live = true,
+      clip,
       children,
     },
     ref,
@@ -90,8 +86,6 @@ export const ShowcasePhone = forwardRef<HTMLIFrameElement, Props>(
       setTrackedSrc(src);
       setLoaded(false);
     }
-    // The iframe is gone: the next one starts under the overlay again.
-    if (!live && loaded) setLoaded(false);
 
     useLayoutEffect(() => {
       if (!scaleViewport) return;
@@ -166,7 +160,7 @@ export const ShowcasePhone = forwardRef<HTMLIFrameElement, Props>(
             className="relative h-full w-full isolate overflow-clip rounded-[26px] bg-white [clip-path:inset(0_round_26px)]"
           >
             <MiniStatusBar />
-            {live && (
+            {!clip && (
               <iframe
                 ref={ref}
                 src={src}
@@ -185,13 +179,22 @@ export const ShowcasePhone = forwardRef<HTMLIFrameElement, Props>(
                 {...phoneSafeAreaFrameProps}
               />
             )}
-            {live && !interactive && <PreviewTouchShield />}
-            <IframeLoadingOverlay
-              visible={!loaded}
-              variant="light"
-              poster={poster}
-              style={{ top: STATUS_BAR_HEIGHT }}
-            />
+            {!clip && !interactive && <PreviewTouchShield />}
+            {!clip && (
+              <IframeLoadingOverlay
+                visible={!loaded}
+                variant="light"
+                style={{ top: STATUS_BAR_HEIGHT }}
+              />
+            )}
+            {clip && (
+              <div
+                className="absolute inset-x-0 bottom-0"
+                style={{ top: STATUS_BAR_HEIGHT }}
+              >
+                {clip}
+              </div>
+            )}
             <PhoneHomeIndicator scale={scale} />
             {children}
           </div>
