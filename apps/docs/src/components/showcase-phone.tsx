@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { IframeLoadingOverlay } from "./iframe-loading-overlay";
+import { PreviewTouchShield } from "./preview-touch-shield";
 import {
   PhoneHomeIndicator,
   phoneSafeAreaFrameProps,
@@ -19,7 +20,7 @@ type Props = {
   /** Tailwind classes that size the outer phone. Default is showcase-card size. */
   widthClassName?: string;
   className?: string;
-  /** If false, the iframe is pointer-events:none and inert (used in cards / locked auto-mode). */
+  /** If false, the iframe is pointer-events:none and inert, under a touch shield (used in cards / locked auto-mode). */
   interactive?: boolean;
   /**
    * If true (default), iframe renders at NATIVE_WIDTH viewport and is `transform: scale`-d
@@ -184,6 +185,7 @@ export const ShowcasePhone = forwardRef<HTMLIFrameElement, Props>(
                 {...phoneSafeAreaFrameProps}
               />
             )}
+            {live && !interactive && <PreviewTouchShield />}
             <IframeLoadingOverlay
               visible={!loaded}
               variant="light"
