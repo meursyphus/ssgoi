@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { IframeLoadingOverlay } from "./iframe-loading-overlay";
+import { PreviewTouchShield } from "./preview-touch-shield";
 
 type Props = {
   src: string;
@@ -15,7 +16,7 @@ type Props = {
   /** Tailwind classes that size the outer window. Default fills container. */
   widthClassName?: string;
   className?: string;
-  /** If false, the iframe is pointer-events:none and inert. */
+  /** If false, the iframe is pointer-events:none and inert, under a touch shield. */
   interactive?: boolean;
   /**
    * If true (default), iframe renders at NATIVE_WIDTH viewport and is scaled
@@ -152,6 +153,7 @@ export const DesktopFrame = forwardRef<HTMLIFrameElement, Props>(
                 style={iframeStyle}
               />
             )}
+            {live && !interactive && <PreviewTouchShield />}
             <IframeLoadingOverlay
               visible={!loaded}
               variant="dark"
