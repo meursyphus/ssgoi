@@ -28,10 +28,6 @@ const MOVE_MS = 900;
  * after the frame's loading overlay fades out (500 ms).
  */
 const OPENING_DWELL_MS = 1000;
-/** Mask fade before a silent reposition (the consumer's CSS fade is 150 ms). */
-const MASK_FADE_MS = 170;
-/** After a reposition: the mask fades out and the new screen reads, then the move. */
-const MASK_REVEAL_MS = 650;
 /**
  * A live preview that has been out of range this long gives its iframe up.
  * Long enough for a push that was in flight to be acknowledged and undone.
@@ -65,12 +61,6 @@ export type PreviewTourOptions = {
   active: boolean;
   /** Stay on the current screen (e.g. playback paused in a dock). */
   hold?: boolean;
-  /**
-   * The consumer covers the frame while `playback.masked` (a quick fade to
-   * the page's background), so silent repositions between unconnected
-   * moves dissolve instead of cutting. The runner waits for the fade.
-   */
-  mask?: boolean;
 };
 
 export type PreviewPlayback = {
@@ -80,10 +70,6 @@ export type PreviewPlayback = {
   step: PreviewStep | null;
   /** The frame's current path. */
   path: string | null;
-  /** Cover the frame: a silent reposition is under way (`mask` option). */
-  masked: boolean;
-  /** The page's background where the mask was raised (CSS color). */
-  maskColor: string;
   /**
    * The frame is on its first history entry (depth 0): removing the iframe
    * now leaves nothing of it behind in the page's joint history.
@@ -95,8 +81,6 @@ const NO_PLAYBACK: PreviewPlayback = {
   ready: false,
   step: null,
   path: null,
-  masked: false,
-  maskColor: "#fff",
   home: true,
 };
 
@@ -104,7 +88,6 @@ type Inputs = {
   program: PreviewProgram | null;
   active: boolean;
   hold: boolean;
-  mask: boolean;
 };
 
 /**
@@ -115,16 +98,16 @@ type Inputs = {
 export function usePreviewTour(
   frame: HTMLIFrameElement | null,
   program: PreviewProgram | null,
-  { name, active, hold = false, mask = false }: PreviewTourOptions,
+  { name, active, hold = false }: PreviewTourOptions,
 ): PreviewPlayback {
   const [playback, setPlayback] = useState<PreviewPlayback>(NO_PLAYBACK);
-  const inputs = useRef<Inputs>({ program, active, hold, mask });
+  const inputs = useRef<Inputs>({ program, active, hold });
   const runner = useRef<TourRunner | null>(null);
 
   useEffect(() => {
-    inputs.current = { program, active, hold, mask };
+    inputs.current = { program, active, hold };
     runner.current?.inputsChanged();
-  }, [program, active, hold, mask]);
+  }, [program, active, hold]);
 
   useEffect(() => {
     const win = frame?.contentWindow;
@@ -140,8 +123,6 @@ export function usePreviewTour(
           prev.ready === next.ready &&
           prev.step === next.step &&
           prev.path === next.path &&
-          prev.masked === next.masked &&
-          prev.maskColor === next.maskColor &&
           prev.home === next.home
             ? prev
             : next,
@@ -261,8 +242,6 @@ class TourRunner {
   }
 
   private lastStep: PreviewStep | null = null;
-  private masked = false;
-  private maskColor = "#fff";
 
   private publish(step: PreviewStep | null = this.lastStep) {
     this.lastStep = step;
@@ -270,53 +249,16 @@ class TourRunner {
       ready: this.frame.ready,
       step,
       path: this.frame.path,
-      masked: this.masked,
-      maskColor: this.maskColor,
       home: this.frame.depth === 0,
     });
   }
 
-  /** Whether silent moves should dissolve (the frame is watched). */
-  private masking() {
-    const { mask, active } = this.inputs();
-    return mask && active && !this.scheduler.suspension;
-  }
-
-  /** Cover the frame (and wait for the fade) or uncover it. */
-  private async setMask(on: boolean, signal: AbortSignal) {
-    if (this.masked === on) return;
-    this.masked = on;
-    if (on) this.maskColor = pageBackground(this.frame.win);
-    this.publish();
-    await this.sleep(on ? MASK_FADE_MS : MASK_REVEAL_MS, signal);
-  }
-
-  /** Drop the mask at once (the frame is not watched, or holds). */
-  private clearMask() {
-    if (!this.masked) return;
-    this.masked = false;
-    this.publish();
-  }
-
-  /**
-   * Back to depth 0. Waits for the frame's entries to reach the top. With
-   * `mask`, the frame is covered only once its back is granted, so it never
-   * sits covered while other previews finish first.
-   */
-  private async unwind(silent: boolean, mask = false) {
-    const cover = async () => {
-      if (this.masking()) await this.setMask(true, this.abort.signal);
-    };
+  /** Back to depth 0. Waits for the frame's entries to reach the top. */
+  private async unwind(silent: boolean) {
     while (!this.stopped && this.frame.depth > 0) {
-      const r = await this.scheduler.back(this.frame, {
-        silent,
-        prepare: mask ? cover : undefined,
-      });
+      const r = await this.scheduler.back(this.frame, { silent });
       if (!r.ok && r.reason === "disposed") return;
-      if (!r.ok && r.reason !== "depth") {
-        this.clearMask();
-        await this.changed(RETRY_MS);
-      }
+      if (!r.ok && r.reason !== "depth") await this.changed(RETRY_MS);
     }
   }
 
@@ -415,7 +357,6 @@ class TourRunner {
       const suspension = this.scheduler.suspension;
 
       if (!wanted) {
-        this.clearMask();
         await this.unwind(true);
         await this.changed();
         continue;
@@ -425,7 +366,7 @@ class TourRunner {
         const switching = this.program?.key !== wanted.key;
         if (switching) {
           // Return silently before starting the new loop.
-          await this.unwind(true, this.masking());
+          await this.unwind(true);
           if (this.stopped) return;
           if (this.frame.depth > 0) {
             await this.changed(RETRY_MS);
@@ -443,7 +384,6 @@ class TourRunner {
       const program = this.program;
 
       if (!active || suspension) {
-        this.clearMask();
         await this.unwind(suspension ? suspension.silent : true);
         this.index = program.resume[this.index] ?? 0;
         if (this.stopped) return;
@@ -451,7 +391,6 @@ class TourRunner {
         continue;
       }
       if (hold) {
-        this.clearMask();
         await this.changed();
         continue;
       }
@@ -461,7 +400,7 @@ class TourRunner {
 
       // Line the frame up with where this move starts.
       if (this.frame.depth !== step.depthBefore) {
-        await this.unwind(true, this.masking());
+        await this.unwind(true);
         this.index = program.resume[this.index] ?? 0;
         if (this.frame.depth > 0) await this.changed(RETRY_MS);
         continue;
@@ -469,27 +408,17 @@ class TourRunner {
       const from = this.resolve(step.from);
       if (!samePath(this.frame.path, from)) {
         if (this.redirectedFrom(framePath(step.from))) continue;
-        if (this.masking()) await this.setMask(true, signal);
         this.navigated(from);
         const r = await this.scheduler.replace(this.frame, from, {
           silent: true,
         });
         if (r.ok && this.lastNav && r.path) this.lastNav.landed = r.path;
-        if (!r.ok) {
-          this.clearMask();
-          await this.changed(RETRY_MS);
-        }
+        if (!r.ok) await this.changed(RETRY_MS);
         continue;
       }
       if (step.kind === "replace" && samePath(this.resolve(step.to), from)) {
         // Redirects back onto this screen: nothing to show.
         this.index = (this.index + 1) % program.steps.length;
-        continue;
-      }
-
-      // Show where the move starts before it plays.
-      if (this.masked) {
-        await this.setMask(false, signal);
         continue;
       }
 
@@ -528,28 +457,6 @@ class TourRunner {
 }
 
 /* ------------------------------------------------------------ utilities */
-
-/** The background colour at the middle of a (same-origin) preview page. */
-function pageBackground(win: Window): string {
-  try {
-    const doc = win.document;
-    const root = doc.documentElement;
-    let el = doc.elementFromPoint(root.clientWidth / 2, root.clientHeight / 2);
-    while (el) {
-      const bg = win.getComputedStyle(el).backgroundColor;
-      const clear =
-        !bg ||
-        bg === "transparent" ||
-        /^rgba\(.*,\s*0\)$/.test(bg) ||
-        /\/\s*0\)$/.test(bg);
-      if (!clear) return bg;
-      el = el.parentElement;
-    }
-  } catch {
-    // Cross-origin or detached: fall back.
-  }
-  return "#fff";
-}
 
 /**
  * Whether a preview iframe may exist now. While `want` is true it asks the

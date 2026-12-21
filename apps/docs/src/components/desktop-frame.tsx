@@ -10,8 +10,7 @@ import {
 import { IframeLoadingOverlay } from "./iframe-loading-overlay";
 import { PreviewTouchShield } from "./preview-touch-shield";
 
-type Props = {
-  src: string;
+type Props = Screen & {
   title?: string;
   /** Tailwind classes that size the outer window. Default fills container. */
   widthClassName?: string;
@@ -26,20 +25,17 @@ type Props = {
   scaleViewport?: boolean;
   /** Optional URL bar label (just text, not navigable). */
   urlLabel?: string;
-  /**
-   * A still of `src` (see `scripts/capture-preview-posters.mjs`), shown over
-   * the screen instead of the loader until the iframe has loaded.
-   */
-  poster?: string;
-  /**
-   * If false, the window is drawn without its iframe: the screen shows the
-   * poster (or the loader). The same window then takes the iframe when this
-   * turns true, so nothing moves when a preview loads or is given up.
-   */
-  live?: boolean;
   /** Overlay rendered inside the rounded screen area. */
   children?: ReactNode;
 };
+
+/**
+ * What the window shows: the live demo at `src`, or `clip`, drawn in its
+ * place (a recorded loop of it), with no iframe and no loader.
+ */
+type Screen =
+  | { src: string; clip?: undefined }
+  | { clip: ReactNode; src?: undefined };
 
 /**
  * 데스크톱(맥OS Safari/Chrome) 윈도우 mockup — 안에 live iframe.
@@ -62,8 +58,7 @@ export const DesktopFrame = forwardRef<HTMLIFrameElement, Props>(
       interactive = true,
       scaleViewport = true,
       urlLabel,
-      poster,
-      live = true,
+      clip,
       children,
     },
     ref,
@@ -81,8 +76,6 @@ export const DesktopFrame = forwardRef<HTMLIFrameElement, Props>(
       setTrackedSrc(src);
       setLoaded(false);
     }
-    // The iframe is gone: the next one starts under the overlay again.
-    if (!live && loaded) setLoaded(false);
 
     useLayoutEffect(() => {
       if (!scaleViewport) return;
@@ -135,7 +128,7 @@ export const DesktopFrame = forwardRef<HTMLIFrameElement, Props>(
             className="relative overflow-hidden rounded-b-[11px] bg-black"
             style={{ aspectRatio: `${NATIVE_WIDTH} / ${nativeHeight}` }}
           >
-            {live && (
+            {!clip && (
               <iframe
                 ref={ref}
                 src={src}
@@ -153,12 +146,9 @@ export const DesktopFrame = forwardRef<HTMLIFrameElement, Props>(
                 style={iframeStyle}
               />
             )}
-            {live && !interactive && <PreviewTouchShield />}
-            <IframeLoadingOverlay
-              visible={!loaded}
-              variant="dark"
-              poster={poster}
-            />
+            {!clip && !interactive && <PreviewTouchShield />}
+            {!clip && <IframeLoadingOverlay visible={!loaded} variant="dark" />}
+            {clip}
             {children}
           </div>
         </div>
