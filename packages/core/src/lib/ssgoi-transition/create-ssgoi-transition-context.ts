@@ -393,26 +393,26 @@ export function createSggoiTransitionContext(
     };
   };
 
-  // Place a departing node out of flow where the user left it: the position
-  // filed for its path, against a container scrolled to the top (the router
-  // or the browser scrolls the emptied container there anyway). The run
-  // re-expresses the same offset against the incoming page's scroll.
-  const placeDeparting = (element: HTMLElement, path: string): void => {
-    prepareOutgoing(element, { scrollOffset: getScrollPosition(path) });
-    getScrollContainer()?.scrollTo({ top: 0, left: 0, behavior: "instant" });
-  };
-
   // Present a departing node now and bound how long it may wait for a run:
   // a page that leaves for good (a failed or abandoned navigation, a boundary
   // unmounted for no navigation) must not stay on screen as a ghost. A pair
   // that resolves later presents it again through the run.
+  //
+  // The node goes out of flow where the user left it: the position filed for
+  // its path, against a container scrolled to the top (the router or the
+  // browser scrolls the emptied container there anyway). The run re-expresses
+  // the same offset against the incoming page's scroll. Scrolling forces a
+  // layout, so it comes after the node is back on screen: a page React hid
+  // is then never laid out as hidden, and keeps the layout it already had
+  // instead of having it torn down and built again for the first frame.
   const presentDeparting = (
     presence: OutgoingPresence,
     element: HTMLElement,
     path: string,
   ): OutgoingPresence => {
-    placeDeparting(element, path);
+    prepareOutgoing(element, { scrollOffset: getScrollPosition(path) });
     presence.present();
+    getScrollContainer()?.scrollTo({ top: 0, left: 0, behavior: "instant" });
     let timer: ReturnType<typeof setTimeout> | null = setTimeout(() => {
       timer = null;
       presence.withdraw();

@@ -8,6 +8,7 @@ import {
 } from "../runtime/timeline";
 import {
   Animation,
+  NOMINAL_FRAME_TIME,
   finishedDisposal,
   type AnimationDisposal,
 } from "./animation";
@@ -23,6 +24,7 @@ import {
   type ViewportHint,
 } from "./web-presentation";
 import { insertBeside } from "../utils/insert-beside";
+import { splitByPropertyClass } from "./property-classes";
 
 export interface WebMotionOptions {
   /** Semantic identity, scoped by HostAnimation; never inferred from array position. */
@@ -41,13 +43,6 @@ export interface WebMotionOptions {
   /** Opaque/incompatible CSS can crossfade a frozen copy, or explicitly finish. */
   fallback?: "crossfade" | "finish";
 }
-/**
- * A run is created between two rendering updates, so its first painted frame
- * is one frame after the pose its first keyframe describes. Seeking this far
- * up front keeps a handoff from repeating the frame that is already on screen.
- */
-const NOMINAL_FRAME_TIME = 1000 / 60;
-
 export interface WebMotionSnapshot extends MotionSnapshot<HTMLElement> {
   displayStyle: StyleObject;
   inlineStyle: string;
@@ -86,7 +81,10 @@ export interface WebAnimationOptions {
  *      browser's next rendering update, so main-thread work still queued in
  *      the current task (page mount effects, forced layout) is never charged
  *      to the animation. The effect applies while pending, which is why the
- *      inline start styles are cleared at once.
+ *      inline start styles are cleared at once. Properties the compositor
+ *      can run and properties it cannot play as separate native animations
+ *      on one clock (see `./property-classes`), so the movement keeps going
+ *      while the main thread is busy.
  *   3. The run is seeked one nominal frame in before that first update, so a
  *      handoff from a moving element does not repeat the pose the previous
  *      frame already painted.
@@ -113,7 +111,12 @@ export class WebAnimation extends Animation {
   private presentationTime = 0;
   private renderedStyles: StyleObject[] = [];
   private frames: SimFrame[] = [];
+  /** The run's clock: the native animation of its first property class. */
   private waapi: globalThis.Animation | null = null;
+  /** The native animations of the run's other property classes. */
+  private followers: globalThis.Animation[] = [];
+  /** The wait before the baked frames, held on the native clock. */
+  private delay = 0;
   private runId = 0;
   private running = false;
   private paused = false;
@@ -188,10 +191,11 @@ export class WebAnimation extends Animation {
       this.paused = false;
       this.running = true;
       this.waapi.play();
+      for (const follower of this.followers) follower.play();
       this.fallbackCopy?.play();
       return;
     }
-    this.runToward(this.upperBound);
+    this.runToward(this.upperBound, Math.max(0, this.startDelay));
   }
 
   reverse(): void {
@@ -208,6 +212,7 @@ export class WebAnimation extends Animation {
     // resume from the exact frame — no inline-style pinning needed.
     this.captureLiveState();
     this.waapi?.pause();
+    for (const follower of this.followers) follower.pause();
     this.fallbackCopy?.pause();
     this.running = false;
     this.paused = true;
@@ -239,6 +244,11 @@ export class WebAnimation extends Animation {
 
   get supportsInterruption(): boolean {
     return !this.legacyCompletionCleanup;
+  }
+
+  /** The wait is part of the native animation, so nothing has to wake it. */
+  get canDelayStart(): boolean {
+    return true;
   }
 
   stop(): void {
@@ -312,9 +322,11 @@ export class WebAnimation extends Animation {
   getMotionSnapshot(): WebMotionSnapshot {
     if (this.running) this.captureLiveState();
     const channels = this.samplePresentation(
-      readAnimationTime(this.waapi) ?? this.presentationTime,
+      this.elapsed() ?? this.presentationTime,
     );
-    const rate = this.paused ? 0 : this.playbackRate;
+    // A run that is paused, or still waiting for its scheduled start, is not
+    // moving, whatever slope its first frames have.
+    const rate = this.paused || this.isWaiting() ? 0 : this.playbackRate;
     const displayStyle = {
       ...this.styleFn(
         this.currentValue,
@@ -558,17 +570,20 @@ export class WebAnimation extends Animation {
   }
 
   findTimeForProgress(threshold: number): number | null {
-    if (this.frames.length < 2) return null;
+    if (this.frames.length === 0) return null;
     const span = this.upperBound - this.lowerBound;
-    if (span === 0) return 0;
+    if (span === 0) return this.delay;
     // Walk frames directly — no per-frame style synthesis, no allocations.
     // For underdamped springs that overshoot, "first crossing" is the right
     // semantic: trigger when progress first reaches the threshold, not when
     // it settles there.
+    // Counted from `play()`, so a scheduled start is part of the answer and
+    // a chain of scheduled starts adds up.
     for (const f of this.frames) {
-      if ((f.position - this.lowerBound) / span >= threshold) return f.time;
+      if ((f.position - this.lowerBound) / span >= threshold)
+        return this.delay + f.time;
     }
-    return this.frames[this.frames.length - 1]!.time;
+    return this.delay + this.frames[this.frames.length - 1]!.time;
   }
 
   get playbackRate(): number {
@@ -577,6 +592,7 @@ export class WebAnimation extends Animation {
   set playbackRate(rate: number) {
     super.playbackRate = rate;
     if (this.waapi) this.waapi.playbackRate = rate;
+    for (const follower of this.followers) follower.playbackRate = rate;
   }
 
   getPose(): Pose[] {
@@ -617,7 +633,7 @@ export class WebAnimation extends Animation {
 
   /* ───────────────────────────────────────────────────────── private */
 
-  private runToward(target: number) {
+  private runToward(target: number, delay = 0) {
     this.validate();
     if (this.running || this.paused) {
       const snapshot = this.getMotionSnapshot();
@@ -625,6 +641,7 @@ export class WebAnimation extends Animation {
       this.adopted = snapshot;
     }
     this.clearWaapi();
+    this.delay = 0;
     this.running = false;
     this.paused = false;
     this.settled = false;
@@ -642,7 +659,10 @@ export class WebAnimation extends Animation {
       true,
     );
 
-    if (this.frames.length === 0 && this.adopted) {
+    // A run with nowhere to go still plays when it carries a handoff or a
+    // scheduled start: the first decays its residual, the second must not
+    // report completion before its turn.
+    if (this.frames.length === 0 && (this.adopted || delay > 0)) {
       this.frames = [{ time: 0, position: target, velocity: 0 }];
     }
     if (this.frames.length === 0) {
@@ -670,16 +690,32 @@ export class WebAnimation extends Animation {
     const playbackDuration = lastFrame.time;
     this.runId++;
 
-    const waapi = this._element.animate(keyframes, {
+    const timing: KeyframeAnimationOptions = {
       duration: playbackDuration,
       fill: "both",
       easing: "linear",
       composite: "replace",
-    });
-    waapi.playbackRate = this.playbackRate;
+      // The wait counts on the same clock as the frames, in every animation
+      // of the run, so it is paused, re-rated and seeked with them.
+      ...(delay > 0 ? { delay } : {}),
+    };
+    // A run that only waits has one keyframe, and a lone keyframe sits at
+    // offset 1 and fills backwards from the underlying style.
+    const natives = splitByPropertyClass(
+      keyframes.length === 1
+        ? [keyframes[0]!, { ...keyframes[0]! }]
+        : keyframes,
+    ).map((part) => this._element.animate(part, timing));
+    for (const native of natives) native.playbackRate = this.playbackRate;
+    const waapi = natives[0]!;
 
     this.waapi = waapi;
-    this.fallbackCopy?.play();
+    this.followers = natives.slice(1);
+    this.delay = delay;
+    if (this.fallbackCopy) {
+      this.fallbackCopy.startDelay = delay;
+      this.fallbackCopy.play();
+    }
     this.clearHold();
     this.running = true;
 
@@ -696,7 +732,7 @@ export class WebAnimation extends Animation {
     // the inline start styles are redundant now. Leaving them until later
     // would let snapshots and clones copy stale values.
     this.clearInlineStyle(firstFrame);
-    this.beginPlayback(waapi, playbackDuration);
+    this.beginPlayback(natives, delay + playbackDuration);
   }
 
   /**
@@ -816,7 +852,9 @@ export class WebAnimation extends Animation {
   private clearWaapi() {
     this.runId++;
     releaseAnimation(this.waapi);
+    for (const follower of this.followers) releaseAnimation(follower);
     this.waapi = null;
+    this.followers = [];
   }
 
   private clearHold() {
@@ -824,14 +862,26 @@ export class WebAnimation extends Animation {
     this.hold = null;
   }
 
+  /** Time into the baked frames: the native clock less the wait before them. */
+  private elapsed(): number | null {
+    const time = readAnimationTime(this.waapi);
+    return time === null ? null : Math.max(0, time - this.delay);
+  }
+
+  /** Started, but its scheduled start has not come yet: it has not moved. */
+  private isWaiting(): boolean {
+    const time = readAnimationTime(this.waapi);
+    return time !== null && time < this.delay;
+  }
+
   private captureLiveState() {
     if (this.frames.length === 0) return;
-    const elapsed = readAnimationTime(this.waapi);
+    const elapsed = this.elapsed();
     if (elapsed === null) return;
     this.presentationTime = elapsed;
     const { position, velocity } = interpolateFrame(this.frames, elapsed);
     this.currentValue = position;
-    this.currentVelocity = velocity;
+    this.currentVelocity = this.isWaiting() ? 0 : velocity;
     this.solverState = sampleIntegratorState(
       this.frames,
       elapsed,
@@ -846,16 +896,18 @@ export class WebAnimation extends Animation {
    * still has to do. The run is seeked one nominal frame in while pending, so
    * its first painted frame follows the frame that showed its first keyframe.
    * A negative rate takes WAAPI's own auto-rewind: `play()` seeks to the end
-   * and runs the baked path backwards.
+   * and runs the baked path backwards. Every native animation of the run
+   * gets the same treatment, so they stay on one clock.
    */
-  private beginPlayback(waapi: globalThis.Animation, duration: number): void {
+  private beginPlayback(
+    natives: readonly globalThis.Animation[],
+    end: number,
+  ): void {
     const rate = this.playbackRate;
-    if (rate < 0) {
-      waapi.play();
-      return;
-    }
-    if (rate > 0) {
-      waapi.currentTime = Math.min(duration, NOMINAL_FRAME_TIME * rate);
+    for (const native of natives) {
+      if (rate < 0) native.play();
+      else if (rate > 0)
+        native.currentTime = Math.min(end, NOMINAL_FRAME_TIME * rate);
     }
   }
 

@@ -1,6 +1,7 @@
 import type { Pose, Timeline } from "@types";
 import {
   Animation,
+  NOMINAL_FRAME_TIME,
   type AnimationStart,
   type AnimationDisposal,
   finishedDisposal,
@@ -34,6 +35,14 @@ export interface MultiAnimationOptions {
  * - `sequence`: numeric first-arrival chaining; use startCondition with
  *   at: "settled" for explicit completion dependencies
  *
+ * A child that waits for a predecessor's progress is, where the predecessor's
+ * baked timeline already says when that is, started together with it and
+ * told to wait that long on its own clock. Its start then needs nothing from
+ * the main thread, which is busiest exactly while a page transition runs. A
+ * start nobody can predict (an opaque driver, a composite predecessor, a
+ * completion dependency, a reversal) is still released by watching live
+ * progress once per frame.
+ *
  * Pose/Timeline reads fan out to every child for diagnostic / inspection use.
  */
 export class MultiAnimation<Name extends string = string> extends Animation {
@@ -42,6 +51,8 @@ export class MultiAnimation<Name extends string = string> extends Animation {
   private _startAt: number[];
   private readonly namedChildren: Map<string, Animation>;
   private restoreChildCallbacks: Array<() => void> = [];
+  /** The wait this run was scheduled with, which its first children share. */
+  private heldStart = 0;
   private runId = 0;
   private pendingComplete = 0;
   private running = false;
@@ -156,6 +167,11 @@ export class MultiAnimation<Name extends string = string> extends Animation {
 
   get supportsInterruption(): boolean {
     return this._children.every((child) => child.supportsInterruption);
+  }
+
+  /** A composite waits by having every child wait. */
+  get canDelayStart(): boolean {
+    return this._children.every((child) => child.canDelayStart);
   }
 
   stop(): void {
@@ -311,6 +327,20 @@ export class MultiAnimation<Name extends string = string> extends Animation {
         if (child.onComplete === callback) child.onComplete = previous;
       });
     }
+    // Starts are scheduled only by the pump that begins a fresh forward run:
+    // every child it starts shares one clock with its predecessor, so a time
+    // read from the predecessor's timeline is a time on the child's own.
+    // Resuming, reversing and backwards playback start from live state, and
+    // so does a group with a child that cannot hold a wait itself.
+    let scheduling =
+      method === "play" &&
+      !resuming &&
+      !changingDirection &&
+      this.playbackRate > 0 &&
+      participating.every((child) => child.canDelayStart);
+    // A composite that was itself scheduled passes its wait on to whatever it
+    // starts now. A child released by a later poll has already sat it out.
+    this.heldStart = scheduling ? Math.max(0, this.startDelay) : 0;
     const pump = () => {
       let changed = true;
       while (this.running && this.runId === runId && changed) {
@@ -318,20 +348,32 @@ export class MultiAnimation<Name extends string = string> extends Animation {
         for (const child of order) {
           if (!this.running || started.has(child)) continue;
           const requirements = dependencies.get(child) ?? [];
-          if (
-            requirements.some(
-              (dependency) =>
-                !started.has(dependency.after) ||
-                !this.hasReachedThreshold(
-                  dependency.after,
-                  dependency.at,
-                  method,
-                ),
-            )
-          )
-            continue;
+          let wait = scheduling ? this.heldStart : 0;
+          let ready = true;
+          for (const dependency of requirements) {
+            if (!started.has(dependency.after)) {
+              ready = false;
+              break;
+            }
+            // A predecessor that is itself waiting has "reached" a zero
+            // threshold only once its wait is over, which its timeline knows
+            // and its live progress does not.
+            const at = scheduling ? this.timeOfThreshold(dependency) : null;
+            if (at !== null) {
+              wait = Math.max(wait, at);
+              continue;
+            }
+            if (
+              !this.hasReachedThreshold(dependency.after, dependency.at, method)
+            ) {
+              ready = false;
+              break;
+            }
+          }
+          if (!ready) continue;
           started.add(child);
           this.startedChildren.add(child);
+          child.startDelay = wait;
           child[method]();
           changed = true;
         }
@@ -340,6 +382,7 @@ export class MultiAnimation<Name extends string = string> extends Animation {
         this.clearPendingStartObservers();
     };
     pump();
+    scheduling = false;
     if (this.pendingComplete === 0) this.handleFinished();
     if (this.running && started.size !== participating.length)
       this.pendingStartObservers.push(frameScheduler.subscribe(pump));
@@ -388,6 +431,27 @@ export class MultiAnimation<Name extends string = string> extends Animation {
     return dependencies;
   }
 
+  /**
+   * How long a child waits for a started predecessor to first reach a numeric
+   * threshold, in ms from the predecessor's `play()`, or null when its
+   * timeline cannot say. Completion is an event with handlers of its own to
+   * run first, so `settled` is never predicted.
+   *
+   * A child released by the poll is created in the frame that sees the
+   * crossing and starts one nominal frame into its own timeline, so it runs
+   * that far ahead of the crossing. A scheduled child keeps the same lead,
+   * and never starts before the predecessor does.
+   */
+  private timeOfThreshold(dependency: AnimationStart): number | null {
+    if (dependency.at === "settled") return null;
+    const time = dependency.after.findTimeForProgress(dependency.at);
+    if (time === null || !Number.isFinite(time) || time < 0) return null;
+    return Math.max(
+      dependency.after.startDelay,
+      time - NOMINAL_FRAME_TIME * this.playbackRate,
+    );
+  }
+
   private hasReachedThreshold(
     child: Animation,
     threshold: number | "settled",
@@ -423,10 +487,11 @@ export class MultiAnimation<Name extends string = string> extends Animation {
     this.onComplete?.();
   }
 
-  findTimeForProgress(_threshold: number): number | null {
+  findTimeForProgress(threshold: number): number | null {
     // A composite's progress averages children that may start at different
     // times. There is no single precomputed timestamp; parents observe live
-    // progress on the shared frame clock instead.
-    return null;
+    // progress on the shared frame clock instead. When it starts is known,
+    // though: after the wait it was scheduled with.
+    return threshold <= 0 ? this.heldStart : null;
   }
 }

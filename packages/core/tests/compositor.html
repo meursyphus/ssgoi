@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SSGOI off the main thread</title>
+  <!--
+    What a page transition needs from the main thread once it is running.
+
+    The fixture drives the real transition context between a list and a
+    detail that share one image, through unmount or Activity-hidden pages,
+    and records every `Element.animate()` call: its target, properties,
+    timing and the moment it was made. `window.compositor` exposes:
+
+      cases                      every built-in transition, as [name, options]
+      setup(effect, mode)        mode "unmount" (default) or "hidden"
+      navigate(to, { layoutRead })
+                                 the DOM swap a framework commit performs.
+                                 `layoutRead` reads layout in the same task,
+                                 like a router's layout effect, and returns
+                                 what the departing page looked like then
+      settled()                  resolves when the run has ended
+      calls                      the animate() log since the last setup
+      natives()                  the native animations alive now
+      block(ms)                  occupy the main thread
+
+    The spec (`compositor.spec.ts`) checks that movement never shares a native
+    animation with a property that pins it to the main thread, that a
+    staggered stage is created with its predecessor, and that a page React
+    hides keeps its layout for the out-animation.
+  -->
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      font: 16px system-ui;
+      background: #e8ebf0;
+    }
+    #scene {
+      position: relative;
+      width: 390px;
+      margin: 0 auto;
+    }
+    .page {
+      width: 100%;
+      min-height: 900px;
+      background: #fff;
+    }
+    .bar {
+      height: 56px;
+      padding: 0 16px;
+      line-height: 56px;
+      font-weight: 700;
+      border-bottom: 1px solid #e3e6ec;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      padding: 12px;
+    }
+    .thumb {
+      aspect-ratio: 1;
+      overflow: hidden;
+      border-radius: 16px;
+    }
+    .thumb img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .photo {
+      display: block;
+      width: 100%;
+      height: 300px;
+      object-fit: cover;
+    }
+    .page p {
+      margin: 16px;
+    }
+  </style>
+  <main id="scene"></main>
+  <script type="module" src="./compositor.ts"></script>
+</html>
