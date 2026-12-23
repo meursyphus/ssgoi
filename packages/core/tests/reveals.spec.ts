@@ -110,8 +110,10 @@ for (const name of [
         );
         expect(masks).toContain("polygon(");
       }
-      if (name === "parallax") expect(frames).toHaveLength(4);
-      if (name === "cascade") expect(frames).toHaveLength(3);
+      // Native animations: a track that also clips plays its clip as a
+      // second one, so the movement can stay on the compositor.
+      if (name === "parallax") expect(frames).toHaveLength(6);
+      if (name === "cascade") expect(frames).toHaveLength(4);
       if (name === "aperture") expect(masks).toContain("inset(50%");
       if (name === "wipe") expect(masks).toContain("100%");
       if (name === "mosaic") {

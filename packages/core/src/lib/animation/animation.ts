@@ -9,6 +9,15 @@ export interface AnimationDisposal {
   owns: (element: HTMLElement) => boolean;
 }
 
+/**
+ * A run is created between two rendering updates, so its first painted frame
+ * is one frame after the pose its first keyframe describes. A driver seeks
+ * this far in up front, which keeps a handoff from repeating the frame that
+ * is already on screen, and a composite that schedules a child's start keeps
+ * the same lead a polled start has always had.
+ */
+export const NOMINAL_FRAME_TIME = 1000 / 60;
+
 export const finishedDisposal: AnimationDisposal = {
   reason: "finished",
   owns: () => true,
@@ -39,6 +48,20 @@ export abstract class Animation<
   onDispose?: (context: AnimationDisposal) => void;
   /** A composite retains child resources until all participating motion settles. */
   deferDisposal = false;
+
+  /**
+   * How long the next `play()` waits before it moves, in milliseconds of this
+   * animation's own time. A composite sets it on a child whose start it can
+   * work out from its predecessor's baked timeline, so the wait runs on the
+   * child's native clock rather than on a main-thread poll. Only drivers
+   * that report `canDelayStart` honour it.
+   */
+  startDelay = 0;
+
+  /** Whether `play()` holds `startDelay` on a clock the main thread cannot stall. */
+  get canDelayStart(): boolean {
+    return false;
+  }
 
   /** Custom wrappers can expose their web tracks without host type checks. */
   getMotionTracks(): readonly WebAnimation[] {
