@@ -188,6 +188,47 @@ rounds the bottom of a moving layer. Mid-flight screenshots confirm it in
 pixels: 3px inside a top corner shows what lies behind the layer, 3px inside a
 bottom corner shows the layer.
 
+## Off the main thread (`compositor`)
+
+A route that has just mounted keeps the main thread busy for about as long as
+its transition runs, so whatever the transition still needs from that thread
+stops moving. The fixture drives the real transition context between a list
+and a detail that share one image, records every `Element.animate()` call,
+and the suite checks each place that used to wait:
+
+- Movement never shares a native animation with a property that pins it to
+  the main thread. Chromium keeps a whole effect there as soon as one of its
+  properties cannot be composited, so a `clip-path`, a custom property or a
+  pixel-moving `filter` animated with `transform` held the movement of zoom,
+  hero, `drill` deck, jaemin, dock, portal and rail. Each property class now
+  plays as its own native animation with the same keyframe count and timing.
+  In Chromium the suite also reads the engine's own verdict for every native
+  animation of every built-in transition from a trace (`blink.animations`):
+  none that carries `transform` or `opacity` may fail compositing for a
+  reason of its own, while clips and custom properties are still reported on
+  the main thread, which shows the check can fail.
+- The native animations of one track share a start time and a clock, and all
+  of them are released when the run ends.
+- A staggered stage (`fade`, `axis` x / y) is created in the same task as the
+  stage before it and waits on its own clock. After 300 ms of blocked main
+  thread it is already more than 150 ms into its frames; released by a poll,
+  it would only then have been created. Back while it still waits unwinds to
+  the page the user returned to and leaves no page or native animation
+  behind.
+- A page React hides (`display: none !important`) is still laid out when a
+  layout effect reads it later in the same commit, is put on screen for its
+  out-animation, and is hidden once the run ends. A hide that is left in
+  place (a page inside a group that hides in the same commit) takes effect
+  before the next frame. Where `display` cannot transition the first
+  assertion flips to the old behaviour and the rest still hold.
+
+```sh
+pnpm --filter @ssgoi/core exec playwright test tests/compositor.spec.ts
+```
+
+For manual testing, run `pnpm --filter @ssgoi/core dev`, open
+`/tests/compositor.html`, and drive `window.compositor` from the console.
+
 ## Interrupted entry (`interrupt-reentry`)
 
 A page that is still entering when the user navigates away must keep moving
