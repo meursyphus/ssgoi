@@ -399,9 +399,9 @@ test("a page React hides keeps its layout for the out-animation", async ({
       settled: {
         list: getComputedStyle(list).display,
         listStyle: list.getAttribute("style"),
-        listLatched: list.hasAttribute("data-ssgoi-latch"),
+        listReleased: list.hasAttribute("data-ssgoi-unlatch"),
         detail: getComputedStyle(detail).display,
-        detailLatched: detail.hasAttribute("data-ssgoi-latch"),
+        detailReleased: detail.hasAttribute("data-ssgoi-unlatch"),
       },
     };
   });
@@ -425,8 +425,8 @@ test("a page React hides keeps its layout for the out-animation", async ({
   expect(result.settled.listStyle).toBe("display: none !important;");
   expect(result.settled.detail).toBe("block");
   if (result.supported) {
-    expect(result.settled.listLatched).toBe(false);
-    expect(result.settled.detailLatched).toBe(true);
+    expect(result.settled.listReleased).toBe(true);
+    expect(result.settled.detailReleased).toBe(false);
   }
   expect(errors).toEqual([]);
 });
@@ -441,7 +441,7 @@ test("a hide that is left in place takes effect before the next frame", async ({
   // The page inside it was carried by the group. Its own hide stays as React
   // wrote it and is not held back.
   expect(result.inner.inline).toBe("none !important");
-  expect(result.inner.latched).toBe(false);
+  expect(result.inner.released).toBe(result.supported);
   expect(result.innerRendered).toBe(0);
   expect(errors).toEqual([]);
 });

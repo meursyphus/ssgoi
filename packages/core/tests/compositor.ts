@@ -272,9 +272,14 @@ async function hideNested() {
     inline:
       element.style.getPropertyValue("display") +
       (element.style.getPropertyPriority("display") ? " !important" : ""),
-    latched: element.hasAttribute("data-ssgoi-latch"),
+    released: element.hasAttribute("data-ssgoi-unlatch"),
   });
-  const result = { group: read(group), inner: read(inner), innerRendered: 0 };
+  const result = {
+    supported: CSS.supports("transition-behavior", "allow-discrete"),
+    group: read(group),
+    inner: read(inner),
+    innerRendered: 0,
+  };
   // With the group on screen for its out-animation, a page whose hide was
   // left in place must already be out of the layout.
   result.innerRendered = inner.offsetHeight;

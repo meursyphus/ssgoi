@@ -108,23 +108,29 @@ const HIDDEN = "none !important";
  * the one frame the transition is waiting on.
  *
  * A running transition outranks `!important` in the cascade, and a `display`
- * transition keeps the visible value until it ends. While a watched page is
- * armed, React's hide therefore starts a one-millisecond `display`
- * transition instead of taking effect: the page stays laid out through the
- * rest of the commit, this observer runs in the microtask after it, and it
- * either reveals the page for its out-animation (which ends the transition)
- * or disarms it (which lets the hide through at once). No frame is painted
- * in between. Where `display` cannot transition, the rule starts nothing and
- * the hide applies as it always did.
+ * transition keeps the visible value until it ends. React's hide of a page
+ * therefore starts a one-millisecond `display` transition instead of taking
+ * effect: the page stays laid out through the rest of the commit, this
+ * observer runs in the microtask after it, and it either reveals the page for
+ * its out-animation (which ends the transition) or releases it (which lets
+ * the hide through at once). No frame is painted in between. Where `display`
+ * cannot transition, the rule starts nothing and the hide applies as it
+ * always did.
+ *
+ * The rule holds every page by the attribute its framework rendered, and the
+ * only attribute written here is the release, in answer to a hide. Pages are
+ * registered from server HTML before React has hydrated them, and anything
+ * added to them at that point is a hydration mismatch.
  */
-const LATCH_ATTRIBUTE = "data-ssgoi-latch";
+const RELEASE_ATTRIBUTE = "data-ssgoi-unlatch";
 // React's hide, as CSSOM serializes it into the style attribute.
-const LATCH_RULE = `[${LATCH_ATTRIBUTE}][style*="display: none !important"]{transition:display 1ms allow-discrete !important}`;
-let latchInstalled: boolean | undefined;
+const LATCH_RULE = `[data-ssgoi-transition]:not([${RELEASE_ATTRIBUTE}])[style*="display: none !important"]{transition:display 1ms allow-discrete !important}`;
+let latchSheet: CSSStyleSheet | null | undefined;
+let watched = 0;
 
-function installLatch(): boolean {
-  if (latchInstalled !== undefined) return latchInstalled;
-  latchInstalled = false;
+function installLatch(): CSSStyleSheet | null {
+  if (latchSheet !== undefined) return latchSheet;
+  latchSheet = null;
   try {
     if (
       typeof document === "undefined" ||
@@ -132,25 +138,32 @@ function installLatch(): boolean {
       typeof CSSStyleSheet === "undefined" ||
       !CSS.supports?.("transition-behavior", "allow-discrete")
     )
-      return false;
+      return null;
     // A constructed sheet: no <style> element for a content security policy
     // to refuse or for the app's own markup to trip over.
     const sheet = new CSSStyleSheet();
     sheet.replaceSync(LATCH_RULE);
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
-    latchInstalled = true;
+    latchSheet = sheet;
   } catch {
-    latchInstalled = false;
+    latchSheet = null;
   }
-  return latchInstalled;
+  return latchSheet;
 }
 
-/** Arm a page that is on screen; disarm one that is, or must be, hidden. */
+/** The rule holds hides only while somebody is here to answer them. */
+function countWatched(delta: 1 | -1): void {
+  watched += delta;
+  const sheet = installLatch();
+  if (sheet) sheet.disabled = watched === 0;
+}
+
+/** Hold a page that is on screen; release one that is, or must be, hidden. */
 function setLatch(element: HTMLElement, armed: boolean): void {
   if (!installLatch()) return;
-  if (armed === element.hasAttribute(LATCH_ATTRIBUTE)) return;
-  if (armed) element.setAttribute(LATCH_ATTRIBUTE, "");
-  else element.removeAttribute(LATCH_ATTRIBUTE);
+  if (armed !== element.hasAttribute(RELEASE_ATTRIBUTE)) return;
+  if (armed) element.removeAttribute(RELEASE_ATTRIBUTE);
+  else element.setAttribute(RELEASE_ATTRIBUTE, "");
 }
 
 function readDisplay(el: HTMLElement): string {
@@ -237,7 +250,10 @@ export function watchVisibility(
     onShow: handlers.onShow,
   };
   records.set(element, rec);
-  setLatch(element, accounted !== HIDDEN);
+  countWatched(1);
+  // A page that is already hidden has no hide left to hold, and it may be
+  // server HTML React has yet to hydrate: leave it exactly as it is.
+  if (accounted !== HIDDEN) setLatch(element, true);
 
   ensureObserver().observe(element, {
     attributes: true,
@@ -269,8 +285,9 @@ export function watchVisibility(
       setLatch(element, rec.accounted !== HIDDEN);
     },
     stop() {
+      if (records.get(element) !== rec) return;
       records.delete(element);
-      setLatch(element, false);
+      countWatched(-1);
     },
   };
 }
