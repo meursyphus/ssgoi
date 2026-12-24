@@ -8,7 +8,7 @@ Honor the user’s explicit motion choices. Choose per flow, regardless of viewp
 
 Keep the existing router. The full Next.js App Router setup follows the framework index.
 
-Current version: `@ssgoi/core@8.1.0-beta.1` (npm tag `beta`; `latest` stays `8.0.0`). All `@ssgoi/*` packages release together.
+Current version: `@ssgoi/core@8.1.0` (npm tag `latest`). All `@ssgoi/*` packages release together.
 
 ## Using another framework?
 | Framework | Guide | Framework | Guide |
@@ -23,7 +23,7 @@ Current version: `@ssgoi/core@8.1.0-beta.1` (npm tag `beta`; `latest` stays `8.0
 ## 1. Install and add the provider
 
 ```bash
-npm install @ssgoi/react@8.0.0
+npm install @ssgoi/react@8.1.0
 ```
 
 ```tsx
