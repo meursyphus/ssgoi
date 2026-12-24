@@ -2,17 +2,25 @@
 
 import { useState } from "react";
 import { motion } from "motion/react";
+import { useViewer } from "../shared/viewer";
 import { Heart } from "lucide-react";
 
 /** In-place favorite toggle — same pill style as the Back button. */
-export function FavoriteButton({ initial }: { initial: boolean }) {
-  const [favorite, setFavorite] = useState(initial);
+export function FavoriteButton({
+  initial,
+  id,
+}: {
+  initial: boolean;
+  id: string;
+}) {
+  const { favorites, setFavorites } = useViewer();
+  const favorite = favorites[id] ?? initial;
   const [taps, setTaps] = useState(0);
   return (
     <button
       type="button"
       onClick={() => {
-        setFavorite((v) => !v);
+        setFavorites((prev) => ({ ...prev, [id]: !favorite }));
         setTaps((n) => n + 1);
       }}
       aria-pressed={favorite}

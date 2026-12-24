@@ -1,6 +1,6 @@
 "use client";
 
-import { X, Paperclip, Send, MoreVertical } from "lucide-react";
+import { X, Paperclip, Send, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { DemoBackLink } from "@/lib/components/demo-back-link";
 import { useDemoBack } from "@/lib/hooks";
@@ -8,9 +8,13 @@ import { useDemoBack } from "@/lib/hooks";
 export function ComposeBar({
   title,
   returnTo,
+  clear,
+  canSend,
 }: {
   title: string;
   returnTo: string;
+  clear: () => void;
+  canSend: boolean;
 }) {
   const close = useDemoBack(returnTo);
 
@@ -37,20 +41,28 @@ export function ComposeBar({
       <button
         type="button"
         onClick={() => {
+          clear();
           close();
-          toast("Message sent", { duration: 2500 });
+          toast("Send simulated · No email sent", { duration: 2500 });
         }}
-        className="rounded-full p-2 text-indigo-600 active:bg-indigo-50"
+        className="rounded-full p-2 text-indigo-600 disabled:opacity-40 active:bg-indigo-50"
+        disabled={!canSend}
         aria-label="Send"
+        title="Simulate sending"
       >
         <Send size={20} strokeWidth={2.25} />
       </button>
       <button
         type="button"
         className="rounded-full p-2 text-neutral-700 active:bg-neutral-100"
-        aria-label="More options"
+        aria-label="Discard draft"
+        onClick={() => {
+          clear();
+          close();
+          toast("Draft discarded");
+        }}
       >
-        <MoreVertical size={20} strokeWidth={2.25} />
+        <Trash2 size={20} strokeWidth={2.25} />
       </button>
     </div>
   );

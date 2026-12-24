@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePicker } from "./wishlist-picker";
 import { Heart } from "lucide-react";
 import { motion } from "motion/react";
 import { useWishlist } from "@/demo/air-bnb/state/wishlist";
@@ -25,7 +26,9 @@ export function SaveButton({
     savedIds: state.overview.data.savedIds,
     actions: state.actions,
   }));
-  const saved = wishlist.savedIds.includes(listingId);
+  const picker = usePicker();
+  const saved =
+    picker.pending === listingId || wishlist.savedIds.includes(listingId);
   // Pop only after a tap, not when a page mounts or the list loads.
   const [tapped, setTapped] = useState(false);
   useEffect(() => {
@@ -37,9 +40,11 @@ export function SaveButton({
       type="button"
       aria-label={saved ? "Remove from wishlist" : "Save to wishlist"}
       aria-pressed={saved}
+      aria-haspopup={saved ? undefined : "dialog"}
       onClick={() => {
         setTapped(true);
-        wishlist.actions.toggle(listingId);
+        if (saved) void wishlist.actions.toggle(listingId);
+        else picker.open(listingId);
       }}
       className={`flex items-center justify-center ${
         variant === "round"

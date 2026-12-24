@@ -6,7 +6,6 @@ export const honeydropShowcase: ShowcaseApp = {
   tagline: "Rotate transition — full-screen drops spin between chapters",
   platforms: ["web"],
   category: "Campaign",
-  badge: "New",
   logo: "/honeydrop-icon.svg",
   demoOrigin: "/demo/honeydrop",
   transitions: ["rotate"],

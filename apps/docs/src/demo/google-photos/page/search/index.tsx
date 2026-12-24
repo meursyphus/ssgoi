@@ -7,6 +7,7 @@ import type {
   SearchExplore,
   SearchablePhoto,
 } from "@/demo/google-photos/api/search";
+import { useViewerSource } from "../shared/viewer";
 import { PhotoGridLink } from "@/demo/google-photos/page/shared/photo-grid-link";
 import { SearchHeader } from "./search-header";
 import {
@@ -25,6 +26,7 @@ function matches(photo: SearchablePhoto, q: string) {
 }
 
 function PhotoGrid({ photos }: { photos: SearchablePhoto[] }) {
+  useViewerSource(photos.map((photo) => photo.id));
   return (
     <div className="grid grid-cols-3 gap-[2px] bg-white">
       {photos.map((p) => (

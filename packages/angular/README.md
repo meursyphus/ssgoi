@@ -171,6 +171,17 @@ const config: SsgoiConfig = {
 - `zoom`: card/image → detail.
 - `hero`: shared elements and page chrome.
 - `scroll`: vertical sequences.
+- `container()` opens a keyed row or button into a detail surface.
+- `panel()` changes bottom controls over a persistent scene.
+- `wipe()` compares aligned views. `mosaic()` covers the swap with tiles.
+- `dock()` expands a mini player and its matching parts.
+- `unfold()` opens details at a selected row.
+- `drill({ type: "deck" })` stacks rounded detail cards.
+- `iris()`, `curtain()` and `split()` reveal a scene through a circle, a brand panel or a central seam.
+- `aperture()` opens a film gate. `ribbon()` sweeps a palette across both pages.
+- `parallax()` layers chapter imagery. `cascade()` introduces menu rows in sequence.
+- `wave()` draws a moving crest. `folio()` opens a hinged cover.
+- `rail()` moves a colored divider. `portal()` dissolves between framed scenes.
 - `strip`, `film`, `rotate`, `blind`, `jaemin`: expressive transitions.
 
 Options: https://ssgoi.dev/llms/transitions.txt

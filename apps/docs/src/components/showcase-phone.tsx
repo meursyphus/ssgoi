@@ -8,18 +8,18 @@ import {
   type ReactNode,
 } from "react";
 import { IframeLoadingOverlay } from "./iframe-loading-overlay";
+import { PreviewTouchShield } from "./preview-touch-shield";
 import {
   PhoneHomeIndicator,
   phoneSafeAreaFrameProps,
 } from "./phone-home-indicator";
 
-type Props = {
-  src: string;
+type Props = Screen & {
   title?: string;
   /** Tailwind classes that size the outer phone. Default is showcase-card size. */
   widthClassName?: string;
   className?: string;
-  /** If false, the iframe is pointer-events:none (used in cards / locked auto-mode). */
+  /** If false, the iframe is pointer-events:none and inert, under a touch shield (used in cards / locked auto-mode). */
   interactive?: boolean;
   /**
    * If true (default), iframe renders at NATIVE_WIDTH viewport and is `transform: scale`-d
@@ -31,6 +31,15 @@ type Props = {
   /** Overlay rendered above the iframe but inside the rounded screen area. */
   children?: ReactNode;
 };
+
+/**
+ * What the screen shows below the status bar: the live demo at `src`, or
+ * `clip`, drawn in its place (a recorded loop of it, stretched over the
+ * area the iframe would fill), with no iframe and no loader.
+ */
+type Screen =
+  | { src: string; clip?: undefined }
+  | { clip: ReactNode; src?: undefined };
 
 /**
  * Mobbin-style miniature phone mockup with a live iframe inside.
@@ -45,7 +54,7 @@ type Props = {
  * (`phoneSafeAreaFrameProps`), so the demo's bottom bars inset themselves
  * with `--safe-bottom` as they would on a real iPhone.
  */
-const NATIVE_WIDTH = 440;
+const NATIVE_WIDTH = 390;
 const NATIVE_ASPECT = 19 / 9; // matches the outer phone aspect
 /** MiniStatusBar height, in the mockup's own (unscaled) px. */
 const STATUS_BAR_HEIGHT = 22;
@@ -59,6 +68,7 @@ export const ShowcasePhone = forwardRef<HTMLIFrameElement, Props>(
       className,
       interactive = true,
       scaleViewport = true,
+      clip,
       children,
     },
     ref,
@@ -142,32 +152,49 @@ export const ShowcasePhone = forwardRef<HTMLIFrameElement, Props>(
       >
         <div className="relative aspect-[9/19] min-h-0 rounded-[32px] bg-gradient-to-b from-[#1c1611] to-[#0f0b08] p-[6px] shadow-[0_22px_50px_-14px_rgba(0,0,0,0.7),0_0_0_1px_rgba(255,255,255,0.04)_inset]">
           <div className="pointer-events-none absolute inset-[6px] rounded-[26px] ring-1 ring-white/5" />
-          {/* overflow-clip, not hidden: a hidden box is still a scroll
-              container, and scrolling the iframe into view used to scroll it,
-              sliding the status bar up. */}
+          {/* Clip the status bar and composited iframe as one screen, even
+              when the iframe promotes a moving page to its own layer.
+              overflow-clip keeps this wrapper out of scroll restoration. */}
           <div
             ref={screenRef}
-            className="relative h-full w-full overflow-clip rounded-[26px] bg-white"
+            className="relative h-full w-full isolate overflow-clip rounded-[26px] bg-white [clip-path:inset(0_round_26px)]"
           >
             <MiniStatusBar />
-            <iframe
-              ref={ref}
-              src={src}
-              title={title}
-              tabIndex={-1}
-              // Not lazy: the preview scheduler creates this iframe only when
-              // it is near the viewport, and WebKit keeps a lazy iframe's
-              // pushState out of the session history (its back would then
-              // move the embedding page).
-              onLoad={() => setLoaded(true)}
-              style={iframeStyle}
-              {...phoneSafeAreaFrameProps}
-            />
-            <IframeLoadingOverlay
-              visible={!loaded}
-              variant="light"
-              style={{ top: STATUS_BAR_HEIGHT }}
-            />
+            {!clip && (
+              <iframe
+                ref={ref}
+                src={src}
+                title={title}
+                tabIndex={-1}
+                // A preview is watched, not used: `inert` keeps focus, text
+                // selection, find-in-page and assistive tech out of the demo
+                // as well (pointer-events alone only stops the pointer).
+                inert={!interactive}
+                // Not lazy: the preview scheduler creates this iframe only
+                // when it is near the viewport, and WebKit keeps a lazy
+                // iframe's pushState out of the session history (its back
+                // would then move the embedding page).
+                onLoad={() => setLoaded(true)}
+                style={iframeStyle}
+                {...phoneSafeAreaFrameProps}
+              />
+            )}
+            {!clip && !interactive && <PreviewTouchShield />}
+            {!clip && (
+              <IframeLoadingOverlay
+                visible={!loaded}
+                variant="light"
+                style={{ top: STATUS_BAR_HEIGHT }}
+              />
+            )}
+            {clip && (
+              <div
+                className="absolute inset-x-0 bottom-0"
+                style={{ top: STATUS_BAR_HEIGHT }}
+              >
+                {clip}
+              </div>
+            )}
             <PhoneHomeIndicator scale={scale} />
             {children}
           </div>
@@ -179,10 +206,10 @@ export const ShowcasePhone = forwardRef<HTMLIFrameElement, Props>(
 
 function MiniStatusBar() {
   return (
-    <div className="relative z-10 flex h-[22px] w-full items-center justify-between bg-white px-3 pt-1 text-[9px] font-semibold leading-none text-neutral-900">
+    <div className="@container relative z-10 flex h-[22px] w-full items-center justify-between bg-white px-3 pt-1 text-[9px] font-semibold leading-none text-neutral-900">
       <span className="tabular-nums">9:41</span>
-      <div className="pointer-events-none absolute left-1/2 top-[3px] h-3 w-10 -translate-x-1/2 rounded-full bg-black" />
-      <div className="flex items-center gap-[3px]">
+      <div className="pointer-events-none absolute left-1/2 top-[3px] h-3 w-10 @max-[140px]:w-7 @max-[100px]:w-5 -translate-x-1/2 rounded-full bg-black" />
+      <div className="flex items-center gap-[3px] @max-[150px]:[&>svg:first-child]:hidden @max-[100px]:[&>svg:nth-child(2)]:hidden">
         <Signal />
         <Wifi />
         <Battery />

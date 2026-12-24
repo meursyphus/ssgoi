@@ -1,29 +1,16 @@
 "use client";
 
 import { ReactNode } from "react";
-import { usePathname } from "next/navigation";
 
 function StatusBar() {
-  const pathname = usePathname();
-
   return (
     <div className="relative hidden bg-black text-white shrink-0 select-none md:block">
-      <div className="flex justify-center pt-2 pb-1">
-        <div className="flex h-7 w-32 items-center gap-3 rounded-full border border-white/10 bg-black px-3">
-          <div className="h-2 w-2 rounded-full bg-neutral-800 ring-1 ring-white/20" />
-          <div className="flex-1" />
-          <div className="flex gap-0.5">
-            <div className="h-0.5 w-0.5 rounded-full bg-red-500/60" />
-            <div className="h-0.5 w-0.5 rounded-full bg-red-500/40" />
-          </div>
-        </div>
-      </div>
-
-      <div className="flex items-center justify-between px-5 py-1 text-[11px] font-medium">
+      <div className="flex items-center justify-between px-6 py-2.5 text-xs font-medium">
         <span>9:41</span>
-        <span className="absolute left-1/2 max-w-[55%] -translate-x-1/2 truncate text-[10px] text-white/40">
-          {pathname}
-        </span>
+        <span
+          aria-hidden
+          className="absolute left-1/2 h-5 w-[86px] -translate-x-1/2 rounded-full border border-white/10 bg-neutral-900"
+        />
         <div className="flex items-center gap-1">
           <div className="flex items-end gap-[1px]">
             <div className="h-1.5 w-0.5 rounded-full bg-white/90" />
@@ -73,8 +60,8 @@ export function MobileFrame({
   bottomSlot?: ReactNode;
 }) {
   return (
-    <div className="min-h-dvh w-full bg-neutral-950 md:flex md:items-center md:justify-center md:py-10">
-      <div className="flex h-dvh w-full flex-col overflow-hidden bg-black md:h-[880px] md:w-[440px] md:rounded-[3.5rem] md:border-[14px] md:border-neutral-800 md:shadow-2xl md:shadow-black/60">
+    <div className="min-h-dvh w-full bg-neutral-950 md:flex md:items-center md:justify-center md:py-4">
+      <div className="flex h-dvh w-full flex-col overflow-hidden bg-black md:h-[clamp(620px,calc(100dvh-32px),794px)] md:w-[clamp(338px,49dvh,374px)] md:rounded-[2.75rem] md:border-[9px] md:border-neutral-800 md:shadow-2xl md:shadow-black/60">
         <StatusBar />
         <div
           className={`scrollbar-hide relative z-0 flex-1 overflow-y-scroll overflow-x-clip${

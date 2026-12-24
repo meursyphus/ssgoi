@@ -36,6 +36,8 @@ export type TransitionGif = {
   width: number;
   height: number;
   label?: string;
+  /** Bind a secondary recording to a demo on the same platform. */
+  exitPath?: string;
 };
 
 export type TransitionSetting = {
@@ -74,11 +76,23 @@ export type TransitionDecision = {
 export type TransitionIdentitySpec = {
   source: {
     label: string;
-    attribute: "data-hero-exit-key" | "data-zoom-exit-key";
+    attribute:
+      | "data-hero-exit-key"
+      | "data-zoom-exit-key"
+      | "data-iris-exit-key"
+      | "data-dock-exit-key"
+      | "data-unfold-exit-key"
+      | "data-container-exit-key";
   };
   destination: {
     label: string;
-    attribute: "data-hero-enter-key" | "data-zoom-enter-key";
+    attribute:
+      | "data-hero-enter-key"
+      | "data-zoom-enter-key"
+      | "data-iris-enter-key"
+      | "data-dock-enter-key"
+      | "data-unfold-enter-key"
+      | "data-container-enter-key";
   };
   keyRole: string;
   rules: string[];
@@ -112,7 +126,7 @@ export type TransitionDoc = {
   decision: TransitionDecision;
   /** Natural route rule for this effect in the usage example. */
   ruleStyle: "stack" | "target" | "pair" | "ordered" | "fallback";
-  /** Shared identity markers required by Hero and Zoom. */
+  markup?: string;
   identity?: TransitionIdentitySpec;
   /** Zoom: chrome of the detail page that must stay out of the tile. */
   pageChrome?: TransitionPageChromeSpec;
@@ -177,6 +191,11 @@ export const TRANSITION_DOCS: TransitionDoc[] = [
             enterPath: "/demo/kakao-talk/chats/c-001",
             exitPath: "/demo/kakao-talk/chats",
           },
+          {
+            enterPath: "/demo/rove/review",
+            exitPath: "/demo/rove/rides",
+            platform: "mobile",
+          },
         ],
       },
       {
@@ -195,6 +214,33 @@ export const TRANSITION_DOCS: TransitionDoc[] = [
             exitPath: "/demo/pinterest/search",
           },
         ],
+      },
+      {
+        label: "deck",
+        args: 'type: "deck"',
+        ux: "Deck stacks a rounded itinerary over the trip list.",
+        demos: [
+          {
+            enterPath: "/demo/roam/kyoto",
+            exitPath: "/demo/roam",
+            platform: "mobile",
+          },
+          {
+            enterPath: "/demo/roam/kyoto/place",
+            exitPath: "/demo/roam/kyoto",
+            platform: "mobile",
+          },
+        ],
+        settings: [
+          {
+            kind: "type",
+            value: "deck",
+          },
+        ],
+        gif: mobileGif(
+          "drill-deck",
+          "Deck stacks a rounded itinerary over the trip list.",
+        ),
       },
     ],
   },
@@ -264,6 +310,11 @@ export const TRANSITION_DOCS: TransitionDoc[] = [
           {
             enterPath: "/demo/instagram/profile/deaseungseung94/reels",
             exitPath: "/demo/instagram/profile/deaseungseung94",
+          },
+          {
+            enterPath: "/demo/google-photos/p/ph-002",
+            exitPath: "/demo/google-photos/p/ph-001",
+            platform: "mobile",
           },
         ],
       },
@@ -457,12 +508,27 @@ export const TRANSITION_DOCS: TransitionDoc[] = [
         ux: "The page scales back as the sheet rises, creating stacked-card depth.",
         gif: mobileGif(
           "sheet-scale",
-          "A compose sheet rises while the page beneath scales into the background.",
+          "A reply sheet rises while the open conversation recedes.",
         ),
         demos: [
           {
-            enterPath: "/demo/material-mail/compose",
-            exitPath: "/demo/material-mail",
+            enterPath: "/demo/material-mail/compose?reply=m-001&mode=reply",
+            exitPath: "/demo/material-mail/m/m-001",
+          },
+          {
+            enterPath: "/demo/daymark/new",
+            exitPath: "/demo/daymark",
+            platform: "mobile",
+          },
+          {
+            enterPath: "/demo/banana-music/queue",
+            exitPath: "/demo/banana-music/player",
+            platform: "mobile",
+          },
+          {
+            enterPath: "/demo/mango-bank/cards",
+            exitPath: "/demo/mango-bank",
+            platform: "mobile",
           },
         ],
       },
@@ -560,6 +626,26 @@ export const TRANSITION_DOCS: TransitionDoc[] = [
           {
             enterPath: "/demo/google-photos/p/ph-001",
             exitPath: "/demo/google-photos",
+          },
+          {
+            enterPath: "/demo/index-supply/grid",
+            exitPath: "/demo/index-supply",
+            platform: "web",
+          },
+          {
+            enterPath: "/demo/mango-bank/cards/travel",
+            exitPath: "/demo/mango-bank/cards",
+            platform: "mobile",
+          },
+        ],
+        extraGifs: [
+          {
+            ...webGif(
+              "hero-index",
+              "The selected photograph connects list and grid views.",
+            ),
+            label: "Index Supply",
+            exitPath: "/demo/index-supply",
           },
         ],
       },
@@ -910,6 +996,921 @@ export const TRANSITION_DOCS: TransitionDoc[] = [
             platform: "web",
           },
         ],
+      },
+    ],
+  },
+  {
+    name: "iris",
+    blurb: "Reveal a scene through a circular window.",
+    use: "decorative",
+    intro:
+      'Use options.origin = "trigger" (default) for a marked point or "center" for the center of the page.',
+    decision: {
+      whenToUse: "A product hotspot or a visual motif anchors the next scene.",
+      motion:
+        "A circle grows from the source marker to the farthest corner. Back closes it around the same point.",
+      avoidWhen: "Skip the reveal for repeated actions like switching tabs.",
+    },
+    ruleStyle: "pair",
+    identity: {
+      source: {
+        label: "Lens hotspot",
+        attribute: "data-iris-exit-key",
+      },
+      destination: {
+        label: "Detail page",
+        attribute: "data-iris-enter-key",
+      },
+      keyRole:
+        "Give the source and its detail the same stable key. The pair also works with keyboard navigation and history Back.",
+      rules: [
+        "Keep exit keys unique in the source boundary.",
+        "Use one enter key on the detail page. Without it, the first rendered source is used.",
+      ],
+      failure: "With no matching source, the circle opens from the center.",
+      code: '<a href="/detail/42" data-iris-exit-key="42">Open</a>\n\n<main data-iris-enter-key="42">Details</main>',
+    },
+    variants: [
+      {
+        label: "trigger",
+        args: 'options: { origin: "trigger" }',
+        ux: "A circular window opens from the mirrored lens onto a studio view of the frame.",
+        isDefault: true,
+        demos: [
+          {
+            enterPath: "/demo/orbit/alpine",
+            exitPath: "/demo/orbit",
+            platform: "web",
+          },
+        ],
+        settings: [
+          {
+            kind: "option",
+            value: "origin: trigger",
+          },
+        ],
+        gif: webGif(
+          "iris",
+          "A circular window opens from the mirrored lens onto a studio view of the frame.",
+        ),
+      },
+      {
+        label: "center",
+        args: 'options: { origin: "center" }',
+        settings: [
+          {
+            kind: "option",
+            value: "origin: center",
+          },
+        ],
+        ux: "Use the center even when the page has a marked source.",
+      },
+    ],
+  },
+  {
+    name: "curtain",
+    blurb: "Carry a brand color between chapters.",
+    use: "decorative",
+    intro:
+      "Set options.color for the panel (default #2545ff), options.label for optional plain text and options.textColor for the label (default white). Keep the label short.",
+    decision: {
+      whenToUse:
+        "A studio or campaign needs a short visual break between projects.",
+      motion:
+        "A panel sweeps up, covers the page swap, then clears the next project. Back sweeps down.",
+      avoidWhen:
+        "Avoid a full cover when users need to compare two screens quickly.",
+    },
+    ruleStyle: "pair",
+    variants: [
+      {
+        label: "wordmark",
+        args: 'options: {color: "#2545ff", label: "Forma®"}',
+        ux: "A cobalt curtain carries the studio wordmark between projects.",
+        demos: [
+          {
+            enterPath: "/demo/forma/phase",
+            exitPath: "/demo/forma",
+            platform: "web",
+          },
+        ],
+        settings: [
+          {
+            kind: "option",
+            value: "label",
+          },
+        ],
+        gif: webGif(
+          "curtain",
+          "A cobalt curtain carries the studio wordmark between projects.",
+        ),
+      },
+      {
+        label: "plain",
+        args: "",
+        isDefault: true,
+        ux: "Cover the swap with a solid cobalt panel.",
+      },
+    ],
+  },
+  {
+    name: "split",
+    blurb: "Part a page along a central seam.",
+    use: "decorative",
+    intro:
+      "The default vertical seam opens left and right. A horizontal seam opens up and down. Use a viewport-sized boundary inside a clipped shell.",
+    decision: {
+      whenToUse: "A full-bleed photograph opens onto a project or a chapter.",
+      motion:
+        "Two halves slide apart as the next scene settles from a slight zoom. Back brings the halves together.",
+      avoidWhen:
+        "Use a simple fade for live video, canvas, or very long pages. The second half uses a temporary DOM copy.",
+    },
+    ruleStyle: "pair",
+    variants: [
+      {
+        label: "vertical",
+        args: 'type: "vertical"',
+        ux: "The facade splits down the middle to reveal a residential project.",
+        isDefault: true,
+        demos: [
+          {
+            enterPath: "/demo/mono/residence",
+            exitPath: "/demo/mono",
+            platform: "web",
+          },
+        ],
+        settings: [
+          {
+            kind: "type",
+            value: "vertical",
+          },
+        ],
+        gif: webGif(
+          "split",
+          "The facade splits down the middle to reveal a residential project.",
+        ),
+      },
+      {
+        label: "horizontal",
+        args: 'type: "horizontal"',
+        settings: [
+          {
+            kind: "type",
+            value: "horizontal",
+          },
+        ],
+        ux: "Open the page toward the top and bottom edges.",
+      },
+    ],
+  },
+  {
+    name: "dock",
+    blurb: "Expand a compact bar into a full screen.",
+    use: "drill-in",
+    intro:
+      "Match the base color of both surfaces. Place the expanded gradient on a separate data-dock-backdrop layer. Use data-dock-part for the cover and data-dock-controls for the title and buttons.",
+    decision: {
+      whenToUse:
+        "A mini player, workout or delivery tracker has a compact and a full view.",
+      motion:
+        "The cover stays in place until the compact labels clear, then expands. The title enters below the moving artwork. Back restores the compact colors before the detail disappears.",
+      avoidWhen: "Choose zoom for a single image that fills the page.",
+    },
+    ruleStyle: "pair",
+    identity: {
+      source: {
+        label: "Mini player",
+        attribute: "data-dock-exit-key",
+      },
+      destination: {
+        label: "Detail page",
+        attribute: "data-dock-enter-key",
+      },
+      keyRole:
+        "Give the source and its detail the same stable key. The pair also works with keyboard navigation and history Back.",
+      rules: [
+        "Keep exit keys unique in the source boundary.",
+        "Use one enter key on the detail page. Without it, the first rendered source is used.",
+      ],
+      failure:
+        "With no matching bar, the full player opens from the bottom edge. Unmatched parts stay in place.",
+      code: '<a href="/detail/42" data-dock-exit-key="42" style={{ background: "#302a2b" }}>\n  <img data-dock-part="cover" src={cover} alt="" />\n  <span>{title}</span>\n</a>\n\n<main data-dock-enter-key="42" style={{ position: "relative", isolation: "isolate", background: "#302a2b" }}>\n  <div data-dock-backdrop aria-hidden style={{ position: "absolute", inset: 0, zIndex: -1, background: "linear-gradient(160deg, #9f5441, #151419 82%)" }} />\n  <img data-dock-part="cover" src={cover} alt="" />\n  <h1 data-dock-controls>{title}</h1>\n  <div data-dock-controls>{controls}</div>\n</main>',
+    },
+    variants: [
+      {
+        label: "dock",
+        args: "",
+        ux: "One cover expands from the mini player. The title and controls appear below it.",
+        isDefault: true,
+        demos: [
+          {
+            enterPath: "/demo/banana-music/player",
+            exitPath: "/demo/banana-music",
+            platform: "mobile",
+          },
+        ],
+        gif: mobileGif(
+          "dock",
+          "One cover expands from the mini player. The title and controls appear below it.",
+        ),
+      },
+    ],
+  },
+  {
+    name: "unfold",
+    blurb: "Open a receipt at the selected row.",
+    use: "drill-in",
+    intro:
+      "Use a viewport-sized boundary. Let the list scroll inside it so the cut follows the visible row.",
+    decision: {
+      whenToUse: "A list of text rows opens details without a shared image.",
+      motion:
+        "The list separates at the center of the selected row. Back folds the list around that transaction again.",
+      avoidWhen:
+        "Avoid very large lists and live media. The lower half uses a temporary DOM copy.",
+    },
+    ruleStyle: "pair",
+    identity: {
+      source: {
+        label: "Transaction row",
+        attribute: "data-unfold-exit-key",
+      },
+      destination: {
+        label: "Detail page",
+        attribute: "data-unfold-enter-key",
+      },
+      keyRole:
+        "Give the source and its detail the same stable key. The pair also works with keyboard navigation and history Back.",
+      rules: [
+        "Keep exit keys unique in the source boundary.",
+        "Use one enter key on the detail page. Without it, the first rendered source is used.",
+      ],
+      failure: "With no matching row, the cut falls halfway down the page.",
+      code: '<a href="/detail/42" data-unfold-exit-key="42">Open</a>\n\n<main data-unfold-enter-key="42">Details</main>',
+    },
+    variants: [
+      {
+        label: "unfold",
+        args: "",
+        ux: "The list opens at the selected transaction to show a receipt.",
+        isDefault: true,
+        demos: [
+          {
+            enterPath: "/demo/mango-bank/receipt/coffee",
+            exitPath: "/demo/mango-bank",
+            platform: "mobile",
+          },
+        ],
+        gif: mobileGif(
+          "unfold",
+          "The list opens at the selected transaction to show a receipt.",
+        ),
+      },
+    ],
+  },
+  {
+    name: "container",
+    blurb: "Open a row or button into a detail surface.",
+    use: "drill-in",
+    intro:
+      "Match a stable item key on the source and its opaque destination. Text stays at its natural size.",
+    decision: {
+      whenToUse: "A message, task or action button opens its own screen.",
+      motion:
+        "A mask grows from the row. A fill separates outgoing and incoming text. Back retraces the mask.",
+      avoidWhen:
+        "Prefer hero for a thumbnail that must remain visible throughout.",
+    },
+    ruleStyle: "pair",
+    identity: {
+      source: {
+        label: "Inbox row",
+        attribute: "data-container-exit-key",
+      },
+      destination: {
+        label: "Message surface",
+        attribute: "data-container-enter-key",
+      },
+      keyRole: "Match the same message ID on both screens.",
+      rules: [
+        "Keep each key unique within its moving boundary.",
+        "Use an opaque background on the destination and keep the sender and text together.",
+      ],
+      failure:
+        "When a message has been removed or either key is missing, the transition fades through instead.",
+      code: '{/* Source row or button */}\n<a data-container-exit-key={mail.id} href={mail.url}>{mail.subject}</a>\n\n{/* Destination, inside the moving boundary */}\n<article data-container-enter-key={mail.id} style={{ background: "white" }}>\n  {mail.body}\n</article>',
+    },
+    variants: [
+      {
+        label: "container",
+        args: "",
+        ux: "A message expands from the selected row. The sender and subject clear before the full conversation appears.",
+        isDefault: true,
+        demos: [
+          {
+            enterPath: "/demo/material-mail/m/m-001",
+            exitPath: "/demo/material-mail",
+            platform: "mobile",
+          },
+          {
+            enterPath: "/demo/daymark/event",
+            exitPath: "/demo/daymark",
+            platform: "mobile",
+          },
+          {
+            enterPath: "/demo/rove/search",
+            exitPath: "/demo/rove",
+            platform: "mobile",
+          },
+          {
+            enterPath: "/demo/material-mail/compose",
+            exitPath: "/demo/material-mail",
+          },
+          {
+            enterPath: "/demo/material-mail/contact/m-001",
+            exitPath: "/demo/material-mail/m/m-001",
+          },
+          { enterPath: "/demo/parcel/shipment/1042", exitPath: "/demo/parcel" },
+        ],
+        extraGifs: [
+          {
+            ...mobileGif(
+              "container-compose",
+              "The floating compose button opens into a new draft.",
+            ),
+            label: "Compose",
+            exitPath: "/demo/material-mail",
+          },
+          {
+            ...mobileGif(
+              "container-contact",
+              "A sender avatar opens a contact profile.",
+            ),
+            label: "Profile",
+            exitPath: "/demo/material-mail/m/m-001",
+          },
+          {
+            ...mobileGif(
+              "container-parcel",
+              "An order row expands into a shipment tracker.",
+            ),
+            label: "Parcel",
+            exitPath: "/demo/parcel",
+          },
+
+          {
+            ...mobileGif(
+              "container-calendar",
+              "An agenda slot expands into its appointment.",
+            ),
+            label: "Daymark",
+            exitPath: "/demo/daymark",
+          },
+        ],
+        gif: mobileGif(
+          "container",
+          "A message expands from the selected row. The sender and subject clear before the full conversation appears.",
+        ),
+      },
+    ],
+  },
+  {
+    name: "panel",
+    blurb: "Change the height of a panel over a persistent scene.",
+    use: "sibling",
+    intro:
+      "Keep the map outside the moving boundary. Use transparent page backgrounds and clip the surrounding layout. Anchor both opaque data-panel surfaces to the same bottom edge.",
+    decision: {
+      whenToUse:
+        "The controls change while the map, camera feed or preview stays in place.",
+      motion:
+        "The taller panel starts at the shorter edge. The first set of controls leaves before the new choices appear.",
+      avoidWhen:
+        "Use sheet for dismissing a temporary task. Panel changes route states and does not track drags.",
+    },
+    ruleStyle: "pair",
+    markup:
+      '{/* Each route renders its own panel in the transparent boundary.\n    The shared map lives in the layout behind that boundary. */}\n<section data-panel style={{\n  position: "absolute", inset: "auto 0 0", background: "white",\n  borderRadius: "24px 24px 0 0", maxHeight: "65%", overflowY: "auto",\n}}>\n  <div>{children}</div>\n</section>',
+    variants: [
+      {
+        label: "panel",
+        args: "",
+        ux: "A ride summary expands into a fare selector while the route stays visible.",
+        isDefault: true,
+        demos: [
+          {
+            enterPath: "/demo/rove/rides",
+            exitPath: "/demo/rove",
+            platform: "mobile",
+          },
+          { enterPath: "/demo/rove/directions", exitPath: "/demo/rove" },
+        ],
+        gif: mobileGif(
+          "panel",
+          "A ride summary expands into a fare selector while the route stays visible.",
+        ),
+      },
+    ],
+  },
+  {
+    name: "mosaic",
+    blurb: "Reveal a project through a grid of colored tiles.",
+    use: "decorative",
+    intro:
+      "Set options.color to an opaque CSS color. The default is #ff5315. Keep persistent navigation outside the boundary.",
+    decision: {
+      whenToUse: "A studio or campaign marks a deliberate change of chapter.",
+      motion:
+        "Tile groups cover the viewport in a repeatable order. The pages swap under full coverage. Back reverses the pattern.",
+      avoidWhen: "Avoid frequent navigation and transparent tile colors.",
+    },
+    ruleStyle: "pair",
+    variants: [
+      {
+        label: "mosaic",
+        args: 'options: { color: "#ff5315" }',
+        ux: "A grid covers the studio index in orange, then clears to reveal the speaker study.",
+        isDefault: true,
+        demos: [
+          {
+            enterPath: "/demo/prism/project",
+            exitPath: "/demo/prism",
+            platform: "web",
+          },
+        ],
+        gif: webGif(
+          "mosaic",
+          "A grid covers the studio index in orange, then clears to reveal the speaker study.",
+        ),
+      },
+    ],
+  },
+  {
+    name: "wipe",
+    blurb: "Compare two aligned views through a moving edge.",
+    use: "sibling",
+    intro:
+      "Keep both views the same size and place the product controls outside the moving boundary. Horizontal is the default.",
+    decision: {
+      whenToUse:
+        "Compare finishes, light levels, filters or before-and-after images.",
+      motion:
+        "A straight edge reveals the incoming surface without translating either view. Back closes the same mask.",
+      avoidWhen:
+        "Avoid unrelated scenes or photos with very different framing.",
+    },
+    ruleStyle: "pair",
+    variants: [
+      {
+        label: "horizontal",
+        args: 'type: "horizontal"',
+        ux: "Daylight changes to lamplight while the selected size and product information stay in place.",
+        isDefault: true,
+        demos: [
+          {
+            enterPath: "/demo/luma/night",
+            exitPath: "/demo/luma",
+            platform: "web",
+          },
+        ],
+        settings: [
+          {
+            kind: "type",
+            value: "horizontal",
+          },
+        ],
+        gif: webGif(
+          "wipe",
+          "Daylight changes to lamplight while the selected size and product information stay in place.",
+        ),
+      },
+      {
+        label: "vertical",
+        args: 'type: "vertical"',
+        settings: [
+          {
+            kind: "type",
+            value: "vertical",
+          },
+        ],
+        ux: "Reveal the second view from top to bottom.",
+      },
+    ],
+  },
+  {
+    name: "aperture",
+    blurb: "A film gate reveals a photograph in two stages.",
+    use: "decorative",
+    intro:
+      "The horizontal default opens wide first. Choose vertical to open tall first.",
+    decision: {
+      whenToUse:
+        "An archive, photo collection or film still opens into a full-bleed image.",
+      motion:
+        "A horizontal opening grows wide before it expands vertically. Back closes the same window.",
+      avoidWhen: "Prefer iris for a reveal centered on a particular hotspot.",
+    },
+    ruleStyle: "pair",
+    variants: [
+      {
+        label: "default",
+        args: 'type: "horizontal"',
+        ux: "A film gate reveals a photograph in two stages.",
+        isDefault: true,
+        demos: [
+          {
+            enterPath: "/demo/focal/frame",
+            exitPath: "/demo/focal",
+            platform: "web",
+          },
+        ],
+        settings: [
+          {
+            kind: "type",
+            value: "horizontal",
+          },
+        ],
+        gif: webGif(
+          "aperture",
+          "A horizontal opening grows wide before it expands vertically. Back closes the same window.",
+        ),
+      },
+      {
+        label: "vertical",
+        args: 'type: "vertical"',
+        ux: "Open the tall axis first for a portrait.",
+        settings: [
+          {
+            kind: "type",
+            value: "vertical",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    name: "ribbon",
+    blurb: "Sweep a palette of color across a route change.",
+    use: "decorative",
+    intro:
+      "Use opaque CSS colors in options.colors. The palette repeats across seven bands. The default horizontal direction moves left to right.",
+    decision: {
+      whenToUse:
+        "Music lineups, campaign sections or collection launches share a recognizable palette.",
+      motion:
+        "Seven diagonal bands enter with a short stagger. The next screen appears after all seven bands cover the stage.",
+      avoidWhen: "Avoid frequently repeated navigation or translucent colors.",
+    },
+    ruleStyle: "pair",
+    variants: [
+      {
+        label: "default",
+        args: 'options: { colors: ["#ff5733", "#ffbfe3", "#5136ff"] }',
+        ux: "Sweep a palette of color across a route change.",
+        isDefault: true,
+        demos: [
+          {
+            enterPath: "/demo/tempo/lineup",
+            exitPath: "/demo/tempo",
+            platform: "web",
+          },
+        ],
+        settings: [
+          {
+            kind: "type",
+            value: "horizontal",
+          },
+        ],
+        gif: webGif(
+          "ribbon",
+          "Seven diagonal bands enter with a short stagger. The next screen appears after all seven bands cover the stage.",
+        ),
+      },
+      {
+        label: "vertical",
+        args: 'type: "vertical"',
+        ux: "Sweep the palette down the page.",
+        settings: [
+          {
+            kind: "type",
+            value: "vertical",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    name: "parallax",
+    blurb: "Let the scenery drift behind a moving headline.",
+    use: "sibling",
+    intro:
+      "Mark one full-size image layer on each page with data-parallax. Set options.travel from 0 for fixed scenery to 1 for full page speed. The default is 0.3.",
+    decision: {
+      whenToUse:
+        "Ordered chapters or lookbooks with a consistent full-screen crop.",
+      motion:
+        "Two page edges travel together. Full-bleed layers move a fraction of the distance while the type travels with the page.",
+      avoidWhen:
+        "Avoid moving controls, cropped tiles or text on the slower layer.",
+    },
+    ruleStyle: "pair",
+    markup:
+      '<article style={{ position: "relative", height: "100%" }}>\n  <div data-parallax style={{\n    position: "absolute", inset: 0, background: "url(/dunes.jpg) center / cover"\n  }} />\n  <h1 style={{position: "relative"}}>The Namib</h1>\n</article>',
+    variants: [
+      {
+        label: "default",
+        args: "options: { travel: 0.3 }",
+        ux: "Let the scenery drift behind a moving headline.",
+        isDefault: true,
+        demos: [
+          {
+            enterPath: "/demo/meridian/coast",
+            exitPath: "/demo/meridian",
+            platform: "web",
+          },
+        ],
+        settings: [
+          {
+            kind: "type",
+            value: "horizontal",
+          },
+        ],
+        gif: webGif(
+          "parallax",
+          "Two page edges travel together. Full-bleed layers move a fraction of the distance while the type travels with the page.",
+        ),
+      },
+      {
+        label: "vertical",
+        args: 'type: "vertical"',
+        ux: "Move the chapter and its background vertically.",
+        settings: [
+          {
+            kind: "type",
+            value: "vertical",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    name: "cascade",
+    blurb: "Bring a full-screen index into view in reading order.",
+    use: "decorative",
+    intro:
+      "Add data-cascade-item to sibling rows on the destination. Mark the wrapper if a child already owns its own transform.",
+    decision: {
+      whenToUse:
+        "A menu or chapter index needs to introduce a small number of choices.",
+      motion:
+        "An opaque page opens from the top. Its marked rows rise in sequence, with all delays inside a fixed time window.",
+      avoidWhen:
+        "Avoid nested markers or long lists. Unmarked content simply moves with the panel.",
+    },
+    ruleStyle: "pair",
+    markup:
+      '<nav style={{ height: "100%", background: "linen" }}>\n  {links.map(link => (\n    <div key={link.href} data-cascade-item>\n      <a href={link.href}>{link.label}</a>\n    </div>\n  ))}\n</nav>',
+    variants: [
+      {
+        label: "default",
+        args: "",
+        ux: "Bring a full-screen index into view in reading order.",
+        isDefault: true,
+        demos: [
+          {
+            enterPath: "/demo/loom/menu",
+            exitPath: "/demo/loom",
+            platform: "web",
+          },
+        ],
+        gif: webGif(
+          "cascade",
+          "An opaque page opens from the top. Its marked rows rise in sequence, with all delays inside a fixed time window.",
+        ),
+      },
+    ],
+  },
+  {
+    name: "blind",
+    blurb: "Cover the view with a set of shutters.",
+    use: "decorative",
+    intro:
+      "The type sets the axis of travel. The default horizontal sweep moves from the left. Use the alternating variant to send neighboring slats in opposite directions.",
+    decision: {
+      whenToUse:
+        "A product story cuts between a whole object and its material.",
+      motion:
+        "The outgoing slats close before the incoming slats retract. Alternating slats start at opposite edges.",
+      avoidWhen:
+        "Avoid transparent destinations or a flow that needs to stay continuously visible.",
+    },
+    ruleStyle: "pair",
+    variants: [
+      {
+        label: "alternating",
+        args: 'type: "vertical", variant: "alternating"',
+        ux: "Cover the view with a set of shutters.",
+        isDefault: false,
+        demos: [
+          {
+            enterPath: "/demo/loom/materials",
+            exitPath: "/demo/loom",
+            platform: "web",
+          },
+        ],
+        settings: [
+          {
+            kind: "type",
+            value: "vertical",
+          },
+          {
+            kind: "variant",
+            value: "alternating",
+          },
+        ],
+        gif: webGif(
+          "blind",
+          "The outgoing slats close before the incoming slats retract. Alternating slats start at opposite edges.",
+        ),
+      },
+      {
+        label: "default",
+        isDefault: true,
+        args: "",
+        ux: "A uniform horizontal sweep covers and uncovers the page.",
+      },
+    ],
+  },
+  {
+    name: "wave",
+    blurb: "Reveal a new page along a moving crest.",
+    use: "decorative",
+    intro: "The up direction starts at the bottom. Down starts at the top.",
+    decision: {
+      whenToUse:
+        "A fragrance, beverage or coastal story needs a soft chapter change.",
+      motion:
+        "A wave rises from the bottom edge. Its height tapers as it reaches the opposite side. Back restores the original page along the same curve.",
+      avoidWhen:
+        "Skip decorative motion for frequently repeated tasks. Use wipe for precise before-and-after comparisons.",
+    },
+    ruleStyle: "pair",
+    variants: [
+      {
+        label: "up",
+        args: 'type: "up"',
+        ux: "Open a fragrance bottle into a list of scent notes.",
+        isDefault: true,
+        demos: [
+          {
+            enterPath: "/demo/mare/notes",
+            exitPath: "/demo/mare",
+            platform: "web",
+          },
+        ],
+        settings: [
+          {
+            kind: "type",
+            value: "up",
+          },
+        ],
+        gif: webGif(
+          "wave",
+          "A wave rises from the bottom edge. Its height tapers as it reaches the opposite side. Back restores the original page along the same curve.",
+        ),
+      },
+      {
+        label: "down",
+        args: 'type: "down"',
+        ux: "Open from the top edge.",
+        settings: [
+          {
+            kind: "type",
+            value: "down",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    name: "folio",
+    blurb: "Turn a cover around its spine.",
+    use: "decorative",
+    intro:
+      "The type chooses the fixed spine edge. Use a clipped, viewport-sized wrapper for the perspective turn.",
+    decision: {
+      whenToUse:
+        "A journal, digital catalog or invitation has a cover and an inside.",
+      motion:
+        "The outgoing cover pivots away in perspective. The inside page stays flat and brightens as the cover clears.",
+      avoidWhen:
+        "Avoid using a full turn for sibling tabs or a long scrolling page.",
+    },
+    ruleStyle: "pair",
+    variants: [
+      {
+        label: "left",
+        args: 'type: "left"',
+        ux: "Open a magazine cover to an editorial spread.",
+        isDefault: true,
+        demos: [
+          {
+            enterPath: "/demo/pleat/issue",
+            exitPath: "/demo/pleat",
+            platform: "web",
+          },
+        ],
+        settings: [
+          {
+            kind: "type",
+            value: "left",
+          },
+        ],
+        gif: webGif(
+          "folio",
+          "The outgoing cover pivots away in perspective. The inside page stays flat and brightens as the cover clears.",
+        ),
+      },
+      {
+        label: "right",
+        args: 'type: "right"',
+        ux: "Keep the right side of the cover fixed.",
+        settings: [
+          {
+            kind: "type",
+            value: "right",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    name: "rail",
+    blurb: "Move a colored divider between two views.",
+    use: "decorative",
+    intro:
+      "Set options.color to an opaque CSS color. The default is #ff4928. Clip the moving boundary inside a positioned shell.",
+    decision: {
+      whenToUse: "Adjacent workspaces or chapters share a strong brand accent.",
+      motion:
+        "The leading edge pushes the catalog aside. The trailing edge uncovers the next view without stretching its type.",
+      avoidWhen:
+        "Choose panel when a single control surface changes height over a persistent map.",
+    },
+    ruleStyle: "pair",
+    variants: [
+      {
+        label: "default",
+        args: 'options: { color: "#ff4928" }',
+        ux: "Move from a synthesizer catalog into a playable sound lab.",
+        isDefault: true,
+        demos: [
+          {
+            enterPath: "/demo/tone/studio",
+            exitPath: "/demo/tone",
+            platform: "web",
+          },
+        ],
+        gif: webGif(
+          "rail",
+          "The leading edge pushes the catalog aside. The trailing edge uncovers the next view without stretching its type.",
+        ),
+      },
+    ],
+  },
+  {
+    name: "portal",
+    blurb: "Change scenes inside a smaller frame.",
+    use: "decorative",
+    intro:
+      "Set options.scale to the size of the reduced frame. The default is 0.54. The value is limited to 0.2 through 0.9. The surrounding wrapper supplies the matte color.",
+    decision: {
+      whenToUse:
+        "Two cinematic views need a short, deliberate pause between them.",
+      motion:
+        "The view shrinks into a central frame, dissolves to the next camera angle, then expands back to full size.",
+      avoidWhen:
+        "Avoid frequent navigation and scenes that require continuous reading.",
+    },
+    ruleStyle: "pair",
+    variants: [
+      {
+        label: "default",
+        args: "options: { scale: 0.54 }",
+        ux: "Change viewpoint from the roadside to a seat inside the diner.",
+        isDefault: true,
+        demos: [
+          {
+            enterPath: "/demo/nightshift/inside",
+            exitPath: "/demo/nightshift",
+            platform: "web",
+          },
+        ],
+        gif: webGif(
+          "portal",
+          "The view shrinks into a central frame, dissolves to the next camera angle, then expands back to full size.",
+        ),
       },
     ],
   },

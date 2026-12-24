@@ -2,6 +2,7 @@
 
 import { Link } from "@/lib/link";
 import type { TaggedPost } from "@/demo/instagram/state/post";
+import { gridThumb } from "@/demo/instagram/page/shared/thumb";
 
 export function TaggedItem({ item }: { item: TaggedPost }) {
   return (
@@ -11,7 +12,7 @@ export function TaggedItem({ item }: { item: TaggedPost }) {
       className="relative block aspect-square overflow-hidden"
     >
       <img
-        src={item.image}
+        src={gridThumb(item.image)}
         alt={item.userLabel}
         width={600}
         height={600}

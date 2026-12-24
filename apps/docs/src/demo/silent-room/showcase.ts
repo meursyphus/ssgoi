@@ -6,7 +6,6 @@ export const silentRoomShowcase: ShowcaseApp = {
   tagline: "Fade transition — gallery rooms dissolve one into the next",
   platforms: ["web"],
   category: "Gallery",
-  badge: "New",
   logo: "/silent-room-icon.svg",
   demoOrigin: "/demo/silent-room",
   transitions: ["fade"],

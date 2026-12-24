@@ -9,7 +9,6 @@ export const voyageShowcase: ShowcaseApp = {
     "Travel-story feed: sheet-blur compose, zoom-expand stories, drill into activity",
   platforms: ["mobile"],
   category: "Travel",
-  badge: "New",
   logo: "/voyage-icon.svg",
   demoOrigin: BASE,
   transitions: ["sheet", "zoom", "drill", "fade"],

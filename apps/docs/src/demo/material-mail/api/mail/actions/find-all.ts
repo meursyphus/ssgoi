@@ -12,6 +12,7 @@ const inBox: Record<MailboxId, (m: SeedMail) => boolean> = {
   sent: (m) => m.folder === "sent" && m.location !== "trash",
   drafts: () => false,
   all: (m) => m.location !== "trash",
+  archive: (m) => m.location === "archive",
   trash: (m) => m.location === "trash",
 };
 

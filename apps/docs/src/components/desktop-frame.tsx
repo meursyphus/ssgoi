@@ -8,14 +8,14 @@ import {
   type ReactNode,
 } from "react";
 import { IframeLoadingOverlay } from "./iframe-loading-overlay";
+import { PreviewTouchShield } from "./preview-touch-shield";
 
-type Props = {
-  src: string;
+type Props = Screen & {
   title?: string;
   /** Tailwind classes that size the outer window. Default fills container. */
   widthClassName?: string;
   className?: string;
-  /** If false, the iframe is pointer-events:none. */
+  /** If false, the iframe is pointer-events:none and inert, under a touch shield. */
   interactive?: boolean;
   /**
    * If true (default), iframe renders at NATIVE_WIDTH viewport and is scaled
@@ -28,6 +28,14 @@ type Props = {
   /** Overlay rendered inside the rounded screen area. */
   children?: ReactNode;
 };
+
+/**
+ * What the window shows: the live demo at `src`, or `clip`, drawn in its
+ * place (a recorded loop of it), with no iframe and no loader.
+ */
+type Screen =
+  | { src: string; clip?: undefined }
+  | { clip: ReactNode; src?: undefined };
 
 /**
  * 데스크톱(맥OS Safari/Chrome) 윈도우 mockup — 안에 live iframe.
@@ -50,6 +58,7 @@ export const DesktopFrame = forwardRef<HTMLIFrameElement, Props>(
       interactive = true,
       scaleViewport = true,
       urlLabel,
+      clip,
       children,
     },
     ref,
@@ -119,19 +128,27 @@ export const DesktopFrame = forwardRef<HTMLIFrameElement, Props>(
             className="relative overflow-hidden rounded-b-[11px] bg-black"
             style={{ aspectRatio: `${NATIVE_WIDTH} / ${nativeHeight}` }}
           >
-            <iframe
-              ref={ref}
-              src={src}
-              title={title}
-              tabIndex={-1}
-              // Not lazy: the preview scheduler creates this iframe only when
-              // it is near the viewport, and WebKit keeps a lazy iframe's
-              // pushState out of the session history (its back would then
-              // move the embedding page).
-              onLoad={() => setLoaded(true)}
-              style={iframeStyle}
-            />
-            <IframeLoadingOverlay visible={!loaded} variant="dark" />
+            {!clip && (
+              <iframe
+                ref={ref}
+                src={src}
+                title={title}
+                tabIndex={-1}
+                // A preview is watched, not used: `inert` keeps focus, text
+                // selection, find-in-page and assistive tech out of the demo
+                // as well (pointer-events alone only stops the pointer).
+                inert={!interactive}
+                // Not lazy: the preview scheduler creates this iframe only
+                // when it is near the viewport, and WebKit keeps a lazy
+                // iframe's pushState out of the session history (its back
+                // would then move the embedding page).
+                onLoad={() => setLoaded(true)}
+                style={iframeStyle}
+              />
+            )}
+            {!clip && !interactive && <PreviewTouchShield />}
+            {!clip && <IframeLoadingOverlay visible={!loaded} variant="dark" />}
+            {clip}
             {children}
           </div>
         </div>

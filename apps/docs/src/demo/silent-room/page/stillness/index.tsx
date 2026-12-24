@@ -14,7 +14,7 @@ export default function StillnessPage() {
         year: "2024",
         caption:
           "A single block of unfinished marble holds the room. The work was never carved — its weight is the subject. Visitors are asked to enter without speaking.",
-        bg: "https://images.unsplash.com/photo-1545987796-200677ee1cdb?auto=format&fit=crop&w=2400&q=80",
+        bg: "https://images.unsplash.com/photo-1545987796-200677ee1cdb?auto=format&fit=crop&w=1600&q=80",
         align: "left",
       }}
     />

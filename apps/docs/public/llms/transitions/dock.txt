@@ -1,0 +1,53 @@
+# SSGOI dock transition
+
+A mini player, workout or delivery tracker has a compact and a full view. The cover stays in place until the compact labels clear, then expands. The title enters below the moving artwork. Back restores the compact colors before the detail disappears.
+
+Match the base color of both surfaces. Place the expanded gradient on a separate data-dock-backdrop layer. Use data-dock-part for the cover and data-dock-controls for the title and buttons.
+
+```ts
+import { dock } from "@ssgoi/react/view-transitions";
+
+const config = {
+  transitions: [
+    { from: "/list", to: "/detail/*", transition: dock() },
+  ],
+};
+```
+
+On the two pages, use matching keys.
+
+```tsx
+<a className="mini" href="/detail/42" data-dock-exit-key="42">
+  <img data-dock-part="cover" src={cover} alt="" />
+  <span>{title}</span>
+</a>
+
+<main data-dock-enter-key="42" className="player">
+  <div data-dock-backdrop className="gradient" aria-hidden />
+  <img data-dock-part="cover" src={cover} alt="" />
+  <h1 data-dock-controls>{title}</h1>
+  <div data-dock-controls>{controls}</div>
+</main>
+```
+
+```css
+.mini, .player { background: #302a2b; }
+.player { position: relative; isolation: isolate; }
+.gradient {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(160deg, #9f5441, #151419 82%);
+}
+```
+
+Use a single moving cover when the title changes sides. The compact title
+clears first. Marking both titles as shared parts would move text through
+the growing cover.
+
+With no matching bar, the full player opens from the bottom edge. Unmatched parts stay in place.
+
+Choose zoom for a single image that fills the page.
+
+Demo: https://ssgoi.dev/demo/banana-music
+Route rules: https://ssgoi.dev/llms/route-rules.txt

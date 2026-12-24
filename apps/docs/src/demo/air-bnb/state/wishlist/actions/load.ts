@@ -9,8 +9,8 @@ export const loadActions = action<Pick<WishlistActions, "load" | "loadSaved">>(
       async load() {
         await this.model.overview.query();
       }
-      async loadSaved() {
-        await this.model.saved.query();
+      async loadSaved(key: string) {
+        await this.model.saved.query(key);
       }
     }
     return new LoadActions();

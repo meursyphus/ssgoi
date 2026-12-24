@@ -1,273 +1,173 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link } from "@/lib/link";
 import { ShowcasePhone } from "@/components/showcase-phone";
 import { DesktopFrame } from "@/components/desktop-frame";
-import { IframeLoadingOverlay } from "@/components/iframe-loading-overlay";
-import type { CardPlan, CatalogApp } from "@/lib/search/catalog";
-import {
-  effectProgram,
-  focusProgram,
-  stepCaption,
-  tourProgram,
-  type PreviewProgram,
-} from "../preview/program";
+import previewClips from "../preview/clips.json";
+import previewPosters from "../preview/posters.json";
+import { signatureClip } from "../preview/program";
 import {
   PLAY_MIN_RATIO,
   useDocumentVisible,
-  useLoadSlot,
   useOnScreen,
-  usePreviewTour,
-  type PreviewPlayback,
 } from "../preview/use-preview-tour";
-import type { ShowcasePlatform } from "../data";
+import type { ShowcaseApp } from "../data";
 
-/** Typing settles before a card switches what it loops. */
-const PLAN_SETTLE_MS = 400;
+/**
+ * A short loop of each showcase's signature transition, and a still of its
+ * first frame, by slug. Written by `scripts/record-preview-clips.mjs`.
+ */
+const clips: Record<string, string | undefined> = previewClips;
+const posters: Record<string, string | undefined> = previewPosters;
 
-function planKey(plan: CardPlan) {
-  if (plan.mode === "effect") return `effect:${plan.effect}`;
-  if (plan.mode === "focus") return `focus:${plan.screen}`;
-  return "tour";
-}
+/**
+ * How far from the viewport a card keeps its video loaded. Past this it gives
+ * the source up: iOS decodes only a few videos at once.
+ */
+const KEEP_MARGIN = "800px";
 
-function programFor(app: CatalogApp, key: string): PreviewProgram {
-  const { showcase } = app;
-  if (key.startsWith("effect:"))
-    return effectProgram(showcase, key.slice(7)) ?? tourProgram(showcase);
-  if (key.startsWith("focus:"))
-    return focusProgram(showcase, key.slice(6)) ?? tourProgram(showcase);
-  return tourProgram(showcase);
-}
-
-export function ShowcaseCard({
-  app,
-  platform,
-  livePreview,
-  plan,
-  clip,
-  hidden,
-  order,
-}: {
-  app: CatalogApp;
-  platform: ShowcasePlatform;
-  livePreview: boolean;
-  /** What the preview loops: the tour, one effect, or one screen. */
-  plan: CardPlan;
-  /** Detail page clip to link to, or -1. */
-  clip: number;
-  hidden: boolean;
-  order?: number;
-}) {
-  const { showcase } = app;
-  const wantedKey = planKey(plan);
-  const [key, setKey] = useState(wantedKey);
-  useEffect(() => {
-    if (wantedKey === key) return;
-    const id = window.setTimeout(() => setKey(wantedKey), PLAN_SETTLE_MS);
-    return () => window.clearTimeout(id);
-  }, [wantedKey, key]);
-  const program = useMemo(() => programFor(app, key), [app, key]);
-
+export function ShowcaseCard({ showcase }: { showcase: ShowcaseApp }) {
+  const platform = showcase.platforms[0];
   const [box, setBox] = useState<HTMLDivElement | null>(null);
-  const near = useOnScreen(box, "400px");
-  const onScreen = useOnScreen(box, "0px", PLAY_MIN_RATIO);
-  const docVisible = useDocumentVisible();
-  const wantLive = livePreview && near && !hidden;
+  const clip = (
+    <PreviewClip
+      box={box}
+      src={clips[showcase.slug]}
+      poster={posters[showcase.slug]}
+    />
+  );
 
-  const [frame, setFrame] = useState<HTMLIFrameElement | null>(null);
-  const playback = usePreviewTour(frame, program, {
-    name: showcase.slug,
-    active: onScreen && !hidden && docVisible,
-    // While the query settles, start nothing the new plan would undo.
-    hold: wantedKey !== key,
-    mask: true,
-  });
-  // The iframe is created only when no other preview is "out" (see
-  // `acquireLoad`), so its back can always find the entry it came from.
-  const granted = useLoadSlot(wantLive, playback.ready);
-  const showLive = granted;
-
-  // The iframe src is fixed when it first goes live; everything after
-  // navigates inside it, because a new src would reload the whole demo.
-  const [src, setSrc] = useState<string | null>(null);
-  if (showLive && src === null) setSrc(program.start);
-  const liveSrc = src ?? program.start;
-
-  const step = playback.step;
-  const effect = program.mode === "effect" ? (program.effect ?? null) : null;
-  const highlight = effect ?? step?.transition ?? null;
-  const path = playback.path ?? liveSrc;
-
+  // At four columns the browser frame spans half the grid. Its 16:10
+  // viewport occupies 31.25cqw before padding and browser chrome. Size
+  // the phone from the same height at its 9:19 aspect ratio.
   return (
     <Link
-      href={
-        clip >= 0
-          ? `/showcase/${showcase.slug}#clip-${clip}`
-          : `/showcase/${showcase.slug}`
-      }
-      hidden={hidden}
-      style={order === undefined ? undefined : { order }}
-      className="group flex flex-col gap-3"
+      href={`/showcase/${showcase.slug}`}
+      aria-label={showcase.name}
+      className={`group flex min-w-0 flex-col gap-3 ${platform === "web" ? "col-span-2" : ""}`}
     >
       <div
         ref={setBox}
         className={
-          "relative flex justify-center rounded-3xl border border-white/5 bg-neutral-900/70 transition-all group-hover:border-white/15 " +
-          (platform === "web" ? "px-4 py-5 sm:px-6 sm:py-7" : "px-6 py-8")
+          "relative flex items-center justify-center overflow-hidden rounded-2xl border border-white/5 bg-neutral-900/70 transition-colors group-hover:border-white/15 sm:rounded-3xl lg:h-[calc(31.25cqw+24px)] " +
+          (platform === "web" ? "p-3 sm:p-5" : "px-3 py-4 sm:py-5")
         }
       >
-        {showLive ? (
-          platform === "web" ? (
-            <DesktopFrame
-              ref={setFrame}
-              src={liveSrc}
-              title={`${showcase.name} preview`}
-              widthClassName="w-full"
-              interactive={false}
-              urlLabel={`ssgoi.dev${path === "/" ? "" : path}`}
-            >
-              <RepositionMask playback={playback} />
-            </DesktopFrame>
-          ) : (
-            <ShowcasePhone
-              ref={setFrame}
-              src={liveSrc}
-              title={`${showcase.name} preview`}
-              widthClassName="w-[78%] max-w-[380px]"
-              interactive={false}
-            >
-              <RepositionMask playback={playback} />
-            </ShowcasePhone>
-          )
+        {platform === "web" ? (
+          <DesktopFrame
+            clip={clip}
+            widthClassName="w-full"
+            interactive={false}
+            urlLabel={urlLabel(signatureClip(showcase).exitPath)}
+          />
         ) : (
-          <ShowcasePreviewLoadingFrame platform={platform} />
-        )}
-        {showcase.badge && (
-          <span className="absolute left-4 top-4 rounded-md bg-black/70 px-2 py-1 text-[11px] font-medium uppercase tracking-wider text-white/80 backdrop-blur">
-            {showcase.badge}
-          </span>
-        )}
-        {program.mode !== "tour" && (
-          <span className="absolute right-4 top-4 rounded-md bg-orange-500/15 px-2 py-1 text-[11px] font-medium text-orange-200 backdrop-blur">
-            {program.mode === "effect"
-              ? `Only ${program.effect}`
-              : `Only ${program.steps[0]?.toLabel ?? "this screen"}`}
-          </span>
+          <ShowcasePhone
+            clip={clip}
+            widthClassName="w-full max-w-[214px] lg:max-w-[calc(14.8cqw-8px)]"
+            interactive={false}
+          />
         )}
       </div>
-
-      <div className="flex items-start gap-3">
-        {showcase.logo ? (
+      <h3 className="flex items-center gap-2 text-[13px] font-medium leading-tight text-neutral-200 transition-colors group-hover:text-white sm:gap-2.5 sm:text-[15px]">
+        {showcase.logo && (
           <Image
             src={showcase.logo}
             alt=""
-            width={36}
-            height={36}
-            className="h-9 w-9 shrink-0 rounded-xl"
+            width={28}
+            height={28}
+            className="size-5 shrink-0 rounded-md sm:size-7 sm:rounded-lg"
           />
-        ) : (
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-orange-400 to-amber-300 text-sm font-semibold text-neutral-900">
-            {showcase.name[0]}
-          </div>
         )}
-        <div className="min-w-0 flex-1">
-          <h3 className="truncate text-sm font-semibold text-neutral-100 group-hover:text-white">
-            {showcase.name}
-          </h3>
-          <p
-            className="mt-1 flex h-4 min-w-0 items-center gap-1.5 text-xs text-neutral-500"
-            data-preview-caption=""
-          >
-            {step && (
-              <>
-                <span
-                  aria-hidden
-                  className="h-1.5 w-1.5 shrink-0 rounded-full bg-orange-400"
-                />
-                {step.transition && (
-                  <>
-                    <span className="shrink-0 font-semibold text-orange-200">
-                      {step.transition}
-                    </span>
-                    <span aria-hidden className="text-neutral-600">
-                      ·
-                    </span>
-                  </>
-                )}
-                <span className="truncate">{stepCaption(step)}</span>
-              </>
-            )}
-          </p>
-          <div className="mt-1 flex flex-wrap gap-1">
-            {showcase.transitions.map((t) => (
-              <span
-                key={t}
-                className={
-                  "rounded-full px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider transition-colors " +
-                  (t === highlight
-                    ? "bg-orange-400/15 text-orange-200"
-                    : "bg-white/[0.04] text-neutral-400")
-                }
-              >
-                {t}
-              </span>
-            ))}
-          </div>
-        </div>
-      </div>
+        {showcase.name}
+      </h3>
     </Link>
   );
 }
 
+function urlLabel(path: string) {
+  return `ssgoi.dev${path === "/" ? "" : path}`;
+}
+
 /**
- * Covers the screen while the preview silently jumps to where its next move
- * starts (effect loops, switching loops): a quick fade to the page's own
- * background, so the jump dissolves instead of cutting.
+ * The card's recorded loop. It shows the poster until it has a frame, plays
+ * only while the card is watched, and drops its source once the card is far
+ * away. With reduced motion, or where autoplay is refused (iOS Low Power
+ * Mode), the poster is all it shows.
  */
-function RepositionMask({ playback }: { playback: PreviewPlayback }) {
+function PreviewClip({
+  box,
+  src,
+  poster,
+}: {
+  box: HTMLElement | null;
+  src: string | undefined;
+  poster: string | undefined;
+}) {
+  const video = useRef<HTMLVideoElement>(null);
+  const kept = useOnScreen(box, KEEP_MARGIN);
+  const onScreen = useOnScreen(box, "0px", PLAY_MIN_RATIO);
+  const docVisible = useDocumentVisible();
+  const reducedMotion = useReducedMotion();
+  // Autoplay refused once (Low Power Mode) stays refused on this page.
+  const [refused, setRefused] = useState(false);
+  const play =
+    Boolean(src) && onScreen && docVisible && !reducedMotion && !refused;
+  const keep = Boolean(src) && kept && !reducedMotion && !refused;
+
+  // The source is set by hand, not rendered: only `load()` after removing it
+  // makes the browser let go of the decoder.
+  useEffect(() => {
+    const el = video.current;
+    if (!el || !src) return;
+    if (play) {
+      if (el.getAttribute("src") !== src) el.src = src;
+      // Autoplay is allowed only for muted video, and React sets `muted` as
+      // a property that may come after the source.
+      el.muted = true;
+      el.play().catch((error: unknown) => {
+        // A pause that cut the start short is not a refusal.
+        if (error instanceof DOMException && error.name === "NotAllowedError")
+          setRefused(true);
+      });
+    } else if (keep) {
+      el.pause();
+    } else if (el.hasAttribute("src")) {
+      el.pause();
+      el.removeAttribute("src");
+      el.load();
+    }
+  }, [src, play, keep]);
+
   return (
-    <div
+    <video
+      ref={video}
+      poster={poster}
+      muted
+      loop
+      playsInline
+      preload="none"
+      tabIndex={-1}
       aria-hidden
-      data-preview-mask={playback.masked ? "on" : "off"}
-      className="pointer-events-none absolute inset-0 transition-opacity duration-150 ease-out"
-      style={{
-        opacity: playback.masked ? 1 : 0,
-        backgroundColor: playback.maskColor,
-      }}
+      disablePictureInPicture
+      disableRemotePlayback
+      // Stretched over the screen like the iframe it stands in for.
+      className="pointer-events-none absolute inset-0 h-full w-full select-none object-fill"
     />
   );
 }
 
-function ShowcasePreviewLoadingFrame({
-  platform,
-}: {
-  platform: ShowcasePlatform;
-}) {
-  if (platform === "web") {
-    return (
-      <div className="w-full overflow-hidden rounded-[12px] bg-[#1c1611] p-[1px] shadow-[0_28px_60px_-18px_rgba(0,0,0,0.65),0_0_0_1px_rgba(255,255,255,0.05)_inset]">
-        <div className="flex h-7 w-full items-center gap-[5px] rounded-t-[11px] bg-gradient-to-b from-[#2a221c] to-[#1c1611] px-2.5">
-          <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#ff5f57]" />
-          <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#febc2e]" />
-          <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#28c840]" />
-        </div>
-        <div className="relative aspect-[1280/800] overflow-hidden rounded-b-[11px] bg-neutral-950">
-          <IframeLoadingOverlay visible variant="dark" />
-        </div>
-      </div>
-    );
-  }
+function subscribeReducedMotion(onChange: () => void) {
+  const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+}
 
-  return (
-    <div className="w-[78%] max-w-[380px]">
-      <div className="relative aspect-[9/19] min-h-0 rounded-[32px] bg-gradient-to-b from-[#1c1611] to-[#0f0b08] p-[6px] shadow-[0_22px_50px_-14px_rgba(0,0,0,0.7),0_0_0_1px_rgba(255,255,255,0.04)_inset]">
-        <div className="relative h-full overflow-hidden rounded-[26px] bg-white">
-          <IframeLoadingOverlay visible variant="light" />
-        </div>
-      </div>
-    </div>
+function useReducedMotion() {
+  return useSyncExternalStore(
+    subscribeReducedMotion,
+    () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    () => false,
   );
 }

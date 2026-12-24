@@ -6,7 +6,6 @@ export const lumenShowcase: ShowcaseApp = {
   tagline: "Film transition — cinematic course pages with a drop-down menu",
   platforms: ["web"],
   category: "Education",
-  badge: "New",
   logo: "/lumen-icon.svg",
   demoOrigin: "/demo/lumen",
   transitions: ["film"],

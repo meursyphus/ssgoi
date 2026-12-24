@@ -158,6 +158,11 @@ const raw: RawCategory[] = [
   },
 ];
 
+/** The same picsum photo at another size (same seed, same framing). */
+function sized(src: string, w: number, h: number): string {
+  return src.replace(/\/\d+\/\d+$/, `/${w}/${h}`);
+}
+
 function toSimple(p: RawPhoto): PhotoSimple {
   return {
     id: p.id,
@@ -172,7 +177,9 @@ function buildCategory(c: RawCategory): PhotoCategory {
   return {
     id: c.id,
     label: c.label,
-    coverSrc: c.photos[c.coverIdx].src,
+    // The strip draws covers at 140x100. Tiles keep the full file: it is the
+    // one the detail view shows, so the hero lands on a loaded image.
+    coverSrc: sized(c.photos[c.coverIdx].src, 280, 200),
     photos: c.photos.map(toSimple),
   };
 }

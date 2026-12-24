@@ -18,6 +18,7 @@ export default function PhotoDetailPage({
     <div className="relative block h-full bg-white">
       <BackButton />
       <FavoriteButton
+        id={initialData.id}
         key={initialData.id}
         initial={initialData.favorite ?? false}
       />

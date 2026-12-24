@@ -1,0 +1,31 @@
+# SSGOI panel transition
+
+Change the height of a panel over a persistent scene. The taller panel starts at the shorter edge. The first set of controls leaves before the new choices appear.
+
+Keep the map outside the moving boundary. Use transparent page backgrounds and clip the surrounding layout. Anchor both opaque data-panel surfaces to the same bottom edge.
+
+```ts
+import { panel } from "@ssgoi/react/view-transitions";
+
+const config = {
+  transitions: [
+    { from: "/demo/rove", to: "/demo/rove/rides", transition: panel() },
+  ],
+};
+```
+
+```tsx
+{/* Each route renders its own panel in the transparent boundary.
+    The shared map lives in the layout behind that boundary. */}
+<section data-panel style={{
+  position: "absolute", inset: "auto 0 0", background: "white",
+  borderRadius: "24px 24px 0 0", maxHeight: "65%", overflowY: "auto",
+}}>
+  <div>{children}</div>
+</section>
+```
+
+Use sheet for dismissing a temporary task. Panel changes route states and does not track drags.
+
+Demo: https://ssgoi.dev/demo/rove
+Route rules: https://ssgoi.dev/llms/route-rules.txt

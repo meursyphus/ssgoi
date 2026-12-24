@@ -10,13 +10,17 @@ type RawPhoto = PhotoDetail;
  *
  * unsplash gives noticeably better image quality than picsum.photos seeds —
  * keeps the grid feeling alive.
+ *
+ * `src` is sized for a phone screen at 3x (1280 px across, 800 for the
+ * portraits) and `thumbSrc` for a grid cell at 2x; `width`/`height` only
+ * carry the aspect ratio.
  */
 const seed: RawPhoto[] = [
   {
     id: "ph-001",
-    src: "https://images.unsplash.com/photo-1493246507139-91e8fad9978e?w=1600&q=80",
+    src: "https://images.unsplash.com/photo-1493246507139-91e8fad9978e?auto=format&w=1280&q=80",
     thumbSrc:
-      "https://images.unsplash.com/photo-1493246507139-91e8fad9978e?w=400&q=70",
+      "https://images.unsplash.com/photo-1493246507139-91e8fad9978e?auto=format&w=400&q=70",
     width: 1600,
     height: 1067,
     takenAt: "2026.05.20",
@@ -28,9 +32,9 @@ const seed: RawPhoto[] = [
   },
   {
     id: "ph-002",
-    src: "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=1200&h=1800&fit=crop&q=80",
+    src: "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&w=800&h=1200&fit=crop&q=80",
     thumbSrc:
-      "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=400&q=70",
+      "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&w=400&q=70",
     width: 1200,
     height: 1800,
     takenAt: "2026.05.20",
@@ -42,9 +46,9 @@ const seed: RawPhoto[] = [
   },
   {
     id: "ph-003",
-    src: "https://images.unsplash.com/photo-1501785888041-af3ef285b470?w=1600&q=80",
+    src: "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&w=1280&q=80",
     thumbSrc:
-      "https://images.unsplash.com/photo-1501785888041-af3ef285b470?w=400&q=70",
+      "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&w=400&q=70",
     width: 1600,
     height: 1067,
     takenAt: "2026.05.18",
@@ -56,9 +60,9 @@ const seed: RawPhoto[] = [
   },
   {
     id: "ph-004",
-    src: "https://images.unsplash.com/photo-1444723121867-7a241cacace9?w=1600&q=80",
+    src: "https://images.unsplash.com/photo-1444723121867-7a241cacace9?auto=format&w=1280&q=80",
     thumbSrc:
-      "https://images.unsplash.com/photo-1444723121867-7a241cacace9?w=400&q=70",
+      "https://images.unsplash.com/photo-1444723121867-7a241cacace9?auto=format&w=400&q=70",
     width: 1600,
     height: 1067,
     takenAt: "2026.05.18",
@@ -69,9 +73,9 @@ const seed: RawPhoto[] = [
   },
   {
     id: "ph-005",
-    src: "https://images.unsplash.com/photo-1469474968028-56623f02e42e?w=1600&q=80",
+    src: "https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&w=1280&q=80",
     thumbSrc:
-      "https://images.unsplash.com/photo-1469474968028-56623f02e42e?w=400&q=70",
+      "https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&w=400&q=70",
     width: 1600,
     height: 1063,
     takenAt: "2026.05.16",
@@ -83,9 +87,9 @@ const seed: RawPhoto[] = [
   },
   {
     id: "ph-006",
-    src: "https://images.unsplash.com/photo-1502082553048-f009c37129b9?w=1600&q=80",
+    src: "https://images.unsplash.com/photo-1502082553048-f009c37129b9?auto=format&w=1280&q=80",
     thumbSrc:
-      "https://images.unsplash.com/photo-1502082553048-f009c37129b9?w=400&q=70",
+      "https://images.unsplash.com/photo-1502082553048-f009c37129b9?auto=format&w=400&q=70",
     width: 1600,
     height: 1067,
     takenAt: "2026.05.16",
@@ -95,9 +99,9 @@ const seed: RawPhoto[] = [
   },
   {
     id: "ph-007",
-    src: "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=1600&q=80",
+    src: "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&w=1280&q=80",
     thumbSrc:
-      "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=400&q=70",
+      "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&w=400&q=70",
     width: 1600,
     height: 1066,
     takenAt: "2026.05.15",
@@ -108,9 +112,9 @@ const seed: RawPhoto[] = [
   },
   {
     id: "ph-008",
-    src: "https://images.unsplash.com/photo-1518837695005-2083093ee35b?w=1200&h=1800&fit=crop&q=80",
+    src: "https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&w=800&h=1200&fit=crop&q=80",
     thumbSrc:
-      "https://images.unsplash.com/photo-1518837695005-2083093ee35b?w=400&h=600&fit=crop&q=70",
+      "https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&w=264&h=396&fit=crop&q=70",
     width: 1200,
     height: 1800,
     takenAt: "2026.05.15",
@@ -121,9 +125,9 @@ const seed: RawPhoto[] = [
   },
   {
     id: "ph-009",
-    src: "https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=1200&h=1800&fit=crop&q=80",
+    src: "https://images.unsplash.com/photo-1416879595882-3373a0480b5b?auto=format&w=800&h=1200&fit=crop&q=80",
     thumbSrc:
-      "https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=400&h=600&fit=crop&q=70",
+      "https://images.unsplash.com/photo-1416879595882-3373a0480b5b?auto=format&w=264&h=396&fit=crop&q=70",
     width: 1200,
     height: 1800,
     takenAt: "2026.05.14",
@@ -133,9 +137,9 @@ const seed: RawPhoto[] = [
   },
   {
     id: "ph-010",
-    src: "https://images.unsplash.com/photo-1502082553048-f009c37129b9?w=1600&q=80&hash=10",
+    src: "https://images.unsplash.com/photo-1502082553048-f009c37129b9?auto=format&w=1280&q=80&hash=10",
     thumbSrc:
-      "https://images.unsplash.com/photo-1502082553048-f009c37129b9?w=400&q=70",
+      "https://images.unsplash.com/photo-1502082553048-f009c37129b9?auto=format&w=400&q=70",
     width: 1600,
     height: 1067,
     takenAt: "2026.05.14",
@@ -146,9 +150,9 @@ const seed: RawPhoto[] = [
   },
   {
     id: "ph-011",
-    src: "https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=1600&q=80",
+    src: "https://images.unsplash.com/photo-1504384308090-c894fdcc538d?auto=format&w=1280&q=80",
     thumbSrc:
-      "https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=400&q=70",
+      "https://images.unsplash.com/photo-1504384308090-c894fdcc538d?auto=format&w=400&q=70",
     width: 1600,
     height: 1067,
     takenAt: "2026.05.12",
@@ -158,9 +162,9 @@ const seed: RawPhoto[] = [
   },
   {
     id: "ph-012",
-    src: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=1600&q=80",
+    src: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&w=1280&q=80",
     thumbSrc:
-      "https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=400&q=70",
+      "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&w=400&q=70",
     width: 1600,
     height: 900,
     takenAt: "2026.05.12",
@@ -171,9 +175,9 @@ const seed: RawPhoto[] = [
   },
   {
     id: "ph-013",
-    src: "https://images.unsplash.com/photo-1518791841217-8f162f1e1131?w=1600&q=80",
+    src: "https://images.unsplash.com/photo-1518791841217-8f162f1e1131?auto=format&w=1280&q=80",
     thumbSrc:
-      "https://images.unsplash.com/photo-1518791841217-8f162f1e1131?w=400&q=70",
+      "https://images.unsplash.com/photo-1518791841217-8f162f1e1131?auto=format&w=400&q=70",
     width: 1600,
     height: 1067,
     takenAt: "2026.05.10",
@@ -184,9 +188,9 @@ const seed: RawPhoto[] = [
   },
   {
     id: "ph-014",
-    src: "https://images.unsplash.com/photo-1517849845537-4d257902454a?w=1600&q=80",
+    src: "https://images.unsplash.com/photo-1517849845537-4d257902454a?auto=format&w=1280&q=80",
     thumbSrc:
-      "https://images.unsplash.com/photo-1517849845537-4d257902454a?w=400&q=70",
+      "https://images.unsplash.com/photo-1517849845537-4d257902454a?auto=format&w=400&q=70",
     width: 1600,
     height: 2133,
     takenAt: "2026.05.10",
@@ -196,9 +200,9 @@ const seed: RawPhoto[] = [
   },
   {
     id: "ph-015",
-    src: "https://images.unsplash.com/photo-1574158622682-e40e69881006?w=1600&q=80",
+    src: "https://images.unsplash.com/photo-1574158622682-e40e69881006?auto=format&w=1280&q=80",
     thumbSrc:
-      "https://images.unsplash.com/photo-1574158622682-e40e69881006?w=400&q=70",
+      "https://images.unsplash.com/photo-1574158622682-e40e69881006?auto=format&w=400&q=70",
     width: 1600,
     height: 1600,
     takenAt: "2026.05.08",
@@ -209,9 +213,9 @@ const seed: RawPhoto[] = [
   },
   {
     id: "ph-016",
-    src: "https://images.unsplash.com/photo-1561948955-570b270e7c36?w=1200&h=1800&fit=crop&q=80",
+    src: "https://images.unsplash.com/photo-1561948955-570b270e7c36?auto=format&w=800&h=1200&fit=crop&q=80",
     thumbSrc:
-      "https://images.unsplash.com/photo-1561948955-570b270e7c36?w=400&h=600&fit=crop&q=70",
+      "https://images.unsplash.com/photo-1561948955-570b270e7c36?auto=format&w=264&h=396&fit=crop&q=70",
     width: 1200,
     height: 1800,
     takenAt: "2026.05.07",
@@ -221,9 +225,9 @@ const seed: RawPhoto[] = [
   },
   {
     id: "ph-017",
-    src: "https://images.unsplash.com/photo-1551782450-a2132b4ba21d?w=1600&q=80",
+    src: "https://images.unsplash.com/photo-1551782450-a2132b4ba21d?auto=format&w=1280&q=80",
     thumbSrc:
-      "https://images.unsplash.com/photo-1551782450-a2132b4ba21d?w=400&q=70",
+      "https://images.unsplash.com/photo-1551782450-a2132b4ba21d?auto=format&w=400&q=70",
     width: 1600,
     height: 1068,
     takenAt: "2026.05.06",
@@ -233,9 +237,9 @@ const seed: RawPhoto[] = [
   },
   {
     id: "ph-018",
-    src: "https://images.unsplash.com/photo-1473093295043-cdd812d0e601?w=1600&q=80",
+    src: "https://images.unsplash.com/photo-1473093295043-cdd812d0e601?auto=format&w=1280&q=80",
     thumbSrc:
-      "https://images.unsplash.com/photo-1473093295043-cdd812d0e601?w=400&q=70",
+      "https://images.unsplash.com/photo-1473093295043-cdd812d0e601?auto=format&w=400&q=70",
     width: 1600,
     height: 1068,
     takenAt: "2026.05.06",
@@ -246,9 +250,9 @@ const seed: RawPhoto[] = [
   },
   {
     id: "ph-019",
-    src: "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=1600&q=80",
+    src: "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&w=1280&q=80",
     thumbSrc:
-      "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=400&q=70",
+      "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&w=400&q=70",
     width: 1600,
     height: 1067,
     takenAt: "2026.05.04",
@@ -258,9 +262,9 @@ const seed: RawPhoto[] = [
   },
   {
     id: "ph-020",
-    src: "https://images.unsplash.com/photo-1495195134817-aeb325a55b65?w=1600&q=80",
+    src: "https://images.unsplash.com/photo-1495195134817-aeb325a55b65?auto=format&w=1280&q=80",
     thumbSrc:
-      "https://images.unsplash.com/photo-1495195134817-aeb325a55b65?w=400&q=70",
+      "https://images.unsplash.com/photo-1495195134817-aeb325a55b65?auto=format&w=400&q=70",
     width: 1600,
     height: 1060,
     takenAt: "2026.05.04",
@@ -271,9 +275,9 @@ const seed: RawPhoto[] = [
   },
   {
     id: "ph-021",
-    src: "https://images.unsplash.com/photo-1519681393784-d120267933ba?w=1200&h=1800&fit=crop&q=80",
+    src: "https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&w=800&h=1200&fit=crop&q=80",
     thumbSrc:
-      "https://images.unsplash.com/photo-1519681393784-d120267933ba?w=400&h=600&fit=crop&q=70",
+      "https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&w=264&h=396&fit=crop&q=70",
     width: 1200,
     height: 1800,
     takenAt: "2026.05.02",
@@ -285,9 +289,9 @@ const seed: RawPhoto[] = [
   },
   {
     id: "ph-022",
-    src: "https://images.unsplash.com/photo-1465056836041-7f43ac27dcb5?w=1600&q=80",
+    src: "https://images.unsplash.com/photo-1465056836041-7f43ac27dcb5?auto=format&w=1280&q=80",
     thumbSrc:
-      "https://images.unsplash.com/photo-1465056836041-7f43ac27dcb5?w=400&q=70",
+      "https://images.unsplash.com/photo-1465056836041-7f43ac27dcb5?auto=format&w=400&q=70",
     width: 1600,
     height: 1066,
     takenAt: "2026.05.02",
@@ -297,9 +301,9 @@ const seed: RawPhoto[] = [
   },
   {
     id: "ph-023",
-    src: "https://images.unsplash.com/photo-1429087969512-1e85aab2683d?w=1600&q=80",
+    src: "https://images.unsplash.com/photo-1429087969512-1e85aab2683d?auto=format&w=1280&q=80",
     thumbSrc:
-      "https://images.unsplash.com/photo-1429087969512-1e85aab2683d?w=400&q=70",
+      "https://images.unsplash.com/photo-1429087969512-1e85aab2683d?auto=format&w=400&q=70",
     width: 1600,
     height: 2400,
     takenAt: "2026.04.30",
@@ -311,9 +315,9 @@ const seed: RawPhoto[] = [
   },
   {
     id: "ph-024",
-    src: "https://images.unsplash.com/photo-1448375240586-882707db888b?w=1600&q=80",
+    src: "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&w=1280&q=80",
     thumbSrc:
-      "https://images.unsplash.com/photo-1448375240586-882707db888b?w=400&q=70",
+      "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&w=400&q=70",
     width: 1600,
     height: 1067,
     takenAt: "2026.04.28",

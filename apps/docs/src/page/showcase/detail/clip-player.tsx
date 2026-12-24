@@ -16,6 +16,7 @@ import {
   useLoadSlot,
   useOnScreen,
   usePreviewTour,
+  useReleasable,
 } from "../preview/use-preview-tour";
 import type { ShowcaseClip, ShowcasePlatform } from "../data";
 
@@ -36,7 +37,7 @@ export function ClipPlayer({
   clip,
   platform = "mobile",
 }: {
-  /** Anchor for deep links (`#clip-i`), e.g. from a catalog search hit. */
+  /** Anchor for deep links (`#clip-i`), e.g. from a site search result. */
   id?: string;
   clip: ShowcaseClip;
   platform?: ShowcasePlatform;
@@ -55,13 +56,25 @@ export function ClipPlayer({
     active: onScreen && docVisible,
     hold: status === "paused",
   });
-  // Created only while no other clip is "out" (see `acquireLoad`).
-  const live = useLoadSlot(near, playback.ready);
+  // Created only while no other clip is "out" (see `acquireLoad`), and
+  // removed again once it is far from the viewport.
+  const releasable = useReleasable(box, playback);
+  const live = useLoadSlot(near, playback.ready, releasable);
 
   const post = useCallback(
     (msg: object) => frame?.contentWindow?.postMessage(msg, "*"),
     [frame],
   );
+  // A frame that was removed and loaded again starts at 1x: give it the
+  // dock's rate back.
+  useEffect(() => {
+    if (!playback.ready || rate === 1) return;
+    post({
+      type: showcaseFrameProtocol.messages.host,
+      command: "rate",
+      payload: rate,
+    });
+  }, [playback.ready, post, rate]);
   const sendHost = (command: string, payload?: number) =>
     post({ type: showcaseFrameProtocol.messages.host, command, payload });
 
@@ -96,7 +109,7 @@ export function ClipPlayer({
       ref={setBox}
       className={
         "flex scroll-mt-8 flex-col gap-3 " +
-        (platform === "web" ? "w-full max-w-[760px]" : "w-[300px]")
+        (platform === "web" ? "w-full max-w-[760px]" : "w-full max-w-[264px]")
       }
     >
       {!live ? (
@@ -119,13 +132,12 @@ export function ClipPlayer({
           title={clip.title}
           widthClassName="w-full"
           interactive={false}
-          scaleViewport={false}
         >
           {overlay}
         </ShowcasePhone>
       )}
 
-      <div className="flex items-center gap-2 text-sm">
+      <div className="flex flex-wrap items-center gap-2 text-sm">
         <h3 className="font-medium text-neutral-100">{clip.title}</h3>
         <span className="rounded-full border border-orange-400/30 bg-orange-400/[0.06] px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-orange-200">
           {clip.transition}
@@ -172,7 +184,12 @@ function useFrameStatus(frame: HTMLIFrameElement | null) {
         setStatus(data.status as DockController["status"]);
     }
     window.addEventListener("message", onMessage);
-    return () => window.removeEventListener("message", onMessage);
+    return () => {
+      window.removeEventListener("message", onMessage);
+      // A removed frame reports nothing more: do not keep its last status
+      // (a stale "paused" would hold the next frame's loop forever).
+      setStatus("idle");
+    };
   }, [frame]);
   return status;
 }

@@ -2,7 +2,7 @@ import { action, OnError } from "comwit";
 import { toast } from "sonner";
 import { chat as chatAPI } from "@/demo/kakao-talk/api/chat";
 import { chat } from "../model";
-import type { ChatActions } from "../types";
+import type { ChatActions, ChatMessage } from "../types";
 
 /** The provider passes the Next router; the picker replaces its own entry. */
 type RouterContext = {
@@ -21,11 +21,11 @@ export const interactActions = action<
     private model = state(chat);
 
     @OnError(showError)
-    async send(text: string) {
+    async send(text: string, replyTo?: ChatMessage["replyTo"]) {
       const thread = this.model.currentThread;
       if (!thread || !text.trim()) return;
       const message = await chatAPI.sendMessage(thread.id, text);
-      thread.messages.push(message);
+      thread.messages.push(replyTo ? { ...message, replyTo } : message);
     }
 
     @OnError(showError)

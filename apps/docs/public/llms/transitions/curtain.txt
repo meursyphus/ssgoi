@@ -1,0 +1,20 @@
+# SSGOI curtain transition
+
+A studio or campaign needs a short visual break between projects. A panel sweeps up, covers the page swap, then clears the next project. Back sweeps down.
+
+Set options.color for the panel (default #2545ff), options.label for optional plain text and options.textColor for the label (default white). Keep the label short.
+
+```ts
+import { curtain } from "@ssgoi/react/view-transitions";
+
+const config = {
+  transitions: [
+    { from: "/list", to: "/detail/*", transition: curtain({ options: {color: "#2545ff", label: "Forma®"} }) },
+  ],
+};
+```
+
+Avoid a full cover when users need to compare two screens quickly.
+
+Demo: https://ssgoi.dev/demo/forma
+Route rules: https://ssgoi.dev/llms/route-rules.txt

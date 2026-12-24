@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Pose, Timeline } from "@types";
 import { Animation } from "../../../src/lib/animation/animation";
+import type { Integrator } from "../../../src/lib/animation/integrator";
 import { MultiAnimation } from "../../../src/lib/animation/multi-animation";
+import { WebAnimation } from "../../../src/lib/animation/web-animation";
 
 class FakeAnimation extends Animation {
   value = 0;
@@ -269,5 +271,259 @@ describe("interrupted choreography", () => {
     expect(second.play).toHaveBeenCalledTimes(2);
     second.complete();
     expect(animation.isComplete).toBe(true);
+  });
+});
+
+/* A native-backed child: 0 → 1 at a constant rate, so it crosses 0.4 on the
+ * 50 ms frame and settles on the 100 ms one. */
+const linear: Integrator = {
+  step(state, target, dt) {
+    const direction = Math.sign(target - state.position);
+    if (direction === 0) return { position: target, velocity: 0 };
+    const position = state.position + direction * 10 * dt;
+    const reached = direction > 0 ? position >= target : position <= target;
+    return {
+      position: reached ? target : position,
+      velocity: reached ? 0 : direction * 10,
+    };
+  },
+  isSettled: (state, target) => Math.abs(state.position - target) < 0.001,
+};
+const FRAME = 1000 / 60;
+const CROSSING = 50;
+
+function nativeTrack() {
+  const natives: Array<{
+    waapi: globalThis.Animation;
+    timing: KeyframeAnimationOptions;
+  }> = [];
+  const element = {
+    style: {} as Record<string, string>,
+    animate: vi.fn((_frames: Keyframe[], timing: KeyframeAnimationOptions) => {
+      let currentTime: CSSNumberish | null = 0;
+      const waapi = {
+        get currentTime() {
+          return currentTime;
+        },
+        set currentTime(value: CSSNumberish | null) {
+          currentTime = value;
+        },
+        playbackRate: 1,
+        onfinish: null,
+        play: vi.fn(),
+        pause: vi.fn(),
+        cancel: vi.fn(),
+      } as unknown as globalThis.Animation;
+      natives.push({ waapi, timing });
+      return waapi;
+    }),
+  } as unknown as HTMLElement;
+  const animation = new WebAnimation({
+    element,
+    integrator: linear,
+    style: (t) => ({ opacity: t }),
+  });
+  return {
+    element,
+    animation,
+    natives,
+    /** The wait the latest native animation was created with. */
+    get wait() {
+      return natives[natives.length - 1]?.timing.delay ?? 0;
+    },
+    finish() {
+      const { waapi } = natives[natives.length - 1]!;
+      waapi.onfinish!.call(waapi, {} as AnimationPlaybackEvent);
+    },
+  };
+}
+
+describe("scheduled starts", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("starts a staggered child with its predecessor and has it wait on its own clock", () => {
+    installAnimationFrameHarness();
+    const first = nativeTrack();
+    const second = nativeTrack();
+    const animation = new MultiAnimation([first.animation, second.animation], {
+      startAt: [0, 0.4],
+    });
+
+    animation.play();
+
+    // Created in the same task as the first, so both share one clock. The
+    // wait is the crossing less the frame a polled start has always led by.
+    expect(second.element.animate).toHaveBeenCalledOnce();
+    expect(second.wait).toBeCloseTo(CROSSING - FRAME);
+    expect(first.wait).toBe(0);
+    // Nothing is left for the main thread to wake.
+    expect(requestAnimationFrame).not.toHaveBeenCalled();
+    animation.stop();
+  });
+
+  it("adds the waits of a chain up", () => {
+    installAnimationFrameHarness();
+    const [a, b, c] = [nativeTrack(), nativeTrack(), nativeTrack()];
+    const animation = new MultiAnimation(
+      [a.animation, b.animation, c.animation],
+      { startAt: [0, 0.4, 0.4] },
+    );
+    animation.play();
+    expect(b.wait).toBeCloseTo(CROSSING - FRAME);
+    expect(c.wait).toBeCloseTo(2 * (CROSSING - FRAME));
+    expect(requestAnimationFrame).not.toHaveBeenCalled();
+    animation.stop();
+  });
+
+  it("starts a zero-threshold child with a waiting predecessor, not ahead of it", () => {
+    installAnimationFrameHarness();
+    const [a, b, c] = [nativeTrack(), nativeTrack(), nativeTrack()];
+    const animation = new MultiAnimation(
+      [a.animation, b.animation, c.animation],
+      { startAt: [0, 0.4, 0] },
+    );
+    animation.play();
+    expect(c.wait).toBeCloseTo(b.wait);
+    expect(c.wait).toBeGreaterThan(0);
+    animation.stop();
+  });
+
+  it("starts a child whose predecessor has already crossed at once", () => {
+    installAnimationFrameHarness();
+    const first = nativeTrack();
+    const second = nativeTrack();
+    // The first run begins one frame in: a threshold reached by then is
+    // reached in the pump that starts it, exactly as a poll would see it.
+    const animation = new MultiAnimation([first.animation, second.animation], {
+      startAt: [0, 0.1],
+    });
+    animation.play();
+    expect(second.wait).toBe(0);
+    animation.stop();
+  });
+
+  it("keeps the frame of lead in step with the playback rate", () => {
+    installAnimationFrameHarness();
+    const first = nativeTrack();
+    const second = nativeTrack();
+    const animation = new MultiAnimation([first.animation, second.animation], {
+      startAt: [0, 0.4],
+    });
+    animation.playbackRate = 2;
+    animation.play();
+    expect(second.wait).toBeCloseTo(CROSSING - 2 * FRAME);
+    animation.stop();
+  });
+
+  it("passes a scheduled composite's wait on to its children", () => {
+    installAnimationFrameHarness();
+    const lead = nativeTrack();
+    const [left, right, late] = [nativeTrack(), nativeTrack(), nativeTrack()];
+    const group = new MultiAnimation(
+      [left.animation, right.animation, late.animation],
+      { startAt: [0, 0, 0.4] },
+    );
+    const animation = new MultiAnimation({ lead: lead.animation, group });
+    group.set({ startAt: { after: lead.animation, at: 0.4 } });
+
+    animation.play();
+
+    const wait = CROSSING - FRAME;
+    expect(left.wait).toBeCloseTo(wait);
+    expect(right.wait).toBeCloseTo(wait);
+    // The group's own stagger counts from when the group starts.
+    expect(late.wait).toBeCloseTo(2 * wait);
+    expect(requestAnimationFrame).not.toHaveBeenCalled();
+    animation.stop();
+  });
+
+  it("waits for a completion dependency to actually complete", () => {
+    const frames = installAnimationFrameHarness();
+    const first = nativeTrack();
+    const second = nativeTrack();
+    const animation = new MultiAnimation({
+      first: first.animation,
+      second: second.animation,
+    });
+    second.animation.set({
+      startAt: { after: first.animation, at: "settled" },
+    });
+    const order: string[] = [];
+    first.animation.onComplete = () => order.push("first settled");
+
+    animation.play();
+    expect(second.element.animate).not.toHaveBeenCalled();
+    frames.flush();
+    expect(second.element.animate).not.toHaveBeenCalled();
+
+    // Its handlers run before the dependant exists.
+    vi.mocked(second.element.animate).mockImplementationOnce(
+      (...args: Parameters<HTMLElement["animate"]>) => {
+        order.push("second started");
+        return vi.mocked(second.element.animate).getMockImplementation()!(
+          ...args,
+        );
+      },
+    );
+    first.finish();
+    frames.flush();
+    expect(order).toEqual(["first settled", "second started"]);
+    expect(second.wait).toBe(0);
+    animation.stop();
+  });
+
+  it("polls a group that holds a child unable to wait", () => {
+    const frames = installAnimationFrameHarness();
+    const first = nativeTrack();
+    const second = nativeTrack();
+    const opaque = new FakeAnimation();
+    const animation = new MultiAnimation({
+      first: first.animation,
+      second: second.animation,
+      opaque,
+    });
+    second.animation.set({ startAt: { after: first.animation, at: 0.4 } });
+
+    animation.play();
+    expect(second.element.animate).not.toHaveBeenCalled();
+
+    first.natives[0]!.waapi.currentTime = CROSSING;
+    frames.flush();
+    expect(second.element.animate).toHaveBeenCalledOnce();
+    expect(second.wait).toBe(0);
+    animation.stop();
+  });
+
+  it("resumes a waiting child on its own clock", () => {
+    installAnimationFrameHarness();
+    const first = nativeTrack();
+    const second = nativeTrack();
+    const animation = new MultiAnimation([first.animation, second.animation], {
+      startAt: [0, 0.4],
+    });
+    animation.play();
+    animation.pause();
+    expect(second.natives[0]!.waapi.pause).toHaveBeenCalledOnce();
+    animation.play();
+    expect(second.natives[0]!.waapi.play).toHaveBeenCalledOnce();
+    expect(second.element.animate).toHaveBeenCalledOnce();
+    expect(requestAnimationFrame).not.toHaveBeenCalled();
+    animation.stop();
+  });
+
+  it("reverses from live state, without a wait", () => {
+    installAnimationFrameHarness();
+    const first = nativeTrack();
+    const second = nativeTrack();
+    const animation = new MultiAnimation([first.animation, second.animation], {
+      startAt: [0, 0.4],
+    });
+    animation.play();
+    first.natives[0]!.waapi.currentTime = 70;
+    second.natives[0]!.waapi.currentTime = 70;
+    animation.reverse();
+    expect(first.wait).toBe(0);
+    expect(second.wait).toBe(0);
+    animation.stop();
   });
 });

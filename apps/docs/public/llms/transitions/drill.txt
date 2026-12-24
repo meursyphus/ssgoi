@@ -11,7 +11,7 @@ Catalog: https://ssgoi.dev/llms/transitions.txt
 import { drill } from "@ssgoi/react/view-transitions";
 
 drill({
-  type?: "parallax" | "slide";  // default: "parallax"
+  type?: "parallax" | "slide" | "deck";  // default: "parallax"
   variant?: "default";
   options?: Record<string, never>;
 }): TransitionConfig;
@@ -21,7 +21,7 @@ drill({
   slightly left underneath.
 - `slide`: both pages translate a full viewport width—the new page enters from
   the right while the old page exits left—and opacity shifts between 0.5 and 1.
-
+- `deck` brings in a rounded card and scales down the parent. Use `drill({ type: "deck" })` for a stack of detail screens.
 
 ## Example
 

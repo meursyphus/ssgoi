@@ -58,7 +58,7 @@ untyped callers. An empty optional group is a valid selection with no tracks.
 
 | Preset | Named children |
 | --- | --- |
-| axis, drill, slide, fade, scroll, strip, rotate, jaemin | out, in |
+| axis, drill, slide, fade, scroll, strip, rotate, jaemin, iris, curtain, split, dock, unfold, container, panel, mosaic, wipe, aperture, ribbon, cascade, parallax, wave, folio, rail, portal | out, in |
 | blind | out, in (each is a group of blind strips) |
 | sheet | sheet, background, overlay |
 | zoom | tile, background, content, overlay |

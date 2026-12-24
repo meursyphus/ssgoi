@@ -1,0 +1,30 @@
+# SSGOI container transition
+
+Open a row or button into a detail surface. A mask grows from the row. A fill separates outgoing and incoming text. Back retraces the mask.
+
+Match a stable item key on the source and its opaque destination. Text stays at its natural size.
+
+```ts
+import { container } from "@ssgoi/react/view-transitions";
+
+const config = {
+  transitions: [
+    { from: "/demo/material-mail", to: "/demo/material-mail/m/*", transition: container() },
+  ],
+};
+```
+
+```tsx
+{/* Source row or button */}
+<a data-container-exit-key={mail.id} href={mail.url}>{mail.subject}</a>
+
+{/* Destination, inside the moving boundary */}
+<article data-container-enter-key={mail.id} style={{ background: "white" }}>
+  {mail.body}
+</article>
+```
+
+When a message has been removed or either key is missing, the transition fades through instead. Prefer hero for a thumbnail that must remain visible throughout.
+
+Demo: https://ssgoi.dev/demo/material-mail
+Route rules: https://ssgoi.dev/llms/route-rules.txt

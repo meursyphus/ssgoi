@@ -18,12 +18,15 @@ async function _findAll(): Promise<WishlistOverview> {
         caption: "Today",
         covers: recent.items.slice(0, 4).map((l) => l.thumbnail),
       },
-      {
-        key: data.key,
-        title: data.title,
-        caption: saved.length ? `${saved.length} saved` : "Nothing saved yet",
-        covers: saved.slice(0, 4).map((l) => l.thumbnail),
-      },
+      ...data.lists.map(({ key, title, ids }) => ({
+        key,
+        title,
+        caption: ids.length ? `${ids.length} saved` : "Nothing saved yet",
+        covers: saved
+          .filter((item) => ids.includes(item.id))
+          .slice(0, 4)
+          .map((item) => item.thumbnail),
+      })),
     ],
   };
 }

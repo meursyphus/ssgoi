@@ -1,0 +1,30 @@
+# SSGOI iris transition
+
+A product hotspot or a visual motif anchors the next scene. A circle grows from the source marker to the farthest corner. Back closes it around the same point.
+
+Use options.origin = "trigger" (default) for a marked point or "center" for the center of the page.
+
+```ts
+import { iris } from "@ssgoi/react/view-transitions";
+
+const config = {
+  transitions: [
+    { from: "/list", to: "/detail/*", transition: iris({ options: { origin: "trigger" } }) },
+  ],
+};
+```
+
+On the two pages, use matching keys.
+
+```tsx
+<a href="/detail/42" data-iris-exit-key="42">Open</a>
+
+<main data-iris-enter-key="42">Details</main>
+```
+
+With no matching source, the circle opens from the center.
+
+Skip the reveal for repeated actions like switching tabs.
+
+Demo: https://ssgoi.dev/demo/orbit
+Route rules: https://ssgoi.dev/llms/route-rules.txt

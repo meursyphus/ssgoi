@@ -8,10 +8,9 @@ export const googlePhotosShowcase: ShowcaseApp = {
   tagline: "Hero into photos, drill into collections, axis z into search",
   platforms: ["mobile"],
   category: "Photos & Media",
-  badge: "New",
   logo: "/google-photos-icon.svg",
   demoOrigin: BASE,
-  transitions: ["hero", "drill", "axis", "sheet"],
+  transitions: ["hero", "drill", "axis", "sheet", "slide"],
   sourcePath: "apps/docs/src/demo/google-photos",
   previewTransition: "hero",
   // ~41 s loop through the bottom-nav tabs in order (Photos → Collections →
@@ -25,6 +24,7 @@ export const googlePhotosShowcase: ShowcaseApp = {
   tourStartLabel: "Photos",
   tour: [
     { push: `${BASE}/p/ph-001`, transition: "hero", label: "Photo" },
+    { replace: `${BASE}/p/ph-002`, transition: "slide", label: "Next photo" },
     { back: true },
     {
       push: `${BASE}/search`,
@@ -98,7 +98,24 @@ export const googlePhotosShowcase: ShowcaseApp = {
       transition: "hero",
       enterPath: `${BASE}/p/ph-001`,
       exitPath: BASE,
-      caption: "Tapped thumbnail tweens into the fullscreen photo",
+      caption:
+        "Open a thumbnail, swipe to another photo and return to its matching grid cell.",
+    },
+    {
+      title: "Photo → Next photo",
+      transition: "slide",
+      enterPath: `${BASE}/p/ph-002`,
+      exitPath: `${BASE}/p/ph-001`,
+      caption:
+        "Adjacent photos slide in grid order. Replace keeps only one viewer entry.",
+    },
+    {
+      title: "Photos → Memories",
+      transition: "axis",
+      enterPath: `${BASE}/memories`,
+      exitPath: BASE,
+      caption:
+        "Swipe sideways for a photo or vertically for another memory. Hold to pause.",
     },
     {
       title: "Photos → Search (axis z)",

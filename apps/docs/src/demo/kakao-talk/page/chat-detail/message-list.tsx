@@ -8,9 +8,11 @@ import { useKeepScrollOnExit } from "./use-keep-scroll-on-exit";
 export function MessageList({
   messages,
   threadId,
+  onReply,
 }: {
   messages: ChatMessage[];
   threadId: string;
+  onReply: (message: ChatMessage) => void;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   useKeepScrollOnExit(scrollRef);
@@ -24,18 +26,33 @@ export function MessageList({
     // This also keeps the showcase as a regression fixture for WAAPI startup
     // while layout-dependent mount work is happening.
     container.scrollTo({ top: container.scrollHeight });
-  }, [messages]);
+  }, [messages, messages.length]);
+
+  // Make space for a reply without losing the scroll position of readers
+  // looking at old messages. Keep the bottom pinned only when it was visible.
+  useEffect(() => {
+    const list = scrollRef.current;
+    if (!list) return;
+    let height = list.clientHeight;
+    const observer = new ResizeObserver(() => {
+      const atBottom = list.scrollHeight - list.scrollTop - height < 2;
+      height = list.clientHeight;
+      if (atBottom) list.scrollTop = list.scrollHeight;
+    });
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <div
       ref={scrollRef}
       data-kakao-message-list
-      className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-3 py-3"
+      className="flex min-h-0 flex-1 flex-col gap-2 overflow-x-clip overflow-y-auto px-3 py-3"
     >
       {messages.map((m) => (
         <Fragment key={m.id}>
           {m.dateDividerLabel && <DateDivider label={m.dateDividerLabel} />}
-          <MessageBubble message={m} threadId={threadId} />
+          <MessageBubble message={m} threadId={threadId} onReply={onReply} />
         </Fragment>
       ))}
     </div>

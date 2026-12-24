@@ -1,0 +1,20 @@
+# SSGOI blind transition
+
+The outgoing slats close before the incoming slats retract. Alternating slats start at opposite edges.
+
+The type sets the axis of travel. The default horizontal sweep moves from the left. Use the alternating variant to send neighboring slats in opposite directions.
+
+```ts
+import { blind } from "@ssgoi/react/view-transitions";
+
+const config = {
+  transitions: [
+    { from: "/demo/loom", to: "/demo/loom/materials", transition: blind({ type: "vertical", variant: "alternating" }) },
+  ],
+};
+```
+
+Avoid transparent destinations or a flow that needs to stay continuously visible.
+
+Demo: https://ssgoi.dev/demo/loom
+Route rules: https://ssgoi.dev/llms/route-rules.txt

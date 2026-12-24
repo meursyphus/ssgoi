@@ -1,7 +1,7 @@
 "use client";
 
 const BG =
-  "https://images.unsplash.com/photo-1518407613690-d9fc990e795f?auto=format&fit=crop&w=2400&q=80";
+  "https://images.unsplash.com/photo-1518407613690-d9fc990e795f?auto=format&fit=crop&w=1600&q=80";
 export default function CourtPage() {
   return (
     <div className="relative h-full w-full">

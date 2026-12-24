@@ -40,6 +40,10 @@
  * boundary mounted inside another boundary of the same batch. Record order
  * cannot tell this apart (the ancestor's edge may come before or after its
  * children's), so it is decided here, where the batch is known.
+ *
+ * The observer hears of a hide a microtask after React's commit, and the
+ * router reads layout inside that commit. See "Layout latch" below for how a
+ * watched page keeps its layout across that gap.
  */
 
 export type VisibilityEdge = {
@@ -94,6 +98,74 @@ let sharedObserver: MutationObserver | null = null;
 
 const HIDDEN = "none !important";
 
+/* ── Layout latch ───────────────────────────────────────────────────────────
+ *
+ * React hides a page in the middle of its commit, and the router's own layout
+ * effects read layout before this observer runs (Next.js scrolls the new
+ * segment into view there). By that read the hidden page has lost its whole
+ * layout tree, so putting it back on screen for its out-animation rebuilds
+ * it from nothing: style, layout and paint of a page that never changed, in
+ * the one frame the transition is waiting on.
+ *
+ * A running transition outranks `!important` in the cascade, and a `display`
+ * transition keeps the visible value until it ends. React's hide of a page
+ * therefore starts a one-millisecond `display` transition instead of taking
+ * effect: the page stays laid out through the rest of the commit, this
+ * observer runs in the microtask after it, and it either reveals the page for
+ * its out-animation (which ends the transition) or releases it (which lets
+ * the hide through at once). No frame is painted in between. Where `display`
+ * cannot transition, the rule starts nothing and the hide applies as it
+ * always did.
+ *
+ * The rule holds every page by the attribute its framework rendered, and the
+ * only attribute written here is the release, in answer to a hide. Pages are
+ * registered from server HTML before React has hydrated them, and anything
+ * added to them at that point is a hydration mismatch.
+ */
+const RELEASE_ATTRIBUTE = "data-ssgoi-unlatch";
+// React's hide, as CSSOM serializes it into the style attribute.
+const LATCH_RULE = `[data-ssgoi-transition]:not([${RELEASE_ATTRIBUTE}])[style*="display: none !important"]{transition:display 1ms allow-discrete !important}`;
+let latchSheet: CSSStyleSheet | null | undefined;
+let watched = 0;
+
+function installLatch(): CSSStyleSheet | null {
+  if (latchSheet !== undefined) return latchSheet;
+  latchSheet = null;
+  try {
+    if (
+      typeof document === "undefined" ||
+      typeof CSS === "undefined" ||
+      typeof CSSStyleSheet === "undefined" ||
+      !CSS.supports?.("transition-behavior", "allow-discrete")
+    )
+      return null;
+    // A constructed sheet: no <style> element for a content security policy
+    // to refuse or for the app's own markup to trip over.
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(LATCH_RULE);
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+    latchSheet = sheet;
+  } catch {
+    latchSheet = null;
+  }
+  return latchSheet;
+}
+
+/** The rule holds hides only while somebody is here to answer them. */
+function countWatched(delta: 1 | -1): void {
+  watched += delta;
+  const sheet = installLatch();
+  if (sheet) sheet.disabled = watched === 0;
+}
+
+/** Hold a page that is on screen; release one that is, or must be, hidden. */
+function setLatch(element: HTMLElement, armed: boolean): void {
+  if (!installLatch()) return;
+  if (armed !== element.hasAttribute(RELEASE_ATTRIBUTE)) return;
+  if (armed) element.removeAttribute(RELEASE_ATTRIBUTE);
+  else element.setAttribute(RELEASE_ATTRIBUTE, "");
+}
+
 function readDisplay(el: HTMLElement): string {
   const value = el.style.getPropertyValue("display");
   const priority = el.style.getPropertyPriority("display");
@@ -142,6 +214,7 @@ function ensureObserver(): MutationObserver {
           edges.push({ el, rec, type: "show" });
           changed.add(el);
         }
+        setLatch(el, true);
       }
     }
 
@@ -150,8 +223,11 @@ function ensureObserver(): MutationObserver {
       // An earlier handler may have stopped watching this element.
       if (records.get(el) !== rec) continue;
       const edge: VisibilityEdge = { nested: isNested(el, changed) };
-      if (type === "hide") rec.onHide(edge);
-      else rec.onShow(edge);
+      if (type === "hide") {
+        rec.onHide(edge);
+        // The handler left React's hide in place: let it through now.
+        if (readDisplay(el) === HIDDEN) setLatch(el, false);
+      } else rec.onShow(edge);
     }
   });
   return sharedObserver;
@@ -174,6 +250,10 @@ export function watchVisibility(
     onShow: handlers.onShow,
   };
   records.set(element, rec);
+  countWatched(1);
+  // A page that is already hidden has no hide left to hold, and it may be
+  // server HTML React has yet to hydrate: leave it exactly as it is.
+  if (accounted !== HIDDEN) setLatch(element, true);
 
   ensureObserver().observe(element, {
     attributes: true,
@@ -196,13 +276,18 @@ export function watchVisibility(
       }
       // Pre-account our own write so the style mutation it produces is ignored.
       rec.accounted = readDisplay(element);
+      // A hide written here is meant to take effect.
+      setLatch(element, rec.accounted !== HIDDEN);
     },
     sync() {
       rec.accounted = readDisplay(element);
       rec.reactHidden = rec.accounted === HIDDEN;
+      setLatch(element, rec.accounted !== HIDDEN);
     },
     stop() {
+      if (records.get(element) !== rec) return;
       records.delete(element);
+      countWatched(-1);
     },
   };
 }

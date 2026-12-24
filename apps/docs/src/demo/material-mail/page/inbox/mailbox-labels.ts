@@ -8,6 +8,7 @@ export const MAILBOX_LABELS: Record<MailboxId, string> = {
   snoozed: "Snoozed",
   sent: "Sent",
   drafts: "Drafts",
+  archive: "Archive",
   all: "All mail",
   trash: "Trash",
 };

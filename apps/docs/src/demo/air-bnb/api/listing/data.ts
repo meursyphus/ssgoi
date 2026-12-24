@@ -1,9 +1,10 @@
 import type { Destination, ExploreVertical, ListingDetail } from "./types";
 
-const photo = (id: string, size = "w=1200&q=80") =>
+// Sized for a phone at 2x: nothing here is drawn wider than about 400 px.
+const photo = (id: string, size = "w=800&q=80") =>
   `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&${size}`;
-const square = (id: string) => photo(id, "w=1200&h=1200&q=80");
-const thumb = (id: string) => photo(id, "w=900&h=900&q=80");
+const square = (id: string) => photo(id, "w=800&h=800&q=80");
+const thumb = (id: string) => photo(id, "w=700&h=700&q=80");
 
 const won = (n: number) => `₩${n.toLocaleString("en-US")}`;
 

@@ -121,8 +121,6 @@ type Request = {
   silent: boolean;
   /** Push: how long the entry stays open, in ms (see `fits`). */
   span?: number;
-  /** Runs once the request is granted, before it is sent (e.g. a mask fade). */
-  prepare?: () => Promise<void>;
   resolve: (outcome: NavOutcome) => void;
 };
 
@@ -302,14 +300,9 @@ class PreviewScheduler {
     this.pump();
   }
 
-  /** `prepare` runs once the back is granted, just before it is sent. */
   back(
     frame: PreviewFrame,
-    opts: {
-      silent?: boolean;
-      signal?: AbortSignal;
-      prepare?: () => Promise<void>;
-    } = {},
+    opts: { silent?: boolean; signal?: AbortSignal } = {},
   ): Promise<NavOutcome> {
     if (this.depthOf(frame) === 0)
       return Promise.resolve({ ok: false, path: frame.path, reason: "depth" });
@@ -361,7 +354,6 @@ class PreviewScheduler {
       silent?: boolean;
       signal?: AbortSignal;
       span?: number;
-      prepare?: () => Promise<void>;
     },
   ): Promise<NavOutcome> {
     return new Promise((resolve) => {
@@ -373,7 +365,6 @@ class PreviewScheduler {
         path,
         silent: Boolean(opts.silent),
         span: opts.span,
-        prepare: opts.prepare,
         resolve,
       };
       const queue = kind === "back" ? this.backs : this.pushes;
@@ -433,7 +424,6 @@ class PreviewScheduler {
 
   private async run(req: Request) {
     const { frame } = req;
-    if (req.prepare) await req.prepare().catch(() => {});
     const from = frame.path;
     const depthBefore = this.depthOf(frame);
     const msg = await this.request(

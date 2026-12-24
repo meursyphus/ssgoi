@@ -1,7 +1,7 @@
 "use client";
 
 const BG =
-  "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=2400&q=80";
+  "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=1600&q=80";
 export default function DropPage() {
   return (
     <div className="relative h-full w-full">

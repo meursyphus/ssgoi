@@ -66,11 +66,13 @@ export default function GalleryPage({
           onSelect={handleSelect}
         />
         <div className="pb-24">
-          {categories.map((c) => (
+          {categories.map((c, i) => (
             <CategorySection
               key={c.id}
               category={c}
               registerRef={registerRef}
+              // Only the first category starts on screen.
+              lazy={i > 0}
             />
           ))}
         </div>

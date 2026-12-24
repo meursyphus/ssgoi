@@ -19,6 +19,7 @@ async function _findMailboxes(): Promise<MailboxGroups> {
       { id: "snoozed", label: "Snoozed", count: null },
       { id: "sent", label: "Sent", count: null },
       { id: "drafts", label: "Drafts", count: null },
+      { id: "archive", label: "Archive", count: null },
       { id: "all", label: "All mail", count: null },
       { id: "trash", label: "Trash", count: null },
     ],

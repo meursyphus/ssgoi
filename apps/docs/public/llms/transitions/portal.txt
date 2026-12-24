@@ -1,0 +1,20 @@
+# SSGOI portal transition
+
+The view shrinks into a central frame, dissolves to the next camera angle, then expands back to full size.
+
+Set options.scale to the size of the reduced frame. The default is 0.54. The value is limited to 0.2 through 0.9. The surrounding wrapper supplies the matte color.
+
+```ts
+import { portal } from "@ssgoi/react/view-transitions";
+
+const config = {
+  transitions: [
+    { from: "/demo/nightshift", to: "/demo/nightshift/inside", transition: portal({ options: { scale: 0.54 } }) },
+  ],
+};
+```
+
+Avoid frequent navigation and scenes that require continuous reading.
+
+Demo: https://ssgoi.dev/demo/nightshift
+Route rules: https://ssgoi.dev/llms/route-rules.txt

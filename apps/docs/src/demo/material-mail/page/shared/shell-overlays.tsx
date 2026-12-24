@@ -45,13 +45,7 @@ export function ShellOverlays() {
   return (
     <div ref={ref} className="sticky top-0 z-40 h-0">
       <AnimatePresence>
-        {mail.drawerOpen && (
-          <NavDrawer
-            key="drawer"
-            height={viewport.height}
-            scroller={viewport.scroller}
-          />
-        )}
+        {mail.drawerOpen && <NavDrawer key="drawer" height={viewport.height} />}
         {mail.accountOpen && (
           <AccountCard key="account" height={viewport.height} />
         )}
